@@ -11,6 +11,7 @@ import {
   Minus,
   Pilcrow,
   SquareCode,
+  Table2,
   TextQuote,
   type LucideIcon,
 } from 'lucide-react';
@@ -48,6 +49,7 @@ const TEXT: BlockKind = {
   keywords: 'paragraph plain',
   isActive: (editor) =>
     editor.isActive('paragraph') &&
+    !editor.isActive('table') &&
     !editor.isActive('listItem') &&
     !editor.isActive('taskItem') &&
     !editor.isActive('blockquote'),
@@ -127,6 +129,14 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
     apply: (chain) => chain.setCodeBlock(),
   },
   {
+    id: 'table',
+    name: 'Table',
+    Icon: Table2,
+    keywords: 'grid rows columns cells',
+    isActive: (editor) => editor.isActive('table'),
+    apply: (chain) => chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+  },
+  {
     id: 'divider',
     name: 'Divider',
     Icon: Minus,
@@ -136,6 +146,9 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
     apply: (chain) => chain.setHorizontalRule(),
   },
 ];
+
+/** Kinds that text can turn into. The others are only inserted. */
+export const TURN_INTO = BLOCK_KINDS.filter(({ id }) => id !== 'divider' && id !== 'table');
 
 /** The most specific kind at the cursor, for the label in the toolbar. */
 export function currentKind(editor: Editor): BlockKind {

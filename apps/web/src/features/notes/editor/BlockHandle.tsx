@@ -7,11 +7,9 @@ import { MenuAt, Submenu } from '../../../design/Menu';
 import type { FoundBlock } from './block-actions';
 import { BlockActionItems } from './BlockActionItems';
 import styles from './BlockHandle.module.css';
-import { BLOCK_KINDS } from './blocks';
+import { TURN_INTO } from './blocks';
 import { HighlightItems, TextColorItems } from './ColorItems';
 import { KindItems } from './KindItems';
-
-const TURN_INTO = BLOCK_KINDS.filter(({ id }) => id !== 'divider');
 
 /**
  * Appears beside the block under the mouse. Drag it to move the block, click it for a menu.

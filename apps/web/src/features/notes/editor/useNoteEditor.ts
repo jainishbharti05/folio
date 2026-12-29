@@ -1,4 +1,4 @@
-import { getBody } from '@folio/document';
+import { getBody, repairEmptyBlocks } from '@folio/document';
 import { contentExtensions } from '@folio/document/content';
 import type { OpenDocument } from '@folio/sync-client';
 import type { Editor } from '@tiptap/core';
@@ -34,6 +34,10 @@ export function useNoteEditor(
   { onLink, onToolbar }: NoteEditorOptions,
 ): NoteEditorTools {
   const [unknownContent, setUnknownContent] = useState(false);
+  const [body] = useState(() => {
+    repairEmptyBlocks(getBody(document.doc));
+    return getBody(document.doc);
+  });
   const { account } = useNotes();
   const [tasks] = useState(
     () => new TaskEditor(document.doc, account.user.id, () => crypto.randomUUID()),
@@ -46,7 +50,7 @@ export function useNoteEditor(
         codeBlock: ReactNodeViewRenderer(CodeBlockView),
         task: ReactNodeViewRenderer(TaskView, { as: 'li' }),
       }),
-      Collaboration.configure({ fragment: getBody(document.doc) }),
+      Collaboration.configure({ fragment: body }),
       Placeholder.configure({ placeholder: ({ node }) => hint(node), includeChildren: true }),
       // Shows what is selected while a menu or the link dialog has the focus.
       Selection,

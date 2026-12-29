@@ -23,6 +23,7 @@ export {
   summarize,
   type PageSummary,
 } from './page-document';
+export { repairEmptyBlocks } from './empty-blocks';
 export { canOpen, SCHEMA_VERSION } from './schema-version';
 export {
   createDue,

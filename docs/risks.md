@@ -28,7 +28,7 @@ None stops you from approving. I use the default unless you say otherwise.
 | 4 | Show your display name on public posts? | Yes |
 | 5 | A small Settings page was not in the brief | Included |
 | 6 | A public page that lists all your posts, like a blog front page? | Not included. Each post has its own address. About half a day if you want it. |
-| 7 | Simple tables inside notes? You cut tables in the brief. | Still cut |
+| 7 | Simple tables inside notes? You cut tables in the brief. | Added on 30 December, because you asked for them |
 
 ## Block types
 
