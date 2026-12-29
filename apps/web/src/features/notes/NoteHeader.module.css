@@ -1,0 +1,52 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 12px 0 20px;
+}
+
+.back {
+  display: none;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: -14px;
+  border-radius: 9px;
+}
+
+.path {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.path > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.path a:hover {
+  text-decoration: underline;
+}
+
+.path strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .back {
+    display: grid;
+  }
+}
+
+@media (max-width: 700px) {
+  .path > :not(strong) {
+    display: none;
+  }
+}

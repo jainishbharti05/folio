@@ -1,0 +1,43 @@
+/* The values come from docs/design/direction.md. light-dark() follows color-scheme. */
+:root {
+  color-scheme: light dark;
+
+  --desk: light-dark(#eceeec, #121614);
+  --panel: light-dark(#ffffff, #1b201e);
+  --list: light-dark(#f7f8f7, #171c1a);
+  --raise: light-dark(#ffffff, #262d2a);
+  --ink: light-dark(#1c211f, #e8ecea);
+  --ink-soft: light-dark(#56605c, #a2ada8);
+  --hair: light-dark(#e2e6e3, #2c3431);
+  --control: light-dark(#7c8783, #7f8b86);
+  --hover: light-dark(#1c211f0f, #ffffff12);
+  --selected: light-dark(#1c211f14, #ffffff1c);
+  --green: light-dark(#1c6650, #7ccbb0);
+  --on-green: light-dark(#ffffff, #10201a);
+  /* Blue means "only on this device", and keyboard focus. Nothing else. */
+  --here: light-dark(#1f6f9f, #7dbfe8);
+  --red: light-dark(#b3352b, #ff9a8e);
+  --scrim: light-dark(#1c211f73, #000000a6);
+
+  --edge: 0 1px 2px light-dark(#1c211f14, transparent), 0 0 0 1px light-dark(#1c211f0d, #ffffff12);
+  --float: 0 0 0 1px light-dark(#1c211f14, #ffffff1f), 0 10px 36px light-dark(#1c211f2e, #000000aa);
+
+  --sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --serif: 'Literata Variable', Georgia, serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-small: 13px/20px;
+  --text-ui: 14px/20px;
+  --text-row: 15px/21px;
+
+  /* A book has a spine on the left and cut pages on the right. */
+  --book-corners: 4px 12px 12px 4px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

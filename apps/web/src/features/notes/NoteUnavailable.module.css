@@ -1,0 +1,19 @@
+.message {
+  display: grid;
+  place-content: center;
+  justify-items: start;
+  gap: 8px;
+  height: 100%;
+  padding: 24px;
+}
+
+.message h1 {
+  font: 620 24px/32px var(--serif);
+}
+
+.message p {
+  max-width: 44ch;
+  margin-bottom: 10px;
+  font: var(--text-row);
+  color: var(--ink-soft);
+}

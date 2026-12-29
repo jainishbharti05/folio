@@ -1,0 +1,36 @@
+{
+  "name": "@folio/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@folio/document": "workspace:*",
+    "@folio/protocol": "workspace:*",
+    "@folio/sync-client": "workspace:*",
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/literata": "^6.0.1",
+    "@tanstack/react-router": "^1.172.1",
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-collaboration": "^3.35.3",
+    "@tiptap/extensions": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/y-tiptap": "^3.3.3",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-aria-components": "^1.23.0",
+    "react-dom": "^19.3.1",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "vite": "^8.4.6"
+  }
+}

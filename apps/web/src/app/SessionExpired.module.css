@@ -1,0 +1,29 @@
+.bar {
+  position: fixed;
+  z-index: 12;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 18px;
+  background: var(--raise);
+  box-shadow: var(--float);
+  border-radius: 14px;
+}
+
+.cover {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: auto;
+  background: var(--desk);
+}
+
+@media (max-width: 700px) {
+  .bar {
+    right: 16px;
+    bottom: 76px;
+  }
+}

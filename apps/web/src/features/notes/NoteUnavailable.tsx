@@ -1,0 +1,34 @@
+import { Button } from '../../design/Button';
+import styles from './NoteUnavailable.module.css';
+
+const MESSAGES = {
+  missing: {
+    title: "This note isn't here",
+    text: 'It was deleted, or it was never on this device.',
+  },
+  unreadable: {
+    title: "Couldn't open this note",
+    text: 'Reading it from this device failed. The note was not changed.',
+  },
+  'newer-version': {
+    title: 'Update Folio to open this note',
+    text: 'It was changed by a newer version of the app. Your edits on this device are safe.',
+  },
+} as const;
+
+export type UnavailableReason = keyof typeof MESSAGES;
+
+export function NoteUnavailable({ reason }: { reason: UnavailableReason }) {
+  const { title, text } = MESSAGES[reason];
+  return (
+    <div className={styles.message}>
+      <h1>{title}</h1>
+      <p>{text}</p>
+      {reason !== 'missing' && (
+        <Button look="main" onPress={() => window.location.reload()}>
+          {reason === 'newer-version' ? 'Update now' : 'Try again'}
+        </Button>
+      )}
+    </div>
+  );
+}

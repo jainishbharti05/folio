@@ -17,13 +17,17 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "check": "pnpm format:check && pnpm lint && pnpm boundaries && pnpm typecheck && pnpm test",
-    "db:migrate": "node --env-file=.env --import tsx packages/db/src/migrate-cli.ts"
+    "db:migrate": "node --env-file=.env --import tsx packages/db/src/migrate-cli.ts",
+    "dev": "pnpm --parallel --filter @folio/server --filter @folio/web dev",
+    "build": "pnpm --filter @folio/web build",
+    "e2e": "pnpm build && pnpm --filter @folio/e2e e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
     "@types/node": "^24.0.0",
     "dependency-cruiser": "^18.0.0",
     "eslint": "^10.0.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "prettier": "^3.10.0",
     "tsx": "^4.23.0",
     "typescript": "~6.0.3",

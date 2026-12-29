@@ -1,0 +1,39 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--scrim);
+}
+
+.modal {
+  width: min(460px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  background: var(--raise);
+  box-shadow: var(--float);
+  border-radius: 18px;
+}
+
+.dialog {
+  padding: 22px;
+  outline: none;
+}
+
+.title {
+  font: 620 22px/28px var(--serif);
+}
+
+.body {
+  margin-top: 8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
