@@ -130,3 +130,36 @@ describe('who may arrange pages', () => {
     expect([...(await pages(guest)).values()]).toMatchObject([{ id: pageId, role: 'editor' }]);
   });
 });
+
+describe('the list for tasks without a note', () => {
+  const taskList = (): PageChange => ({
+    type: 'create',
+    pageId: workspaceId,
+    workspaceId,
+    parentId: null,
+    sortKey: 'a0',
+    kind: 'tasks',
+    schemaVersion: 3,
+  });
+
+  test('a second device that makes it too gets the same one', async () => {
+    expect(await run(taskList())).toEqual({ applied: true });
+    expect(await run(taskList())).toEqual({ applied: true });
+    expect([...(await pages()).values()]).toMatchObject([{ id: workspaceId, kind: 'tasks' }]);
+  });
+
+  test('it cannot be deleted or moved, and notes cannot go inside', async () => {
+    await run(taskList());
+    const refused = { applied: false, reason: 'no-access' };
+    expect(await run({ type: 'delete', pageId: workspaceId })).toEqual(refused);
+    const note = await create(workspaceId);
+    expect((await pages()).get(note)?.parentId).toBeNull();
+    const move = { type: 'move', pageId: workspaceId, parentId: note, sortKey: 'a1' } as const;
+    expect(await run(move)).toEqual(refused);
+  });
+
+  test('a workspace has no other task list', async () => {
+    const other = { ...taskList(), pageId: randomUUID() } as PageChange;
+    await expect(run(other)).rejects.toThrow(/task_list_id/);
+  });
+});

@@ -1,0 +1,15 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  font: 550 var(--text-ui) var(--sans);
+  color: var(--green);
+  border-radius: 8px;
+}
+
+.row[data-hovered] {
+  background: var(--hover);
+}

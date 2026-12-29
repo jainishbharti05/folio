@@ -8,7 +8,17 @@ const viewer = { now: Date.parse('2027-01-08T06:00:00Z'), zone: 'Asia/Kolkata', 
 function task(id: string, at: string, remind: Remind = 'at-due'): ListedTask {
   const value = { at: Date.parse(at), zone: 'Asia/Kolkata', allDay: false };
   const due = { id: 'a', value, by: 'asha' };
-  return { id, pageId: 'p', text: id, done: false, assignee: 'asha', remind, due, otherDues: [] };
+  return {
+    id,
+    pageId: 'p',
+    isInNote: true,
+    text: id,
+    done: false,
+    assignee: 'asha',
+    remind,
+    due,
+    otherDues: [],
+  };
 }
 
 test('reminders to come are grouped by the day they arrive, the next one first', () => {

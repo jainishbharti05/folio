@@ -1,6 +1,8 @@
 import type { ListedTask } from '@folio/sync-client';
+import { NewItemRow } from '../../design/NewItemRow';
 import { ReachHint } from '../../push/ReachHint';
 import { SyncStatus } from '../../sync/SyncStatus';
+import { useTaskDialog } from '../../tasks/TaskDialogProvider';
 import { TaskList } from '../../tasks/TaskList';
 import { useOpenTasks } from '../../tasks/useTasks';
 import { useViewer } from '../../tasks/useViewer';
@@ -10,6 +12,7 @@ import styles from './RemindersScreen.module.css';
 
 export function RemindersScreen() {
   const viewer = useViewer();
+  const openTaskDialog = useTaskDialog();
   const { tasks, actions } = useOpenTasks();
   const { days, past } = groupReminders(tasks, viewer);
 
@@ -33,8 +36,9 @@ export function RemindersScreen() {
           <SyncStatus />
         </div>
       </header>
+      <NewItemRow label="New reminder" onPress={() => openTaskDialog({ type: 'reminder' })} />
       {days.length === 0 && past.length === 0 && (
-        <p className={styles.empty}>No reminders. Set one on any task with a date.</p>
+        <p className={styles.empty}>No reminders. Add one here, or set a date on any task.</p>
       )}
       {days.map(({ name, reminders }, index) => (
         <section key={name}>

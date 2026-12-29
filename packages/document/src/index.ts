@@ -44,4 +44,5 @@ export {
   type DueEntry,
   type TaskFields,
 } from './tasks/task-fields';
+export { addTask, removeTask, renameTask, type NewLooseTask } from './tasks/loose-tasks';
 export { updateText } from './text-diff';

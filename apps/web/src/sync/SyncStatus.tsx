@@ -1,5 +1,5 @@
 import { getPlainText } from '@folio/document';
-import type { OpenDocument, SaveState } from '@folio/sync-client';
+import type { ConnectionState, OpenDocument, PageState, SaveState } from '@folio/sync-client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button as AriaButton, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 import { useLasting } from '../data/useLasting';
@@ -15,7 +15,7 @@ export function SyncStatus({ document }: { document?: OpenDocument }) {
   const save = useSaveState(document);
   const { connection } = useSyncStatus();
   const progress = useSyncProgress(document?.pageId);
-  const isLate = useLasting(progress === 'syncing', SHOW_SYNCING_AFTER_MS);
+  const isLate = useIsLate(connection, progress);
   const { text, Icon, tone } = describeSync({ save, connection, progress, isLate });
 
   return (
@@ -35,6 +35,19 @@ export function SyncStatus({ document }: { document?: OpenDocument }) {
       {save === 'failed' && document && <NotSaved document={document} />}
     </>
   );
+}
+
+/**
+ * While connected, a short sync stays unmentioned. After being offline, "Synced" has to wait
+ * until everything has arrived, because someone may close the tab when they see it.
+ */
+function useIsLate(connection: ConnectionState, progress: PageState): boolean {
+  const isOnline = connection === 'online';
+  const [hasCaughtUp, setHasCaughtUp] = useState(isOnline);
+  const next = isOnline && (hasCaughtUp || progress === 'synced');
+  if (next !== hasCaughtUp) setHasCaughtUp(next);
+  const isLasting = useLasting(progress === 'syncing', SHOW_SYNCING_AFTER_MS);
+  return progress === 'syncing' && (isLasting || !next);
 }
 
 function useSaveState(document: OpenDocument | undefined): SaveState {

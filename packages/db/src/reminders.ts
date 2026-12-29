@@ -29,6 +29,8 @@ export interface ReminderMessage {
   body: string;
   pageId: string;
   taskId: string;
+  /** Otherwise it is in the list of tasks without a note. */
+  isInNote: boolean;
   /** One of the two: a time, or a day such as 2027-01-08. */
   dueAt: Date | null;
   dueOn: string | null;
@@ -58,11 +60,13 @@ export async function claimDeliveries(db: Database, limit: number): Promise<Clai
       LIMIT ${limit}
     ), checked AS (
       SELECT ready.id, r.id AS reminder_id, r.page_id, t.task_id, t.body, t.due_at, t.due_on,
+        p.kind <> 'tasks' AS is_in_note,
         t.task_id IS NOT NULL AND NOT t.done AND r.generation = d.generation
           AND effective_role(r.page_id, r.user_id) IS NOT NULL AS is_wanted
       FROM ready
       JOIN notification_deliveries d ON d.id = ready.id
       JOIN reminders r ON r.id = d.reminder_id
+      JOIN pages p ON p.id = r.page_id
       LEFT JOIN tasks t ON t.page_id = r.page_id AND t.task_id = r.task_id
     )
     UPDATE notification_deliveries d SET
@@ -77,7 +81,8 @@ export async function claimDeliveries(db: Database, limit: number): Promise<Clai
         'id', s.id, 'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth
       ) AS subscription,
       jsonb_build_object(
-        'body', c.body, 'pageId', c.page_id, 'taskId', c.task_id, 'dueAt', c.due_at,
+        'body', c.body, 'pageId', c.page_id, 'taskId', c.task_id, 'isInNote', c.is_in_note,
+        'dueAt', c.due_at,
         'dueOn', c.due_on, 'isOverdue', coalesce(c.due_at < now() - interval '1 minute', false)
       ) AS message
   `.execute(db);

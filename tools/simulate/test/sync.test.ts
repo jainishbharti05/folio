@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
-import { getTitle } from '@folio/document';
-import { editPage, listUnsentPages } from '@folio/sync-client';
+import { addTask, getTitle } from '@folio/document';
+import { editPage, editTaskList, listUnsentPages, TaskIndex } from '@folio/sync-client';
 import { Device } from '../src/device';
 import type { Person } from '../src/server-client';
 import { TestServer } from '../src/test-server';
@@ -198,4 +198,33 @@ test('devices that come and go while everyone writes end up equal', async () => 
     for (const other of others) expect(other).toBe(text);
     for (const piece of written) expect(text).toContain(piece);
   });
+});
+
+test('tasks without a note, made on two offline devices, end up in one list', async () => {
+  const person = await server.signIn('ben');
+  const [phone, laptop] = [await openDevice(person), await openDevice(person)];
+  await server.stop();
+  const tools = { now: Date.now, newId: randomUUID };
+  for (const [device, text] of [
+    [phone, 'From the phone'],
+    [laptop, 'From the laptop'],
+  ] as const) {
+    await editTaskList(device.store, person.workspaceId, tools, (doc) =>
+      addTask(doc, { id: randomUUID(), text, assignee: person.workspaceId }),
+    );
+  }
+  await server.start();
+  for (const device of [phone, laptop]) {
+    const index = await TaskIndex.open(device.store);
+    await eventually(() =>
+      expect(
+        index
+          .getTasks()
+          .map(({ text }) => text)
+          .toSorted(),
+      ).toEqual(['From the laptop', 'From the phone']),
+    );
+    await eventually(hasSentAll(device));
+    expect(device.list.getPages().map(({ id }) => id)).not.toContain(person.workspaceId);
+  }
 });

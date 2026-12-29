@@ -28,6 +28,15 @@ export function toStored(
   return { due, remind: at !== null && at <= now ? 'none' : remind };
 }
 
+const HALF_AN_HOUR_MS = 30 * 60 * 1000;
+
+/** What a new reminder starts with: a full hour that is not too close. */
+export function suggestReminder({ now, zone }: { now: number; zone: string }): Due {
+  const soon = { at: now + HALF_AN_HOUR_MS, zone, allDay: false };
+  const hour = createDue({ day: dueDay(soon), time: `${dueTime(soon).slice(0, 2)}:00`, zone });
+  return hour.at < soon.at ? { ...hour, at: hour.at + 2 * HALF_AN_HOUR_MS } : hour;
+}
+
 /** The reminder to try for a new date. One that was turned off only by a past date comes back. */
 export function wantedRemind({ due, remind }: TaskFields, now: number): Remind {
   const isPast = !due || due.value.at <= now;

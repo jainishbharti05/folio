@@ -6,7 +6,7 @@ One place, always the same: top right of every screen. On phones only the mark i
 
 | State | When | Text | Marks on blocks |
 | --- | --- | --- | --- |
-| Synced | Everything is confirmed | Synced | None |
+| Synced | Everything is confirmed. After being offline, only once all of it has arrived. While online, a sync shorter than 1.5 seconds is not mentioned | Synced | None |
 | Syncing | Unconfirmed for more than 1.5 s while connected | Syncing | On unconfirmed blocks, after the same 1.5 s |
 | Offline | No connection | Offline, saved on this device | On unconfirmed blocks, and a dot beside the note in lists |
 | Reconnecting | The connection was just lost, first try to get it back | Reconnecting, saved on this device | On unconfirmed blocks |
@@ -52,8 +52,8 @@ Notes opens the list, then the note. The toolbar sits above the keyboard.
 | **Home** | Date, recent notes as cards, today's tasks | "Write your first note" with **New note** | From the device. First time on a device: "Getting your notes, 12 of 40" | Same as each part |
 | **Notes** | List with filters and pins, open note beside it, tree in the sidebar | "No notes yet." Shared: "Notes people share with you appear here." | From the device, no spinner | "Couldn't move the note. It's back where it was." |
 | **Editor** | Toolbar, cover, icon, title, body, people, status, Share | Title "Untitled". Body: "Write, or press / to add something" | From the device. Not yet stored: grey lines after 300 ms | Not on this device and offline: "This note isn't on this device yet. It will open when you're back online." Deleted: "This note was deleted." |
-| **Tasks** | Assigned to me, one tab per team, Done. Grouped: Overdue, Today, This week, Next week, Later, No date | "Nothing assigned to you. Tasks you add in any note show up here." | From the device | "Still getting 3 notes. More tasks may appear." |
-| **Reminders** | By day: coming up, then the last 7 days if the task is still open. Which devices get them, with a test and Remove | "No reminders. Set one on any task with a date." | From the device | "This browser blocks notifications. Here is how to allow them." |
+| **Tasks** | Assigned to me, one tab per team, Done. Grouped: Overdue, Today, This week, Next week, Later, No date | "Nothing assigned to you. Add a task here, or type [] in any note." | From the device | "Still getting 3 notes. More tasks may appear." |
+| **Reminders** | By day: coming up, then the last 7 days if the task is still open. Which devices get them, with a test and Remove | "No reminders. Add one here, or set a date on any task." | From the device | "This browser blocks notifications. Here is how to allow them." |
 | **Blog** | Drafts, published, published with newer changes. Read, Republish, Unpublish | "Publish a note and it appears here." with **Choose a note** | Saved list, then updated | Offline: list shown, publishing off, "Publishing needs a connection." |
 | **Team overview** | Name, cover, people, Invite, notes, open tasks by person | "Only you are here. Invite someone, or write the first note." | From the device | Removed: "You're no longer in Clinic team." |
 | **Drawing** | Full page, or a block. Tools at the bottom, zoom at the right, others' cursors with names | "Draw here" with the tool keys | From the device | Over 2,000 elements: "This drawing is getting slow. Consider a second one." |
@@ -65,6 +65,12 @@ Notes opens the list, then the note. The toolbar sits above the keyboard.
 | **Settings** | Time zone, theme, space used, recently deleted, sign out | n/a | From the device | n/a |
 
 Home and Settings were not on your list. Home is one screen made from data the app already has. Settings holds what is about you and this device. The devices for reminders are on the Reminders screen, next to what they get.
+
+### The + button
+
+**+** at the top of the sidebar makes what the open section is about: a task in Tasks, a reminder in Reminders, and a note everywhere else. Drawings, Blog and teams get their own when those sections arrive. Tasks and Reminders also have a row for it above the list, which is how it works on a phone.
+
+A new task needs only its text. A new reminder starts with the next full hour, and can't be added without a time that is still to come. A task without a note opens in a small dialog where it can be changed or deleted, with Undo.
 
 ## Messages that need care
 
@@ -85,7 +91,7 @@ Home and Settings were not on your list. Home is one screen made from data the a
 | `Alt` + up / down | Move block |
 | `Ctrl/Cmd` + `Enter` | Tick the task |
 | `Ctrl/Cmd` + `.` | Set the due date |
-| `Ctrl/Cmd` + `Alt` + `N` | New note |
+| `Ctrl/Cmd` + `Alt` + `N` | The same as **+** |
 | `F6` | Move between sidebar, list, header and note |
 | `V R A P T E` in a drawing | Select, rectangle, arrow, pen, text, erase |
 

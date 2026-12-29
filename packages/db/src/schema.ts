@@ -6,7 +6,7 @@ type UpdatedAt = ColumnType<Date, Date | undefined, Date>;
 
 export type AccessRole = 'viewer' | 'editor' | 'owner';
 export type WorkspaceKind = 'personal' | 'team';
-export type PageKind = 'text' | 'drawing';
+export type PageKind = 'text' | 'drawing' | 'tasks';
 
 /** Written by Better Auth. The rest of the app only reads it. */
 interface UserTable {

@@ -22,9 +22,10 @@ const EXPLANATIONS: Record<ConnectionState, string> = {
 };
 
 export function SyncDetails() {
-  const { sync } = useNotes();
+  const { account, sync } = useNotes();
   const { connection, lastSyncedAt, unsentPages } = useSyncStatus();
   const unsent = usePages().filter((page) => unsentPages.has(page.id));
+  const hasUnsentTasks = account.workspaces.some(({ id }) => unsentPages.has(id));
   const now = useNow();
   const canRetry = connection === 'offline' || connection === 'reconnecting';
 
@@ -34,10 +35,15 @@ export function SyncDetails() {
       {lastSyncedAt !== null && (
         <p className={styles.soft}>Last synced: {formatEdited(lastSyncedAt, now)}</p>
       )}
-      {unsent.length > 0 && (
+      {(unsent.length > 0 || hasUnsentTasks) && (
         <section>
           <h2>Only on this device</h2>
           <ul>
+            {hasUnsentTasks && (
+              <li>
+                <Link to="/tasks">Tasks without a note</Link>
+              </li>
+            )}
             {unsent.slice(0, SHOWN_NOTES).map((page) => (
               <li key={page.id}>
                 <Link to="/notes/$pageId" params={{ pageId: page.id }}>

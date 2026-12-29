@@ -17,3 +17,4 @@
 | 13 | [Everything runs locally in Docker, no AWS](0013-local-hosting.md) | Follows your answer |
 | 14 | [Better Auth with session cookies](0014-session-cookies.md) | Refines your decision |
 | 15 | [Team workspaces next to personal ones](0015-team-workspaces.md) | Follows your later message |
+| 16 | [Tasks without a note live in one hidden page per workspace](0016-tasks-without-a-note.md) | Follows your later message |

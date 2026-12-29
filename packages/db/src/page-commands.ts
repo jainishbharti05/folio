@@ -61,10 +61,12 @@ async function apply(trx: Trx, userId: string, change: PageChange): Promise<Comm
 
   const page = await trx
     .selectFrom('pages')
-    .select('workspace_id')
+    .select(['workspace_id', 'kind'])
     .where('id', '=', change.pageId)
     .executeTakeFirst();
-  if (!page || !(await canArrange(trx, userId, page.workspace_id))) return refuse('no-access');
+  // The list of tasks without a note stays where it is.
+  if (!page || page.kind === 'tasks' || !(await canArrange(trx, userId, page.workspace_id)))
+    return refuse('no-access');
 
   // One change to a workspace's tree at a time, or two moves could together make a loop.
   await lock(trx, `tree:${page.workspace_id}`);
@@ -99,7 +101,8 @@ async function create(
     .onConflict((conflict) => conflict.column('id').doNothing())
     .returning('id')
     .executeTakeFirst();
-  return created ? APPLIED : refuse('id-taken');
+  // Another device made the task list first. There is only one, so this is the same.
+  return created || change.kind === 'tasks' ? APPLIED : refuse('id-taken');
 }
 
 async function move(
@@ -181,6 +184,7 @@ async function usableParent(
     .select('id')
     .where('id', '=', parentId)
     .where('workspace_id', '=', workspaceId)
+    .where('kind', '<>', 'tasks')
     .where('deleted_at', 'is', null)
     .executeTakeFirst();
   return parent?.id ?? null;

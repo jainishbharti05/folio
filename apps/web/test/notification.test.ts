@@ -9,6 +9,7 @@ const reminder: PushMessage = {
   body: 'Call the printer',
   pageId: 'page',
   taskId: 'task',
+  isInNote: true,
   dueAt: '2027-01-08T09:30:00.000Z',
   dueOn: null,
   isOverdue: false,
@@ -21,6 +22,10 @@ test('the task comes first, then when it is due', () => {
     tag: 'reminder-1-1',
     path: '/notes/page?task=task',
   });
+});
+
+test('a task without a note opens in Tasks', () => {
+  expect(describeMessage({ ...reminder, isInNote: false }, viewer).path).toBe('/tasks?task=task');
 });
 
 test('a reminder that comes late says so', () => {

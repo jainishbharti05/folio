@@ -134,10 +134,11 @@ export async function removePage(
     const placement = {
       workspaceId: personalWorkspaceId,
       parentId: null,
-      kind: page.kind,
+      // A workspace has one task list, so a copy of it is kept as a note with those tasks.
+      kind: page.kind === 'tasks' ? 'text' : page.kind,
       sortKey: sortKeyAfter(others, null),
       schemaVersion: page.schemaVersion,
-    };
+    } as const;
     await pages.add({ ...page, ...placement, id: copyId, role: 'owner', headTag: null });
     await transaction
       .objectStore('commands')

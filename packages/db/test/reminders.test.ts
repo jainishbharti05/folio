@@ -229,7 +229,14 @@ test('a claimed delivery carries what the message needs', async () => {
   expect(delivery).toMatchObject({
     attempts: 1,
     generation: 1,
-    message: { body: 'Call the printer', pageId, taskId, dueAt: due.due?.at, isOverdue: false },
+    message: {
+      body: 'Call the printer',
+      pageId,
+      taskId,
+      isInNote: true,
+      dueAt: due.due?.at,
+      isOverdue: false,
+    },
   });
   expect(await claimDeliveries(database.db, 50)).toEqual([]);
 });

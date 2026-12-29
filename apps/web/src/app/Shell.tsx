@@ -4,11 +4,20 @@ import { preloadEditor } from '../features/notes/load-editor';
 import { PhoneTabs } from './PhoneTabs';
 import { Sidebar } from './Sidebar';
 import styles from './Shell.module.css';
-import { useNewNoteShortcut } from './useNewNoteShortcut';
+import { TaskDialogProvider } from '../tasks/TaskDialogProvider';
+import { useNewItemShortcut } from './useNewItem';
 import { useOpenFromNotification } from './useOpenFromNotification';
 
 export function Shell() {
-  useNewNoteShortcut();
+  return (
+    <TaskDialogProvider>
+      <Screens />
+    </TaskDialogProvider>
+  );
+}
+
+function Screens() {
+  useNewItemShortcut();
   useOpenFromNotification();
   useEffect(preloadEditor, []);
   return (
