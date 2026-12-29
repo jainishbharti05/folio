@@ -284,7 +284,7 @@ test('images, on this device and still on their way', async ({ page, browser }) 
   await page.getByRole('button', { name: 'Save' }).click();
 
   await expect(syncStatus(page, 'Synced')).toBeVisible();
-  const other = await openSecondBrowser(browser, page);
+  const other = await openSecondBrowser(browser, page, { serviceWorkers: 'block' });
   await other.route('**/images/**', (route) =>
     route.fulfill({ status: 404, json: { error: 'There is no such image.' } }),
   );
