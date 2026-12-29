@@ -24,4 +24,24 @@ export {
   type PageSummary,
 } from './page-document';
 export { canOpen, SCHEMA_VERSION } from './schema-version';
+export {
+  createDue,
+  dueDay,
+  dueTime,
+  REMIND_CHOICES,
+  remindAt,
+  type Due,
+  type Remind,
+} from './tasks/due';
+export { listTasks, type PageTask } from './tasks/list-tasks';
+export {
+  changeTask,
+  copyTask,
+  createTask,
+  getTasks,
+  readTask,
+  setDue,
+  type DueEntry,
+  type TaskFields,
+} from './tasks/task-fields';
 export { updateText } from './text-diff';

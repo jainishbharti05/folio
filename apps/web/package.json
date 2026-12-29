@@ -16,6 +16,7 @@
     "@folio/sync-client": "workspace:*",
     "@fontsource-variable/hanken-grotesk": "^6.0.1",
     "@fontsource-variable/literata": "^6.0.1",
+    "@internationalized/date": "3.12.4",
     "@tanstack/react-router": "^1.172.1",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extension-collaboration": "^3.35.3",

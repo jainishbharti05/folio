@@ -1,0 +1,49 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-height: 26px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font: 500 var(--text-small) var(--sans);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.button[data-hovered],
+.button[aria-expanded='true'] {
+  background: var(--hover);
+}
+
+.button[data-late] {
+  color: var(--red);
+  font-weight: 640;
+}
+
+.button[data-conflict] {
+  background: var(--highlight-yellow);
+  color: var(--text-gold);
+  font-weight: 640;
+}
+
+.popover {
+  width: min(316px, 100vw - 24px);
+  max-height: 80dvh;
+  overflow: auto;
+  background: var(--raise);
+  box-shadow: var(--float);
+  border-radius: 14px;
+}
+
+.dialog {
+  outline: none;
+}
+
+@media (pointer: coarse) {
+  .button {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}

@@ -6,11 +6,13 @@ import StarterKit from '@tiptap/starter-kit';
 import { Callout } from './callout';
 import { highlighter } from './code-languages';
 import { ColoredText, Highlight } from './marks';
+import { Task, TaskList } from './task';
 
 /** Blocks that an app may draw with its own controls. The stored content stays the same. */
 export interface BlockViews {
   callout?: NodeViewRenderer;
   codeBlock?: NodeViewRenderer;
+  task?: NodeViewRenderer;
 }
 
 /** Alignment is in the toolbar only: its usual shortcuts reload the page in some browsers. */
@@ -30,6 +32,8 @@ export function contentExtensions(views: BlockViews = {}): Extensions {
     ColoredText,
     Alignment.configure({ types: ['heading', 'paragraph'], alignments: ['center', 'right'] }),
     withView(Callout, views.callout),
+    TaskList,
+    withView(Task, views.task).configure({ nested: true }),
     // Whether a toggle is open is up to each reader, so it is not stored.
     Details.configure({
       renderToggleButton: ({ element, isOpen }) => {
@@ -47,7 +51,7 @@ export function contentExtensions(views: BlockViews = {}): Extensions {
   ];
 }
 
-function withView<Block extends typeof Callout | typeof CodeBlockLowlight>(
+function withView<Block extends typeof Callout | typeof CodeBlockLowlight | typeof Task>(
   block: Block,
   view: NodeViewRenderer | undefined,
 ): Block {

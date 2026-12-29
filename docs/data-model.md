@@ -32,17 +32,19 @@ Y.Doc
   look       Y.Map              cover { pattern, palette, seed }, icon, font, text size, width
   body       Y.XmlFragment      rich text, bound to Tiptap. Starts with one empty paragraph,
                                 because undoing down to no blocks at all looks like damage.
-  tasks      Y.Map<taskId, Y.Map>
-               done       boolean
-               assignee   userId
-               remind     'none' | 'at-due' | '1h' | '1d'
-               due        Y.Map<entryId, { value, by }>   normally one entry
+  tasks      Y.Map              one flat map with these keys:
+               <taskId>/done       boolean
+               <taskId>/assignee   userId
+               <taskId>/remind     'none' | 'at-due' | '1h' | '1d'
+               <taskId>/due/<entryId>   { value: { at, zone, allDay }, by }   normally one entry
   drawings   Y.Map<drawingId, Y.Map<elementId, Y.Map>>
 ```
 
 - A task block in `body` holds only its text and a `taskId`. Its fields are in `tasks`. This keeps a due date when someone moves the block at the same moment, and lets Tasks change a task without opening an editor ([ADR 4](adr/0004-task-fields-outside-blocks.md)).
+- `at` is the instant in UTC, fixed when the date is set. `zone` is where it was set, and gives back the day and time the person chose.
+- The tasks map is flat on purpose. With a map inside a map, two devices that both create the inner one lose what one of them wrote. I tested that with two due dates, and one was gone.
 - A drawing block holds a `drawingId`. A drawing page has exactly one drawing with a fixed id, `main`.
-- A pasted copy of a task or drawing gets a new id and a copy of the data, so two blocks never share one record.
+- A pasted copy of a task or drawing gets a new id and a copy of the data, so two blocks never share one record. A task pasted into **another note** keeps only its text: its fields stay with the first note.
 - Entries whose block was deleted stay in the document so undo works. The worker and Tasks ignore them.
 
 ## Client storage (IndexedDB)

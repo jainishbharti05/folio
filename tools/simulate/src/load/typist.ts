@@ -1,4 +1,4 @@
-import { getBody } from '@folio/document';
+import { changeTask, createTask, getBody, listTasks } from '@folio/document';
 import * as Y from 'yjs';
 
 const PARAGRAPH_LENGTH = 200;
@@ -40,27 +40,27 @@ export class Typist {
     const paragraph = new Y.XmlElement('paragraph');
     this.#doc.transact(() => {
       paragraph.insert(0, [text]);
-      getBody(this.#doc).insert(0, [this.#random() < 0.2 ? inTaskList(paragraph) : paragraph]);
+      const isTask = this.#random() < 0.2;
+      const taskId = `task-${this.#random()}`;
+      if (isTask) createTask(this.#doc, taskId, 'simulated');
+      getBody(this.#doc).insert(0, [isTask ? inTaskList(paragraph, taskId) : paragraph]);
     });
     this.#text = text;
   }
 
   /** Any task on the page, also one of somebody else. */
   #toggleTask(): void {
-    const lists = getBody(this.#doc)
-      .toArray()
-      .filter((node) => node instanceof Y.XmlElement && node.nodeName === 'taskList');
-    const list = lists[Math.floor(this.#random() * lists.length)] as Y.XmlElement | undefined;
-    const item = list?.get(0) as Y.XmlElement<{ checked: boolean }> | undefined;
-    item?.setAttribute('checked', !item.getAttribute('checked'));
+    const tasks = listTasks(this.#doc);
+    const task = tasks[Math.floor(this.#random() * tasks.length)];
+    if (task) changeTask(this.#doc, task.id, { done: !task.done });
   }
 }
 
-function inTaskList(paragraph: Y.XmlElement): Y.XmlElement {
-  const item = new Y.XmlElement<{ checked: boolean }>('taskItem');
-  item.setAttribute('checked', false);
+function inTaskList(paragraph: Y.XmlElement, taskId: string): Y.XmlElement {
+  const item = new Y.XmlElement('taskItem');
+  item.setAttribute('taskId', taskId);
   item.insert(0, [paragraph]);
   const list = new Y.XmlElement('taskList');
-  list.insert(0, [item as Y.XmlElement]);
+  list.insert(0, [item]);
   return list;
 }

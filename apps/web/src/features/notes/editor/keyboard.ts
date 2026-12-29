@@ -20,7 +20,9 @@ export const Keyboard = Extension.create<KeyboardOptions>({
       return true;
     };
     return {
-      Enter: () => goFromTitleToEmptyText(this.editor),
+      Enter: () => goFromTitleToEmptyText(this.editor) || addTaskAbove(this.editor),
+      'Mod-Enter': () => clickInTask(this.editor, '.task-check input'),
+      'Mod-.': () => clickInTask(this.editor, '.task-due button'),
       'Alt-ArrowUp': run('move-up'),
       'Alt-ArrowDown': run('move-down'),
       'Mod-k': () => {
@@ -49,4 +51,41 @@ function goFromTitleToEmptyText(editor: Editor): boolean {
   const node = doc.nodeAt(firstLine);
   if (!isOpen || node?.type.name !== 'paragraph' || node.content.size > 0) return false;
   return editor.commands.setTextSelection(firstLine + 1);
+}
+
+/**
+ * Enter at the start of a task splits it, and the empty half above would keep the id and with it
+ * the due date. An empty task goes in above instead, and the text keeps its date.
+ */
+function addTaskAbove(editor: Editor): boolean {
+  const { selection } = editor.state;
+  const { $from } = selection;
+  const isStartOfTask =
+    selection.empty &&
+    $from.parentOffset === 0 &&
+    $from.parent.content.size > 0 &&
+    $from.depth > 1 &&
+    $from.node(-1).type.name === 'taskItem' &&
+    $from.index(-1) === 0;
+  if (!isStartOfTask) return false;
+  const empty = $from.node(-1).type.createAndFill();
+  if (!empty) return false;
+  return editor
+    .chain()
+    .command(({ tr }) => Boolean(tr.insert($from.before(-1), empty)))
+    .scrollIntoView()
+    .run();
+}
+
+/** Uses the task's own control, so the keyboard and the mouse do the same thing. */
+function clickInTask(editor: Editor, control: string): boolean {
+  const { $from } = editor.state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if ($from.node(depth).type.name !== 'taskItem') continue;
+    const task = editor.view.nodeDOM($from.before(depth));
+    if (task instanceof Element)
+      task.querySelector<HTMLElement>(`:scope > .task > ${control}`)?.click();
+    return true;
+  }
+  return false;
 }

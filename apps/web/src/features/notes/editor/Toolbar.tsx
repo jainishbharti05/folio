@@ -11,6 +11,7 @@ import {
   Link,
   List,
   ListOrdered,
+  ListTodo,
   Plus,
   RemoveFormatting,
   Strikethrough,
@@ -55,6 +56,7 @@ function readFormat({ editor }: { editor: Editor }) {
     link: editor.isActive('link'),
     bulletList: editor.isActive('bulletList'),
     orderedList: editor.isActive('orderedList'),
+    taskList: editor.isActive('taskList'),
     align: readAlignment(editor),
     inCodeBlock: editor.isActive('codeBlock'),
   };
@@ -167,6 +169,12 @@ export function Toolbar({ editor, toolbarRef, onLink, children }: ToolbarProps) 
           Icon={ListOrdered}
           isOn={format.orderedList}
           onPress={() => command().toggleOrderedList().run()}
+        />
+        <Tool
+          name="Task"
+          Icon={ListTodo}
+          isOn={format.taskList}
+          onPress={() => command().toggleTaskList().run()}
         />
         <Menu
           label="Alignment"

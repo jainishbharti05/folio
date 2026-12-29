@@ -87,7 +87,7 @@ Desktop Chrome and Firefox allow push on `http://localhost`. The laptop still ne
 
 ## Two people change a due date offline
 
-Yjs would keep one value and drop the other without telling anyone. Instead, `due` is a small map. A change removes the entries it can see and adds its own. If two people did that apart, both entries remain, and every client can see the conflict.
+Yjs would keep one value and drop the other without telling anyone. Instead, every due date is an entry of its own. A change removes the entries it can see and adds its own. If two people did that apart, both entries remain, and every client can see the conflict.
 
 - The entry with the lowest random id counts as current, on every client and on the server. The reminder uses it. The pick is arbitrary but the same everywhere, and does not trust either device's clock.
 - Under the task, until someone chooses: "Two dates were set while offline: **Fri 8 Jan** (Asha, in use) and **Mon 11 Jan** (Ben). Keep Friday / Use Monday".
