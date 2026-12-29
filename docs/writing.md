@@ -63,7 +63,7 @@ Colours are stored by name, such as `highlight: yellow`, not as a code. Each the
 
 ## Tables
 
-Added on 30 December 2026, at Jainish's request. A new table is 3 by 3 with a header row. `Tab` goes to the next cell, and at the last one adds a row. With the cursor in a table, the first menu of the toolbar adds and deletes rows and columns. Wide tables scroll sideways by themselves on a phone.
+Added on 30 December 2026, at Jainish's request. A new table is 3 by 3 with a header row. `Tab` goes to the next cell, and at the last one adds a row. The + on its bottom edge adds a row, and the + on its right edge a column. They show under the mouse, and always on a touch screen. With the cursor in a table, the first menu of the toolbar adds and deletes rows and columns. Wide tables scroll sideways by themselves on a phone.
 
 Cells hold text with its formatting and links. Lists, tasks and other blocks stay outside, and pasted ones become lines of text. Column widths follow the text and can't be dragged. When two people change a table at once, see [ADR 17](adr/0017-tables-keep-their-gaps.md).
 

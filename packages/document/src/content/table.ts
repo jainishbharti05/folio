@@ -1,4 +1,4 @@
-import type { RawCommands } from '@tiptap/core';
+import type { NodeViewRenderer, RawCommands } from '@tiptap/core';
 import {
   Table as TiptapTable,
   TableCell as TiptapCell,
@@ -25,32 +25,41 @@ const SHAPE_COMMANDS = [
  * device then fills the gaps that the others' cells made: the table grows for as long as people
  * type. So here a gap stays until someone changes the table's rows or columns, or selects cells.
  */
-export const Table = TiptapTable.extend({
-  // The outer box holds the "not synced yet" mark, which the scrolling one would cut off.
-  renderHTML() {
-    return ['div', { class: 'table' }, ['div', { class: 'table-scroll' }, ['table', ['tbody', 0]]]];
-  },
+export function createTable(view?: NodeViewRenderer) {
+  // The view belongs here. Extending the result again would run every override below twice.
+  return TiptapTable.extend({
+    ...(view && { addNodeView: () => view }),
 
-  addCommands() {
-    const commands = this.parent?.() ?? {};
-    const withoutGaps = SHAPE_COMMANDS.map((name) => {
-      const command: RawCommands[typeof name] = () => (props) => {
-        props.commands.fixTables();
-        const { tr, dispatch } = props;
-        const place = dispatch && name.startsWith('delete') ? cursorPlace(props.state) : null;
-        const isDone = commands[name]?.()(props) ?? false;
-        if (isDone && place) putCursorIn(tr, place);
-        return isDone;
-      };
-      return [name, command];
-    });
-    return { ...commands, ...(Object.fromEntries(withoutGaps) as Partial<RawCommands>) };
-  },
+    // The outer box holds the "not synced yet" mark, which the scrolling one would cut off.
+    renderHTML() {
+      return [
+        'div',
+        { class: 'table' },
+        ['div', { class: 'table-scroll' }, ['table', ['tbody', 0]]],
+      ];
+    },
 
-  addProseMirrorPlugins() {
-    return (this.parent?.() ?? []).map(fillGapsOnlyWhenSelecting);
-  },
-});
+    addCommands() {
+      const commands = this.parent?.() ?? {};
+      const withoutGaps = SHAPE_COMMANDS.map((name) => {
+        const command: RawCommands[typeof name] = () => (props) => {
+          props.commands.fixTables();
+          const { tr, dispatch } = props;
+          const place = dispatch && name.startsWith('delete') ? cursorPlace(props.state) : null;
+          const isDone = commands[name]?.()(props) ?? false;
+          if (isDone && place) putCursorIn(tr, place);
+          return isDone;
+        };
+        return [name, command];
+      });
+      return { ...commands, ...(Object.fromEntries(withoutGaps) as Partial<RawCommands>) };
+    },
+
+    addProseMirrorPlugins() {
+      return (this.parent?.() ?? []).map(fillGapsOnlyWhenSelecting);
+    },
+  });
+}
 
 interface CellPlace {
   tablePos: number;

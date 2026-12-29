@@ -228,7 +228,60 @@
 }
 
 .note-text .table {
-  margin: 16px 0;
+  margin: 16px 0 34px;
+}
+
+/* On the edges of the table, in space that is empty anyway, so nothing moves. */
+.table-add {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--list);
+  color: var(--ink-soft);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.table-add::before {
+  content: '+';
+  font: 500 16px/1 var(--sans);
+}
+
+.table-add:hover,
+.table-add:active {
+  background: var(--selected);
+  color: var(--ink);
+}
+
+.table-add-row {
+  top: calc(100% + 3px);
+  left: 0;
+  width: 100%;
+  height: 20px;
+}
+
+.table-add-column {
+  top: 0;
+  left: calc(100% + 3px);
+  width: 17px;
+  height: 100%;
+}
+
+@media (hover: hover) {
+  .table-add {
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+
+  .table:hover > .table-add {
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .table-add-row {
+    height: 28px;
+  }
 }
 
 /* Wide tables scroll by themselves. The note never does. */

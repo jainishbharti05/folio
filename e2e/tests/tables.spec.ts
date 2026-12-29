@@ -94,6 +94,23 @@ test('the toolbar inserts a table and changes its rows and columns', async ({ pa
   await expect(cell(page, 0, 0)).toHaveText('Train');
 });
 
+test('the buttons on its edges add a row and a column, ready to write in', async ({ page }) => {
+  await insertTable(page);
+  await page.keyboard.type('Train');
+  await noteText(page).locator('table').hover();
+  await page.getByRole('button', { name: 'Add a row' }).click();
+  await expect.poll(() => shape(page)).toEqual([3, 3, 3, 3]);
+  await expect(noteText(page)).toBeFocused();
+  await page.keyboard.type('Bus');
+  await expect(cell(page, 3, 0)).toHaveText('Bus');
+
+  await page.getByRole('button', { name: 'Add a column' }).click();
+  await expect.poll(() => shape(page)).toEqual([4, 4, 4, 4]);
+  await page.keyboard.type('Price');
+  await expect(rows(page).first().locator('th').nth(3)).toHaveText('Price');
+  await expect(cell(page, 0, 0)).toHaveText('Train');
+});
+
 test('a cell keeps to text, whatever is typed in it', async ({ page }) => {
   await insertTable(page);
   await page.keyboard.press('Tab');
