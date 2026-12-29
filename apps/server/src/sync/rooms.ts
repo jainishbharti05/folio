@@ -1,5 +1,6 @@
 import type { StoredDocument } from '@folio/db';
-import { Room, type RoomMember, type RoomStorage } from './room';
+import { Room, type RoomStorage } from './room';
+import type { RoomMember } from './room-member';
 
 export interface RoomsStorage extends RoomStorage {
   load: (pageId: string) => Promise<StoredDocument | null>;

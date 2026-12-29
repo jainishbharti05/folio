@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { accountSchema } from '@folio/protocol';
+import { expect, type Browser, type Page } from '@playwright/test';
 import { APP_ORIGIN } from '../ports';
 
 export async function signIn(page: Page, name = 'Asha Rao'): Promise<void> {
@@ -10,6 +11,36 @@ export async function signIn(page: Page, name = 'Asha Rao'): Promise<void> {
   expect(response.ok()).toBe(true);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Write your first note' })).toBeVisible();
+}
+
+/** Another browser of the same person, with nothing stored on it yet. */
+export async function openSecondBrowser(browser: Browser, page: Page): Promise<Page> {
+  const { cookies } = await page.context().storageState();
+  const context = await browser.newContext({ storageState: { cookies, origins: [] } });
+  const second = await context.newPage();
+  await second.goto('/');
+  return second;
+}
+
+/** Another person, who can edit the page that is open here and has it open too. */
+export async function openForSomeoneElse(
+  browser: Browser,
+  page: Page,
+  name: string,
+): Promise<Page> {
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  const other = await (await browser.newContext()).newPage();
+  await signIn(other, name);
+  const account = accountSchema.parse(await (await other.request.get('/api/account')).json());
+  const pageId = new URL(page.url()).pathname.split('/').at(-1);
+  const response = await page.request.post('/api/test/share', {
+    data: { pageId, userId: account.user.id },
+    headers: { origin: APP_ORIGIN },
+  });
+  expect(response.ok()).toBe(true);
+  await other.reload();
+  await tree(other).getByRole('link').first().click();
+  return other;
 }
 
 /** Cuts the server off, while the browser still believes that it is online. */
@@ -38,6 +69,20 @@ export async function writeNote(page: Page, title: string, text = ''): Promise<v
   await expect(noteText(page)).toBeFocused();
   if (text) await page.keyboard.type(text);
   await expect(tree(page).getByRole('link', { name: title })).toBeVisible();
+}
+
+/**
+ * The editor puts its own cursor back up to 20 ms after a click. So this looks a little later
+ * than the key press, and presses again if the cursor moved away.
+ */
+export async function goToLineStart(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      await page.keyboard.press('Home');
+      await page.waitForTimeout(50);
+      return page.evaluate(() => getSelection()?.isCollapsed && getSelection()?.anchorOffset);
+    })
+    .toBe(0);
 }
 
 export async function chooseAction(page: Page, title: string, action: string): Promise<void> {

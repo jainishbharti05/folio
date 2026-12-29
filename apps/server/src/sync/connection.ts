@@ -5,11 +5,13 @@ import {
   MalformedMessage,
   PROTOCOL_VERSION,
   type ClientMessage,
+  type Person,
   type Role,
   type ServerMessage,
 } from '@folio/protocol';
 import * as Y from 'yjs';
-import type { Room, RoomMember } from './room';
+import type { Room } from './room';
+import type { RoomMember } from './room-member';
 import type { Rooms } from './rooms';
 
 /** Codes from the WebSocket standard. The app reconnects after each of them. */
@@ -43,7 +45,7 @@ type Message<Type extends ClientMessage['type']> = Extract<ClientMessage, { type
 
 /** One browser tab. Handles its messages in order and checks its role on every edit. */
 export class Connection implements RoomMember {
-  readonly userId: string;
+  readonly person: Person;
   readonly #channel: Channel;
   readonly #services: ConnectionServices;
   readonly #pages = new Map<string, OpenPage>();
@@ -54,10 +56,14 @@ export class Connection implements RoomMember {
   #second = 0;
   #messagesThisSecond = 0;
 
-  constructor(userId: string, channel: Channel, services: ConnectionServices) {
-    this.userId = userId;
+  constructor(person: Person, channel: Channel, services: ConnectionServices) {
+    this.person = person;
     this.#channel = channel;
     this.#services = services;
+  }
+
+  get userId(): string {
+    return this.person.id;
   }
 
   get schemaVersion(): number {
@@ -130,6 +136,9 @@ export class Connection implements RoomMember {
         return;
       case 'close':
         this.#leave(message.pageId);
+        return;
+      case 'presence':
+        this.#pages.get(message.pageId)?.room.show(this, this.person, message.presence);
     }
   }
 

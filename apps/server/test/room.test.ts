@@ -2,7 +2,8 @@ import { SCHEMA_VERSION } from '@folio/document';
 import type { ServerMessage } from '@folio/protocol';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as Y from 'yjs';
-import { Room, type RoomMember, type RoomStorage } from '../src/sync/room';
+import { Room, type RoomStorage } from '../src/sync/room';
+import type { RoomMember } from '../src/sync/room-member';
 
 const PAGE = '3f0c1f6e-3c1e-4b7a-9d3a-0a2c5b1f7e10';
 const EMPTY = { schemaVersion: 1, updates: [] };

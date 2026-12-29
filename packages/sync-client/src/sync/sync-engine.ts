@@ -2,6 +2,7 @@ import { canOpen } from '@folio/document';
 import type { ServerMessage } from '@folio/protocol';
 import { listUnsentPages } from '../document-rows';
 import type { LocalStore, StoreEvent } from '../local-store';
+import type { Presence } from '../presence';
 import { Connection } from './connection';
 import {
   PageSync,
@@ -74,6 +75,7 @@ export class SyncEngine {
   readonly #received: ReceivedEdits;
   readonly #listeners = new Set<() => void>();
   readonly #watched = new Map<string, Watched>();
+  readonly #presences = new Map<string, Presence>();
   readonly #answers = new Map<string, (answer: StateMessage | null) => void>();
   #status: SyncStatus = { connection: 'connecting', lastSyncedAt: null, unsentPages: new Set() };
   #connection: Connection | null = null;
@@ -157,6 +159,25 @@ export class SyncEngine {
     };
   }
 
+  /**
+   * Shows others what this tab points at on a page that it watches, and the other way round.
+   * Returns a function that stops it.
+   */
+  sharePresence(pageId: string, presence: Presence): () => void {
+    this.#presences.set(pageId, presence);
+    if (this.#watched.get(pageId)?.sync?.isJoined) this.#connectPresence(pageId);
+    return () => {
+      presence.leave();
+      if (this.#presences.get(pageId) === presence) this.#presences.delete(pageId);
+    };
+  }
+
+  #connectPresence(pageId: string): void {
+    this.#presences
+      .get(pageId)
+      ?.connect((presence) => this.#connection?.send({ type: 'presence', pageId, presence }));
+  }
+
   /** The person came back to the app or pressed Retry. */
   retryNow(): void {
     if (this.#isReady) this.#catchUp();
@@ -208,6 +229,7 @@ export class SyncEngine {
       watched.sync?.end();
       watched.sync = null;
     }
+    for (const presence of this.#presences.values()) presence.disconnect();
     for (const answer of this.#answers.values()) answer(null);
     this.#answers.clear();
     if (this.#isStopped || this.#needsPerson()) return;
@@ -235,6 +257,10 @@ export class SyncEngine {
         await saveMissing(store, message);
         this.#answer(message.pageId, message);
         this.#watched.get(message.pageId)?.sync?.join();
+        this.#connectPresence(message.pageId);
+        return;
+      case 'presence':
+        this.#presences.get(message.pageId)?.receive(message.presence);
         return;
       case 'update':
         await this.#received.add(message.pageId, message.update);
@@ -293,6 +319,7 @@ export class SyncEngine {
     const watched = this.#watched.get(pageId);
     watched?.sync?.end();
     if (watched) watched.sync = null;
+    this.#presences.get(pageId)?.disconnect();
   }
 
   readonly #onStoreEvent = (event: StoreEvent, fromOtherTab: boolean): void => {

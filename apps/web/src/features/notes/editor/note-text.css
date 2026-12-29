@@ -505,6 +505,53 @@
   pointer-events: none;
 }
 
+/* Someone else's place in the text. It takes no room, so nothing moves when they do. */
+.other-cursor {
+  position: relative;
+  margin: 0 -1px;
+  border-left: 2px solid var(--person);
+  pointer-events: none;
+}
+
+.other-cursor::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--person);
+}
+
+/* The name shows for a moment each time they move, and then makes way for the line above. */
+.other-cursor::after {
+  content: attr(data-name);
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: -2px;
+  z-index: 2;
+  padding: 1px 6px;
+  border-radius: 6px 6px 6px 0;
+  background: var(--person);
+  color: var(--on-person);
+  font: 600 11px/16px var(--sans);
+  white-space: nowrap;
+  opacity: 0;
+  animation: show-name 3s;
+}
+
+@keyframes show-name {
+  0%,
+  85% {
+    opacity: 1;
+  }
+}
+
+.other-selection {
+  background: color-mix(in srgb, var(--person) 22%, transparent);
+}
+
 [data-font='serif'] .note-text {
   font: 420 17px/29px var(--serif);
 }

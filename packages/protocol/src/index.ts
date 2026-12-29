@@ -4,7 +4,6 @@ export {
   decodeServerMessage,
   encodeClientMessage,
   encodeServerMessage,
-  MalformedMessage,
   PROTOCOL_VERSION,
   type ClientMessage,
   type RejectReason,
@@ -12,4 +11,14 @@ export {
   type ServerMessage,
 } from './sync-messages';
 export { LIMITS, SYNC_PATH } from './sync-limits';
+export { MalformedMessage } from './malformed-message';
+export {
+  decodePresence,
+  encodePresence,
+  personSchema,
+  pointingSchema,
+  type Person,
+  type Pointing,
+  type PresenceEntry,
+} from './presence';
 export * from './push';

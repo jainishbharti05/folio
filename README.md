@@ -19,6 +19,16 @@ pnpm dev
 
 Open http://localhost:8080 and continue as Asha or Ben, two test accounts that need no setup.
 
+### Work on a note as two people
+
+There is no Share button yet, so a command does it. Sign in once as Ben in a second browser or a private window. As Asha, open a note and copy its address:
+
+```sh
+pnpm share http://localhost:8080/notes/the-id-of-the-note
+```
+
+The note appears in Ben's list. Open it in both windows, side by side, and each sees the other's cursor.
+
 ### See it open offline
 
 `pnpm dev` loads the app from the server every time. To see it open without a connection, stop `pnpm dev` and run the built app:

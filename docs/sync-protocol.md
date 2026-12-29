@@ -1,6 +1,6 @@
 # Sync protocol
 
-One WebSocket per tab carries every open page. Messages are binary, written with `lib0`. Document payloads are plain Yjs updates and state vectors, and presence will use the awareness encoding of `y-protocols`. The envelope around them is ours (`packages/protocol/src/sync-messages.ts`), because the standard protocol has no page id, acknowledgement, refusal or schema version.
+One WebSocket per tab carries every open page. Messages are binary, written with `lib0`. Document payloads are plain Yjs updates and state vectors, and presence uses the awareness encoding of `y-protocols`. The envelope around them is ours (`packages/protocol/src/sync-messages.ts`), because the standard protocol has no page id, acknowledgement, refusal or schema version.
 
 ## Messages
 
@@ -9,7 +9,7 @@ One WebSocket per tab carries every open page. Messages are binary, written with
 | `HELLO` | protocol version, app schema version | First message |
 | `OPEN` | page, mode (`live` or `once`), state vector | Join a room, or fetch changes once |
 | `UPDATE` | page, seq, Yjs update | An edit |
-| `AWARENESS` | page, cursor or selection | Presence |
+| `PRESENCE` | page, cursor or selection | What this tab points at |
 | `CLOSE` | page | Leave the room |
 
 | From server | Fields | Meaning |
@@ -21,7 +21,7 @@ One WebSocket per tab carries every open page. Messages are binary, written with
 | `REJECT` | page, seq, reason | Refused. Reasons: `role`, `too-large`, `invalid`, `schema` |
 | `ROLE` | page, role or none | Access changed. Also the answer to `OPEN` without access, which looks the same for a page that doesn't exist |
 | `LIST_CHANGED` | | The page list changed, fetch it again |
-| `AWARENESS` | page, states | Presence, combined per room |
+| `PRESENCE` | page, states | What changed among the people here, combined per room |
 | `UPDATE_REQUIRED` | page or whole app | This app version cannot open it |
 
 ## Connecting
@@ -130,5 +130,7 @@ Sticky routing stays out until the load test shows that rooms on both servers co
 ## Presence
 
 - Sent only while a page is open. Cursors are limited to 20 a second, and the server combines all changes in a room into one message every 50 ms.
-- The server sets the name, colour and user id. A client cannot pose as someone else.
-- Never stored. A state disappears 30 s after its last message.
+- The server sets the name and user id, and keeps only the fields it knows. A client cannot pose as someone else. The colour comes from the user id, so every device picks the same one.
+- A tab that speaks for the first time gets everyone who is here already.
+- Someone is here while they can see the page. A hidden tab says that it left.
+- Never stored. A state disappears when its connection closes, or 30 s after its last message.

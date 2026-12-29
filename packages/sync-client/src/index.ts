@@ -2,6 +2,7 @@ export { listUnsentPages } from './document-rows';
 export { LocalStore } from './local-store';
 export { openLocalStore } from './open-local-store';
 export { editPage, OpenDocument, type SaveState } from './open-document';
+export { Presence, type Other } from './presence';
 export { PageList, type PageListTools } from './page-list';
 export {
   buildTree,

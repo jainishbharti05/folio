@@ -1,7 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { PushDevice } from '../push-device';
-import { chooseLook, noteText, signIn, syncStatus, titleField, writeNote } from './steps';
+import {
+  chooseLook,
+  noteText,
+  openForSomeoneElse,
+  signIn,
+  syncStatus,
+  titleField,
+  writeNote,
+} from './steps';
 
 const WIDTHS = [390, 768, 1024, 1440];
 
@@ -125,6 +133,16 @@ test('tasks and the date picker', async ({ page }) => {
   await page.goto('/tasks');
   await expect(page.getByRole('heading', { name: 'Next week' })).toBeVisible();
   await checkScreen(page, 'tasks');
+});
+
+test('someone else in the same note', async ({ page, browser }) => {
+  test.slow();
+  await signIn(page);
+  await writeNote(page, 'Trip to Hampi', 'Night train on the 16th\nBicycles from the station');
+  const ben = await openForSomeoneElse(browser, page, 'Ben Roy');
+  await noteText(ben).getByText('Night train').dblclick();
+  await expect(noteText(page).locator('.other-selection')).toBeVisible();
+  await checkScreen(page, 'someone-else');
 });
 
 test('the sync states', async ({ page }) => {

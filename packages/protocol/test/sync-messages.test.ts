@@ -19,6 +19,7 @@ const CLIENT: ClientMessage[] = [
   { type: 'open', pageId, mode: 'once', stateVector: new Uint8Array() },
   { type: 'update', pageId, seq: 70_000, update: data },
   { type: 'close', pageId },
+  { type: 'presence', pageId, presence: data },
 ];
 
 const SERVER: ServerMessage[] = [
@@ -32,6 +33,7 @@ const SERVER: ServerMessage[] = [
   { type: 'list-changed' },
   { type: 'update-required', pageId: null },
   { type: 'update-required', pageId },
+  { type: 'presence', pageId, presence: data },
 ];
 
 test.each(CLIENT)('client message $type survives the trip', (message) => {

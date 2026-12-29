@@ -9,6 +9,7 @@ export {
 } from './documents';
 export { migrate } from './migrate';
 export { applyPageCommand, type CommandRefusal, type CommandResult } from './page-commands';
+export { setPageRole } from './page-members';
 export { listPages, listPeopleWithAccess, type PageRow } from './page-list';
 export type { AccessRole, PageKind, WorkspaceKind } from './schema';
 export { ensurePersonalWorkspace, listWorkspaces, type WorkspaceSummary } from './workspaces';

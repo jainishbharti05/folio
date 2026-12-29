@@ -11,6 +11,7 @@ import { useNotes } from '../../../data/NotesProvider';
 import { CalloutView } from './CalloutView';
 import { CodeBlockView } from './CodeBlockView';
 import { Keyboard } from './keyboard';
+import { OtherCursors } from './other-cursors';
 import { SlashMenuExtension, SlashMenuStore } from './slash-menu';
 import { TableView } from './table-view';
 import { TaskEditor, Tasks } from './tasks';
@@ -53,6 +54,7 @@ export function useNoteEditor(
         task: ReactNodeViewRenderer(TaskView, { as: 'li' }),
       }),
       Collaboration.configure({ fragment: body }),
+      OtherCursors.configure({ presence: document.presence }),
       Placeholder.configure({ placeholder: ({ node }) => hint(node), includeChildren: true }),
       // Shows what is selected while a menu or the link dialog has the focus.
       Selection,

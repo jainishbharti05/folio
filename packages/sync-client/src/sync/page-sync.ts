@@ -89,6 +89,11 @@ export class PageSync {
     this.#options = options;
   }
 
+  /** The server has answered, and sends what others change from now on. */
+  get isJoined(): boolean {
+    return this.#joined && !this.#ended;
+  }
+
   /** The server has everything this device has. */
   get isSettled(): boolean {
     return this.#joined && !this.#inFlight && !this.#hasNews && !this.#sending;

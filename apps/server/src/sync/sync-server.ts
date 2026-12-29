@@ -7,7 +7,7 @@ import {
   saveSummary,
   type Database,
 } from '@folio/db';
-import { encodeServerMessage, LIMITS, SYNC_PATH } from '@folio/protocol';
+import { encodeServerMessage, LIMITS, SYNC_PATH, type Person } from '@folio/protocol';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -19,8 +19,8 @@ export interface SyncServerOptions {
   app: FastifyInstance;
   db: Database;
   appOrigin: string;
-  /** The id of the signed-in person, or null. */
-  authenticate: (request: IncomingMessage) => Promise<string | null>;
+  /** The signed-in person, or null. */
+  authenticate: (request: IncomingMessage) => Promise<Person | null>;
 }
 
 /** A device that reads this slowly is cut off. It catches up when it reconnects. */
@@ -97,13 +97,13 @@ export class SyncServer {
         refuse(socket, '403 Forbidden');
         return;
       }
-      const userId = await authenticate(request);
-      if (!userId) {
+      const person = await authenticate(request);
+      if (!person) {
         refuse(socket, '401 Unauthorized');
         return;
       }
       this.#sockets.handleUpgrade(request, socket, head, (accepted) =>
-        this.#connect(accepted, request, userId),
+        this.#connect(accepted, request, person),
       );
     } catch (error) {
       this.#log.error({ err: error }, 'A socket could not be accepted');
@@ -111,10 +111,10 @@ export class SyncServer {
     }
   }
 
-  #connect(socket: WebSocket, request: IncomingMessage, userId: string): void {
+  #connect(socket: WebSocket, request: IncomingMessage, person: Person): void {
     const { db } = this.#options;
     const connection = new Connection(
-      userId,
+      person,
       {
         send: (message) => {
           if (socket.bufferedAmount > MAX_WAITING_BYTES) socket.terminate();
@@ -152,8 +152,8 @@ export class SyncServer {
         client.answered = false;
         client.socket.ping();
         try {
-          const userId = await this.#options.authenticate(client.request);
-          if (userId === client.connection.userId) await client.connection.refreshRoles();
+          const person = await this.#options.authenticate(client.request);
+          if (person?.id === client.connection.userId) await client.connection.refreshRoles();
           else client.socket.close(CLOSE.notAllowed, 'Signed out');
         } catch (error) {
           this.#log.warn({ err: error }, 'A connection could not be checked');

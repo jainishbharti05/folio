@@ -18,6 +18,7 @@
     "test": "vitest run",
     "check": "pnpm format:check && pnpm lint && pnpm boundaries && pnpm typecheck && pnpm test",
     "db:migrate": "node --env-file=.env --import tsx packages/db/src/migrate-cli.ts",
+    "share": "node --env-file=.env --import tsx packages/db/src/share-cli.ts",
     "dev": "pnpm --parallel --filter @folio/server --filter @folio/web '/^dev(:worker)?$/'",
     "preview": "pnpm build && APP_ORIGIN=${APP_ORIGIN:-http://localhost:8081} pnpm --parallel --filter @folio/server --filter @folio/web '/^preview(:worker)?$/'",
     "build": "pnpm --filter @folio/web build",

@@ -61,7 +61,13 @@ export class Device {
     const leave = this.sync.watch(pageId);
     for (;;) {
       const document = await OpenDocument.open(this.store, pageId, { now: () => Date.now() });
-      if (document) return new Screen(document, leave);
+      if (document) {
+        const stopSharing = this.sync.sharePresence(pageId, document.presence);
+        return new Screen(document, () => {
+          stopSharing();
+          leave();
+        });
+      }
       await pause();
     }
   }
@@ -84,6 +90,11 @@ export class Screen {
   constructor(document: OpenDocument, leave: () => void) {
     this.document = document;
     this.#leave = leave;
+  }
+
+  /** The names of the others who have the page open. */
+  get others(): string[] {
+    return this.document.presence.getOthers().map(({ person }) => person.name);
   }
 
   get title(): Y.Text {
