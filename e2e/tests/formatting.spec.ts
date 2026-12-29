@@ -197,20 +197,24 @@ test('blocks move, duplicate and disappear from the keyboard and the toolbar', a
   await expect(blocks).toHaveText(['Still works']);
 });
 
+async function chooseFromSubmenu(page: Page, submenu: string, item: string): Promise<void> {
+  await page.getByRole('menuitem', { name: submenu }).hover();
+  // Two submenus have the same colours, so this names the one that must have opened.
+  await page.getByRole('menu', { name: submenu }).getByRole('menuitem', { name: item }).click();
+}
+
 test('the handle beside a block turns it into another and colours it', async ({ page }) => {
   await page.keyboard.type('One\nTwo');
   await noteText(page).getByText('Two').hover();
   const handle = page.locator('[draggable=true]');
   await expect(handle).toBeVisible();
   await handle.click();
-  await page.getByRole('menuitem', { name: 'Turn into' }).hover();
-  await page.getByRole('menuitem', { name: 'Heading 2' }).click();
+  await chooseFromSubmenu(page, 'Turn into', 'Heading 2');
   await expect(noteText(page).getByRole('heading', { level: 2 })).toHaveText('Two');
 
   await noteText(page).getByText('One').hover();
   await handle.click();
-  await page.getByRole('menuitem', { name: 'Highlight' }).hover();
-  await page.getByRole('menuitem', { name: 'Green' }).click();
+  await chooseFromSubmenu(page, 'Highlight', 'Green');
   await expect(noteText(page).locator('mark')).toHaveText('One');
 });
 
