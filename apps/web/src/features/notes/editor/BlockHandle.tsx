@@ -46,6 +46,12 @@ export function BlockHandle({ editor }: { editor: Editor }) {
     editor.commands.setTextSelection({ from: start.from, to: end.to });
   };
 
+  /** A block left selected would bring up the selection menu, on top of the handle above it. */
+  const finish = () => {
+    editor.commands.setTextSelection(editor.state.selection.to);
+    close();
+  };
+
   return (
     <>
       <DragHandle
@@ -59,13 +65,13 @@ export function BlockHandle({ editor }: { editor: Editor }) {
         </div>
       </DragHandle>
       <MenuAt anchor={grip} isOpen={isOpen} onClose={close} label="This block">
-        <Submenu icon={<Repeat2 size={18} />} label="Turn into" onAction={close}>
+        <Submenu icon={<Repeat2 size={18} />} label="Turn into" onAction={finish}>
           <KindItems editor={editor} kinds={TURN_INTO} before={selectBlock} />
         </Submenu>
-        <Submenu icon={<Highlighter size={18} />} label="Highlight" onAction={close}>
+        <Submenu icon={<Highlighter size={18} />} label="Highlight" onAction={finish}>
           <HighlightItems editor={editor} before={selectBlock} />
         </Submenu>
-        <Submenu icon={<Baseline size={18} />} label="Text colour" onAction={close}>
+        <Submenu icon={<Baseline size={18} />} label="Text colour" onAction={finish}>
           <TextColorItems editor={editor} before={selectBlock} />
         </Submenu>
         <BlockActionItems editor={editor} findBlock={findBlock} />

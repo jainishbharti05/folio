@@ -211,6 +211,8 @@ test('the handle beside a block turns it into another and colours it', async ({ 
   await handle.click();
   await chooseFromSubmenu(page, 'Turn into', 'Heading 2');
   await expect(noteText(page).getByRole('heading', { level: 2 })).toHaveText('Two');
+  // It would cover the handle of the block above.
+  await expect(page.getByRole('toolbar', { name: 'Selected text' })).toBeHidden();
 
   await noteText(page).getByText('One').hover();
   await handle.click();
