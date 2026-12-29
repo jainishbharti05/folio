@@ -18,7 +18,7 @@
     "test": "vitest run",
     "check": "pnpm format:check && pnpm lint && pnpm boundaries && pnpm typecheck && pnpm test",
     "db:migrate": "node --env-file=.env --import tsx packages/db/src/migrate-cli.ts",
-    "dev": "pnpm --parallel --filter @folio/server --filter @folio/web dev",
+    "dev": "pnpm --parallel --filter @folio/server --filter @folio/web '/^dev(:worker)?$/'",
     "build": "pnpm --filter @folio/web build",
     "e2e": "pnpm build && pnpm --filter @folio/e2e e2e"
   },
