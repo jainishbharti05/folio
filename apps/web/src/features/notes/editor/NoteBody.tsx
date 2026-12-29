@@ -1,6 +1,6 @@
 import type { OpenDocument, Page } from '@folio/sync-client';
 import { EditorContent } from '@tiptap/react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Cover } from '../../../design/Cover';
 import { LookMenu } from '../look/LookMenu';
 import { NoteIconBadge } from '../look/NoteIconBadge';
@@ -12,6 +12,7 @@ import { LinkDialog } from './LinkDialog';
 import './note-text.css';
 import { SelectionMenu } from './SelectionMenu';
 import { SlashMenu } from './SlashMenu';
+import { goToTask } from './tasks';
 import { TaskEditorContext } from './TaskView';
 import { TitleField } from './TitleField';
 import { Toolbar } from './Toolbar';
@@ -20,10 +21,12 @@ import { useNoteEditor } from './useNoteEditor';
 interface NoteBodyProps {
   page: Page;
   document: OpenDocument;
+  /** The task to start at, if a link asked for one. */
+  taskId: string | undefined;
 }
 
 /** The toolbar and the note itself. Loaded on its own, because the editor is most of the code. */
-export default function NoteBody({ page, document }: NoteBodyProps) {
+export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
   const [look, change] = useNoteLook(document.doc);
   const [linking, setLinking] = useState(false);
   const toolbar = useRef<HTMLDivElement>(null);
@@ -33,6 +36,10 @@ export default function NoteBody({ page, document }: NoteBodyProps) {
     onLink: openLink,
     onToolbar: focusToolbar,
   });
+
+  useEffect(() => {
+    if (editor && taskId) goToTask(editor, taskId);
+  }, [editor, taskId]);
 
   if (!editor) return <NoteUnavailable reason="newer-version" />;
   return (

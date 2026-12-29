@@ -1,4 +1,4 @@
-import type { Cover } from '@folio/document';
+import type { Cover, PageTask } from '@folio/document';
 import type { PageCommand, Role } from '@folio/protocol';
 import type { DBSchema, IDBPDatabase, IDBPTransaction, StoreNames } from 'idb';
 
@@ -45,9 +45,11 @@ export interface LocalSchema extends DBSchema {
     };
   };
   commands: { key: number; value: PageCommand };
+  /** Copies from the documents, for the Tasks screen. Pages without tasks have no row. */
+  tasks: { key: string; value: { pageId: string; tasks: PageTask[] } };
 }
 
-export const LOCAL_SCHEMA_VERSION = 2;
+export const LOCAL_SCHEMA_VERSION = 3;
 
 type UpgradeTransaction = IDBPTransaction<LocalSchema, StoreNames<LocalSchema>[], 'versionchange'>;
 
@@ -71,4 +73,6 @@ export async function upgradeLocalSchema(
       await row.update({ ...row.value, headTag: null });
     }
   }
+  // Pages could not contain tasks before this version, so there is nothing to fill in.
+  if (oldVersion < 3) database.createObjectStore('tasks', { keyPath: 'pageId' });
 }

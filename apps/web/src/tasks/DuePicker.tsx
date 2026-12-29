@@ -41,7 +41,7 @@ const REMINDERS: Record<Remind, string> = {
   none: 'None',
 };
 
-/** Every choice is stored at once, so there is nothing to confirm. */
+/** Every choice counts at once, so closing it in any way keeps what was chosen. */
 export function DuePicker({ task, viewer, onChange, onClose }: DuePickerProps) {
   const [wanted, setWanted] = useState(() => wantedRemind(task, viewer.now));
   const choice = readChoice(task, viewer.zone);

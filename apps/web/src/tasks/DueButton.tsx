@@ -1,5 +1,6 @@
 import type { TaskFields } from '@folio/document';
 import { CalendarDays, CalendarPlus } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 import { formatDue, isOverdue } from '../data/task-dates';
 import styles from './DueButton.module.css';
@@ -13,8 +14,24 @@ interface DueButtonProps {
   onChange: (change: DueChange) => void;
 }
 
-/** Shows when a task is due and opens the picker. */
-export function DueButton({ task, text, onChange }: DueButtonProps) {
+/**
+ * Shows when a task is due and opens the picker. The choices are stored together when it closes.
+ * In a list by date, storing each one would move the task away from under the open picker.
+ */
+export function DueButton({ task: stored, text, onChange }: DueButtonProps) {
+  const [draft, setDraft] = useState<TaskFields | null>(null);
+  const change = useRef<DueChange | null>(null);
+  const task = draft ?? stored;
+  const choose = (next: DueChange) => {
+    change.current = next;
+    const due = next.due && { id: 'draft', by: '', value: next.due };
+    setDraft({ ...task, due, remind: next.remind, otherDues: [] });
+  };
+  const store = () => {
+    if (change.current) onChange(change.current);
+    change.current = null;
+    setDraft(null);
+  };
   const viewer = useViewer();
   const name = text || 'Untitled task';
   const { due, done, otherDues } = task;
@@ -26,7 +43,7 @@ export function DueButton({ task, text, onChange }: DueButtonProps) {
     ? `Due ${words}${status.length > 0 ? ` (${status.join(', ')})` : ''}: ${name}`
     : `Add a due date: ${name}`;
   return (
-    <DialogTrigger>
+    <DialogTrigger onOpenChange={(isOpen) => !isOpen && store()}>
       <Button
         className={styles.button ?? ''}
         aria-label={label}
@@ -41,7 +58,7 @@ export function DueButton({ task, text, onChange }: DueButtonProps) {
       <Popover className={styles.popover ?? ''} placement="bottom end">
         <Dialog aria-label={`Due date: ${name}`} className={styles.dialog ?? ''}>
           {({ close }) => (
-            <DuePicker task={task} viewer={viewer} onChange={onChange} onClose={close} />
+            <DuePicker task={task} viewer={viewer} onChange={choose} onClose={close} />
           )}
         </Dialog>
       </Popover>

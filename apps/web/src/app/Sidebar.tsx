@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import { House, NotebookText, Plus } from 'lucide-react';
+import { House, ListTodo, NotebookText, Plus } from 'lucide-react';
 import { useCreateNote } from '../data/useCreateNote';
 import { IconButton } from '../design/Button';
 import { NoteTree } from '../features/notes/NoteTree';
+import { DueCount } from '../tasks/DueCount';
 import { AccountMenu } from './AccountMenu';
 import styles from './Sidebar.module.css';
 
@@ -25,6 +26,11 @@ export function Sidebar() {
         <Link to="/notes" activeOptions={{ exact: true }}>
           <NotebookText size={18} aria-hidden />
           Notes
+        </Link>
+        <Link to="/tasks">
+          <ListTodo size={18} aria-hidden />
+          Tasks
+          <DueCount />
         </Link>
       </nav>
       <NoteTree />

@@ -4,6 +4,7 @@ import { LOCAL_SCHEMA_VERSION, upgradeLocalSchema, type LocalSchema } from './sc
 
 export type StoreEvent =
   | { type: 'pages-changed' }
+  | { type: 'tasks-changed' }
   /** A change to the page list waits for the server. */
   | { type: 'command-added' }
   /** `unsent` is false for updates that came from the server. */

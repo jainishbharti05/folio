@@ -1,4 +1,3 @@
-import { summarize } from '@folio/document';
 import type { ClientMessage, RejectReason, ServerMessage } from '@folio/protocol';
 import * as Y from 'yjs';
 import {
@@ -29,7 +28,7 @@ export async function saveMissing(store: LocalStore, { pageId, update }: StateMe
   Y.applyUpdate(doc, update);
   if (news) {
     await saveReceived(store, pageId, news);
-    await saveSummary(store, pageId, summarize(doc));
+    await saveSummary(store, pageId, doc);
   }
   doc.destroy();
 }
