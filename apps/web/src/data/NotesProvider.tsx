@@ -1,6 +1,12 @@
 import { randomCover } from '@folio/document';
 import type { Account, Workspace } from '@folio/protocol';
-import { LocalStore, PageList, SyncEngine, type Page } from '@folio/sync-client';
+import {
+  openLocalStore,
+  PageList,
+  SyncEngine,
+  type LocalStore,
+  type Page,
+} from '@folio/sync-client';
 import {
   createContext,
   use,
@@ -42,7 +48,7 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
       left = true;
     };
     const open = async () => {
-      const store = await LocalStore.open(userId, localStorage);
+      const store = await openLocalStore(userId, localStorage);
       const list = await PageList.open(store, {
         newId: () => crypto.randomUUID(),
         now: () => Date.now(),

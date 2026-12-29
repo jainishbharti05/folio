@@ -5,6 +5,7 @@ import * as Y from 'yjs';
 import { listUnsentPages, loadUpdates, saveEdit } from '../src/document-rows';
 import { EditJournal, type JournalStorage } from '../src/edit-journal';
 import { LocalStore } from '../src/local-store';
+import { openLocalStore } from '../src/open-local-store';
 import { openPageList, TOP, WORKSPACE } from './tools';
 
 class FakeStorage implements JournalStorage {
@@ -52,7 +53,7 @@ test('an edit that was not stored is recovered and still has to be sent', async 
   new EditJournal(storage, 'folio-someone-else').keep(pageId, update);
   store.close();
 
-  const again = await LocalStore.open(userId, storage);
+  const again = await openLocalStore(userId, storage);
   expect(await loadUpdates(again, pageId)).toContainEqual(update);
   expect(await listUnsentPages(again)).toEqual([pageId]);
   expect(await loadUpdates(again, deletedPage)).toEqual([]);

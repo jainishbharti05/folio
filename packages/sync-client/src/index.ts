@@ -1,5 +1,6 @@
 export { listUnsentPages } from './document-rows';
 export { LocalStore } from './local-store';
+export { openLocalStore } from './open-local-store';
 export { OpenDocument, type SaveState } from './open-document';
 export { PageList, type PageListTools } from './page-list';
 export {

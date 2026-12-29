@@ -1,5 +1,4 @@
 import { deleteDB, openDB, type IDBPDatabase } from 'idb';
-import { recoverEdits } from './document-rows';
 import { EditJournal, type JournalStorage } from './edit-journal';
 import { LOCAL_SCHEMA_VERSION, upgradeLocalSchema, type LocalSchema } from './schema';
 
@@ -43,9 +42,7 @@ export class LocalStore {
       blocking: (_currentVersion, _newVersion, event) => (event.target as IDBDatabase).close(),
     });
     const journal = journalStorage ? new EditJournal(journalStorage, name) : null;
-    const store = new LocalStore(name, db, journal);
-    await recoverEdits(store);
-    return store;
+    return new LocalStore(name, db, journal);
   }
 
   subscribe(listener: StoreListener): () => void {
