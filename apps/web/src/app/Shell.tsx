@@ -5,9 +5,11 @@ import { PhoneTabs } from './PhoneTabs';
 import { Sidebar } from './Sidebar';
 import styles from './Shell.module.css';
 import { useNewNoteShortcut } from './useNewNoteShortcut';
+import { useOpenFromNotification } from './useOpenFromNotification';
 
 export function Shell() {
   useNewNoteShortcut();
+  useOpenFromNotification();
   useEffect(preloadEditor, []);
   return (
     <div className={styles.app}>

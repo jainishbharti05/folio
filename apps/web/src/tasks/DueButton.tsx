@@ -3,6 +3,7 @@ import { CalendarDays, CalendarPlus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 import { formatDue, isOverdue } from '../data/task-dates';
+import { useOfferReach } from '../push/useOfferReach';
 import styles from './DueButton.module.css';
 import { DuePicker, type DueChange } from './DuePicker';
 import { useViewer } from './useViewer';
@@ -21,6 +22,7 @@ interface DueButtonProps {
 export function DueButton({ task: stored, text, onChange }: DueButtonProps) {
   const [draft, setDraft] = useState<TaskFields | null>(null);
   const change = useRef<DueChange | null>(null);
+  const offerReach = useOfferReach();
   const task = draft ?? stored;
   const choose = (next: DueChange) => {
     change.current = next;
@@ -28,7 +30,10 @@ export function DueButton({ task: stored, text, onChange }: DueButtonProps) {
     setDraft({ ...task, due, remind: next.remind, otherDues: [] });
   };
   const store = () => {
-    if (change.current) onChange(change.current);
+    if (change.current) {
+      onChange(change.current);
+      if (change.current.due && change.current.remind !== 'none') offerReach();
+    }
     change.current = null;
     setDraft(null);
   };

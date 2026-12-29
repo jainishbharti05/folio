@@ -37,3 +37,15 @@ test('reminders need all three push settings', () => {
   expect(loadConfig(valid).push).toBeNull();
   expect(() => loadConfig({ ...valid, VAPID_PRIVATE_KEY: 'x' })).toThrow('VAPID_SUBJECT');
 });
+
+test('development sign-in needs a password once other devices can reach it', () => {
+  const tunnel = {
+    ...valid,
+    APP_ORIGIN: 'https://some-words.trycloudflare.com',
+    DEV_SIGN_IN: 'true',
+  };
+  expect(() => loadConfig(tunnel)).toThrow('DEV_SIGN_IN_PASSWORD');
+  expect(() => loadConfig({ ...tunnel, DEV_SIGN_IN_PASSWORD: 'short' })).toThrow('12 characters');
+  const config = loadConfig({ ...tunnel, DEV_SIGN_IN_PASSWORD: 'long enough password' });
+  expect(config.developmentPassword).toBe('long enough password');
+});

@@ -1,0 +1,18 @@
+.hint {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  font: var(--text-small) var(--sans);
+  color: var(--ink-soft);
+}
+
+.hint ol {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+  list-style: decimal;
+}
+
+.hint [role='alert'] {
+  color: var(--red);
+}

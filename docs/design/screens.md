@@ -49,11 +49,11 @@ Notes opens the list, then the note. The toolbar sits above the keyboard.
 | Screen | Contents | Empty | Loading | Error |
 | --- | --- | --- | --- | --- |
 | **Sign-in** | Name, one sentence, a cover pattern, two buttons: Continue with Google, Continue with GitHub. | n/a | The pressed button says "Opening Google" | "Google didn't finish signing you in. Try again." Offline: "Connect to the internet to sign in the first time." |
-| **Home** | Date, recent notes as cards, today's tasks, next reminders | "Write your first note" with **New note** | From the device. First time on a device: "Getting your notes, 12 of 40" | Same as each part |
+| **Home** | Date, recent notes as cards, today's tasks | "Write your first note" with **New note** | From the device. First time on a device: "Getting your notes, 12 of 40" | Same as each part |
 | **Notes** | List with filters and pins, open note beside it, tree in the sidebar | "No notes yet." Shared: "Notes people share with you appear here." | From the device, no spinner | "Couldn't move the note. It's back where it was." |
 | **Editor** | Toolbar, cover, icon, title, body, people, status, Share | Title "Untitled". Body: "Write, or press / to add something" | From the device. Not yet stored: grey lines after 300 ms | Not on this device and offline: "This note isn't on this device yet. It will open when you're back online." Deleted: "This note was deleted." |
 | **Tasks** | Assigned to me, one tab per team, Done. Grouped: Overdue, Today, This week, Next week, Later, No date | "Nothing assigned to you. Tasks you add in any note show up here." | From the device | "Still getting 3 notes. More tasks may appear." |
-| **Reminders** | By day: coming up, sent in the last 7 days. Which devices get them | "No reminders. Set one on any task with a date." | From the device | "This browser blocks notifications. Here is how to allow them." |
+| **Reminders** | By day: coming up, then the last 7 days if the task is still open. Which devices get them, with a test and Remove | "No reminders. Set one on any task with a date." | From the device | "This browser blocks notifications. Here is how to allow them." |
 | **Blog** | Drafts, published, published with newer changes. Read, Republish, Unpublish | "Publish a note and it appears here." with **Choose a note** | Saved list, then updated | Offline: list shown, publishing off, "Publishing needs a connection." |
 | **Team overview** | Name, cover, people, Invite, notes, open tasks by person | "Only you are here. Invite someone, or write the first note." | From the device | Removed: "You're no longer in Clinic team." |
 | **Drawing** | Full page, or a block. Tools at the bottom, zoom at the right, others' cursors with names | "Draw here" with the tool keys | From the device | Over 2,000 elements: "This drawing is getting slow. Consider a second one." |
@@ -62,9 +62,9 @@ Notes opens the list, then the note. The toolbar sits above the keyboard.
 | **Publish** | Address, preview, checks, **Publish** | Not published yet | "Waiting for your last edits to sync", "Publishing" | "Couldn't publish. The old version is still up." |
 | **Public post** | Cover, title, author, date, text, images, drawings | n/a | Plain HTML | 404: "No post at this address." 410: "The author unpublished this post." |
 | **Update required** | "This note was changed by a newer version of the app. Your edits on this device are safe. **Update now**" | n/a | "Updating" | Offline: "Connect to the internet to update. Your edits are kept." |
-| **Settings** | Time zone, theme, devices for reminders, space used, recently deleted, sign out | "No devices get reminders yet." | From the device | "Couldn't send a test to this device." |
+| **Settings** | Time zone, theme, space used, recently deleted, sign out | n/a | From the device | n/a |
 
-Home and Settings were not on your list. Home is one screen made from data the app already has. Settings holds time zone and devices.
+Home and Settings were not on your list. Home is one screen made from data the app already has. Settings holds what is about you and this device. The devices for reminders are on the Reminders screen, next to what they get.
 
 ## Messages that need care
 

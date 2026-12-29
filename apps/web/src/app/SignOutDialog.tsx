@@ -5,6 +5,7 @@ import { useSyncStatus } from '../data/useSyncStatus';
 import { forgetAccount } from '../data/remembered-account';
 import { Button } from '../design/Button';
 import { Dialog } from '../design/Dialog';
+import { unregister } from '../push/subscription';
 
 interface SignOutDialogProps {
   isOpen: boolean;
@@ -19,6 +20,8 @@ export function SignOutDialog({ isOpen, onClose }: SignOutDialogProps) {
 
   const signOut = async () => {
     try {
+      // The next person on this device must not get these reminders.
+      await unregister();
       await endSession();
     } catch {
       setFailed(true);

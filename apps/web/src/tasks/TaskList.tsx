@@ -1,5 +1,6 @@
 import type { ListedTask, Page } from '@folio/sync-client';
 import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { usePages } from '../data/NotesProvider';
 import { pageTitle } from '../data/page-title';
 import { Cover } from '../design/Cover';
@@ -14,10 +15,12 @@ interface TaskListProps {
   actions: TaskActions;
   /** The id of the heading above the list. */
   labelledBy: string;
+  /** Something to say before the text of a task, such as a time. */
+  before?: (task: ListedTask) => ReactNode;
 }
 
 /** Tasks from several notes. Each one says where it is from and opens the note at that place. */
-export function TaskList({ tasks, actions, labelledBy }: TaskListProps) {
+export function TaskList({ tasks, actions, labelledBy, before }: TaskListProps) {
   const pages = usePages();
   return (
     <ul className={styles.list} aria-labelledby={labelledBy}>
@@ -25,7 +28,13 @@ export function TaskList({ tasks, actions, labelledBy }: TaskListProps) {
         const page = pages.find(({ id }) => id === task.pageId);
         return (
           page && (
-            <TaskRow key={`${task.pageId}/${task.id}`} task={task} page={page} actions={actions} />
+            <TaskRow
+              key={`${task.pageId}/${task.id}`}
+              task={task}
+              page={page}
+              actions={actions}
+              before={before?.(task)}
+            />
           )
         );
       })}
@@ -33,9 +42,17 @@ export function TaskList({ tasks, actions, labelledBy }: TaskListProps) {
   );
 }
 
-function TaskRow({ task, page, actions }: { task: ListedTask; page: Page; actions: TaskActions }) {
+interface TaskRowProps {
+  task: ListedTask;
+  page: Page;
+  actions: TaskActions;
+  before: ReactNode;
+}
+
+function TaskRow({ task, page, actions, before }: TaskRowProps) {
   return (
     <li className={styles.row} data-done={task.done || undefined}>
+      {before && <span className={styles.before}>{before}</span>}
       <TaskCheckbox
         text={task.text}
         done={task.done}

@@ -20,17 +20,25 @@ export function SignIn({ reachable }: { reachable: boolean }) {
   const [options, setOptions] = useState<SignInOptions | null>(null);
   const [message, setMessage] = useState(() => (reachable ? readFailure() : OFFLINE));
   const [opening, setOpening] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
 
   useEffect(() => {
     if (!reachable) return;
     fetchSignInOptions().then(setOptions, () => setMessage(OFFLINE));
   }, [reachable]);
 
-  const attempt = async (name: string, signIn: () => Promise<string>) => {
+  /** `signIn` gives the address to go to next, or null if the password is wrong. */
+  const attempt = async (name: string, signIn: () => Promise<string | null>) => {
     setOpening(name);
     setMessage(null);
     try {
-      window.location.assign(await signIn());
+      const address = await signIn();
+      if (address) {
+        window.location.assign(address);
+        return;
+      }
+      setOpening(null);
+      setMessage('That password is wrong. It is in the .env file of the server.');
     } catch {
       setOpening(null);
       setMessage(`Couldn't open ${name}. Check your connection and try again.`);
@@ -64,14 +72,24 @@ export function SignIn({ reachable }: { reachable: boolean }) {
               </Button>
             );
           })}
+          {options?.developmentPassword && (
+            <label className={styles.password}>
+              Password for the test accounts
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </label>
+          )}
           {options?.developmentUsers.map((user) => (
             <Button
               key={user.key}
               isDisabled={opening !== null}
               onPress={() =>
                 void attempt(user.name, async () => {
-                  await signInAsDevelopmentUser(user.key);
-                  return '/';
+                  return (await signInAsDevelopmentUser(user.key, password)) ? '/' : null;
                 })
               }
             >

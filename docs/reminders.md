@@ -10,7 +10,7 @@
 
 ## The Reminders screen
 
-A list by day: coming up, and sent in the last 7 days. Each row shows the time, the task and its note. You can change or turn off a reminder there. It reads the same task data as Tasks, so it works offline and needs no new server code. The bottom line says which of your devices get reminders.
+A list by day: coming up, and sent in the last 7 days. Each row shows the time, the task and its note. You can change or turn off a reminder there. Reminders that already came stay for a week if their task is still open. It reads the same task data as Tasks, so it works offline and needs no new server code. The bottom line says which of your devices get reminders.
 
 In a team, only the assignee is reminded.
 
@@ -69,11 +69,11 @@ The brief says "marks each as sent once". The alternative, marking before sendin
 
 ## Push subscription flow
 
-1. The app never asks for permission on load. When you first set a reminder, a line under it says "Reminders can reach this device when the app is closed. **Turn on notifications**".
+1. The app never asks for permission on load. After you set a reminder, a message says "This device won't get the reminder while Folio is closed. **Turn on notifications**", once per start.
 2. The click asks the browser, subscribes with the public VAPID key and posts the subscription. It is stored under your account.
 3. On each start, the app compares the browser's current subscription with the stored one and repairs it. Browsers can replace subscriptions.
 4. If permission was refused, the app explains where to change it in that browser. It does not ask again.
-5. Settings lists your devices, with **Send a test** and **Remove**. Signing out removes the current device.
+5. The Reminders screen lists your devices, with **Send a test** and **Remove**. Signing out removes the current device.
 
 The message carries the task text, page id and due time, encrypted to the browser as Web Push requires. A click focuses an open tab or opens the page at the task.
 
@@ -81,9 +81,9 @@ The message carries the task text, page id and due time, encrypted to the browse
 
 [WebKit's requirements](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/): the site must be added to the Home Screen, its manifest must use `standalone` or `fullscreen`, and permission must follow a tap.
 
-- In Safari on iPhone, step 1 becomes "To get reminders on this iPhone, add Folio to your Home Screen", with the steps.
+- In Safari on iPhone, the button in step 1 says **Show how** and leads to the steps for the Home Screen.
 - The Home Screen app must be treated as a new device: you may need to sign in again and sync there.
-- It needs HTTPS, so `http://<your laptop's address>` will not work. A free [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) gives a temporary HTTPS address with no account. Its address changes each time, so this test uses the development sign-in, not Google. **While the tunnel is open, that sign-in is reachable by anyone who has the address**, so it asks for a password from `.env` when used this way.
+- It needs HTTPS, so `http://<your laptop's address>` will not work. A free [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) gives a temporary HTTPS address with no account. Its address changes each time, so this test uses the development sign-in, not Google. **While the tunnel is open, that sign-in is reachable by anyone who has the address**, so the server refuses to start with a public address and no `DEV_SIGN_IN_PASSWORD`.
 
 Desktop Chrome and Firefox allow push on `http://localhost`. The laptop still needs internet, because messages go through the browser vendor's push service.
 

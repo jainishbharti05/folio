@@ -7,6 +7,9 @@ const proxy = {
   '/api': { target: process.env['API_ADDRESS'] ?? 'http://127.0.0.1:3000', ws: true },
 };
 
+/** Vite answers only for hosts it knows. This adds the public address of a phone test. */
+const allowedHosts = [new URL(process.env['APP_ORIGIN'] ?? 'http://localhost').hostname];
+
 const offlineApp = VitePWA({
   strategies: 'injectManifest',
   srcDir: 'src/service-worker',
@@ -35,5 +38,5 @@ const offlineApp = VitePWA({
 export default defineConfig({
   plugins: [react(), offlineApp],
   server: { port: 8080, strictPort: true, proxy },
-  preview: { port: 8080, strictPort: true, proxy },
+  preview: { port: 8080, strictPort: true, proxy, allowedHosts },
 });

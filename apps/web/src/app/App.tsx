@@ -1,6 +1,7 @@
 import { RouterProvider } from '@tanstack/react-router';
 import { NotesProvider } from '../data/NotesProvider';
 import { NoticeProvider } from '../design/Notice';
+import { PushProvider } from '../push/PushProvider';
 import { SignIn } from '../features/sign-in/SignIn';
 import { FullPageMessage } from './FullPageMessage';
 import { router } from './router';
@@ -24,7 +25,9 @@ export function App() {
         }
       >
         {session.expired && <SessionExpired />}
-        <RouterProvider router={router} />
+        <PushProvider>
+          <RouterProvider router={router} />
+        </PushProvider>
       </NotesProvider>
     </NoticeProvider>
   );

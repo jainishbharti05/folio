@@ -14,6 +14,7 @@ export function createTestApp(databaseUrl: string, port = 0): ReturnType<typeof 
     google: null,
     github: null,
     developmentSignIn: true,
+    developmentPassword: null,
     push: null,
   });
 }

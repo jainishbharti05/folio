@@ -2,17 +2,27 @@ import { createTestDatabase } from '@folio/db/testing';
 import { createApp } from '@folio/server/app';
 import { createAuth } from '@folio/server/auth';
 import { loadConfig } from '@folio/server/config';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { API_PORT, APP_ORIGIN } from './ports';
+import { once } from 'node:events';
+import { generateVAPIDKeys } from 'web-push';
+import { API_PORT, APP_ORIGIN, PUSH_ORIGIN, PUSH_PORT } from './ports';
+import { createPushService } from './push-service';
 
 /** The real server on a new, empty database that is removed when the tests end. */
 const database = await createTestDatabase();
-const config = loadConfig({
+const keys = generateVAPIDKeys();
+const environment = {
   APP_ORIGIN,
   DATABASE_URL: database.url,
   AUTH_SECRET: 'only-for-browser-tests-'.repeat(2),
   DEV_SIGN_IN: 'true',
-});
+  VAPID_PUBLIC_KEY: keys.publicKey,
+  VAPID_PRIVATE_KEY: keys.privateKey,
+  VAPID_SUBJECT: 'mailto:test@example.com',
+  DEV_PUSH_SERVICE: PUSH_ORIGIN,
+};
+const config = loadConfig(environment);
 const app = createApp(config);
 /** Tests run side by side, so each gets a person of its own instead of sharing Asha's notes. */
 const testAuth = createAuth(config, database.pool);
@@ -42,8 +52,25 @@ for (const key of ['asha', 'ben']) {
   });
 }
 
+const pushService = createPushService().listen(PUSH_PORT, '127.0.0.1');
+/** Two, because sending every reminder once has to hold with several. */
+const workers = [1, 2].map(() =>
+  spawn(process.execPath, ['--import', 'tsx', '../apps/server/src/worker.ts'], {
+    env: { ...process.env, ...environment },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  }),
+);
+
 await app.listen({ port: API_PORT, host: config.host });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => void app.close().then(() => database.drop()));
+  process.once(signal, () => {
+    pushService.close();
+    const stopped = workers.map((worker) => {
+      const exited = once(worker, 'exit');
+      worker.kill('SIGTERM');
+      return exited;
+    });
+    void Promise.all([...stopped, app.close()]).then(() => database.drop());
+  });
 }

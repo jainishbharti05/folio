@@ -12,4 +12,4 @@ export {
   type ServerMessage,
 } from './sync-messages';
 export { LIMITS, SYNC_PATH } from './sync-limits';
-export { pushMessageSchema, type PushMessage } from './push';
+export * from './push';

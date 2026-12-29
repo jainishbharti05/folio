@@ -11,6 +11,9 @@
     "@axe-core/playwright": "^4.14.1",
     "@folio/db": "workspace:*",
     "@folio/server": "workspace:*",
-    "@playwright/test": "^1.66.1"
+    "@playwright/test": "^1.66.1",
+    "@types/web-push": "^3.6.4",
+    "http_ece": "1.2.1",
+    "web-push": "^4.0.0"
   }
 }

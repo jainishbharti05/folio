@@ -54,3 +54,12 @@
   height: 17px;
   border-radius: 1px 3px 3px 1px;
 }
+
+.before {
+  flex: none;
+  width: 72px;
+  padding-left: 4px;
+  font: 550 14px/27px var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
