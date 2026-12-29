@@ -1,0 +1,19 @@
+.conflict {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--highlight-yellow);
+  border-radius: 10px;
+  font: var(--text-small) var(--sans);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choices > * {
+  padding: 0 8px;
+  font-size: 13px;
+}

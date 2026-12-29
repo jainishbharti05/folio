@@ -1,14 +1,14 @@
 import type { TaskFields } from '@folio/document';
 import type { ListedTask } from '@folio/sync-client';
-import { useId, useState, type SubmitEvent } from 'react';
+import { useId, useState, type KeyboardEvent, type SubmitEvent } from 'react';
 import { Button } from '../design/Button';
 import { Dialog } from '../design/Dialog';
 import { useOfferReach } from '../push/useOfferReach';
 import { suggestReminder } from './due-choice';
-import { DueField } from './DueField';
-import type { DueChange } from './DuePicker';
+import { DueForm } from './DueForm';
 import styles from './TaskDialog.module.css';
 import { useLooseTasks } from './useLooseTasks';
+import type { DueChange } from './useDueChoice';
 import { useViewer } from './useViewer';
 
 /** A reminder is a task with a date that also notifies. Only how the form starts differs. */
@@ -62,19 +62,22 @@ export function TaskDialog({ form, onClose }: TaskDialogProps) {
     <Dialog
       title={words.title}
       isOpen
+      isWide
       onClose={onClose}
       actions={
         <>
           {form.type === 'edit' && (
-            <Button
-              look="danger"
-              onPress={() => {
-                remove(form.task);
-                onClose();
-              }}
-            >
-              Delete
-            </Button>
+            <div className={styles.delete}>
+              <Button
+                look="danger"
+                onPress={() => {
+                  remove(form.task);
+                  onClose();
+                }}
+              >
+                Delete
+              </Button>
+            </div>
           )}
           <Button onPress={onClose}>Cancel</Button>
           <Button
@@ -90,29 +93,31 @@ export function TaskDialog({ form, onClose }: TaskDialogProps) {
     >
       <form id={`${field}-form`} onSubmit={submit} className={styles.form}>
         <label htmlFor={field}>{words.field}</label>
-        <input
+        <textarea
           id={field}
           autoFocus
+          rows={2}
           autoComplete="off"
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => setText(event.target.value.replaceAll(/\n+/g, ' '))}
+          onKeyDown={submitOnEnter}
         />
-        <div className={styles.due}>
-          <DueField task={task} text={text} emptyWords="Add a due date" onChange={setChange} />
-          <span className={styles.hint} role="status">
-            {lacksTime ? 'Pick a time that is still to come.' : describeReminder(task)}
-          </span>
-        </div>
+        <DueForm
+          task={task}
+          viewer={viewer}
+          isRequired={form.type === 'reminder'}
+          onChange={setChange}
+        />
       </form>
     </Dialog>
   );
 }
 
-function describeReminder({ due, remind }: TaskFields): string {
-  if (!due || remind === 'none') return '';
-  if (remind === '1h') return 'Reminds you 1 hour before';
-  if (remind === '1d') return 'Reminds you 1 day before';
-  return due.value.allDay ? 'Reminds you at 09:00' : 'Reminds you at that time';
+/** A task is one line, however long. The field is tall so that all of it can be read. */
+function submitOnEnter(event: KeyboardEvent<HTMLTextAreaElement>): void {
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+  event.preventDefault();
+  event.currentTarget.form?.requestSubmit();
 }
 
 function withChange(task: TaskFields, { due, remind }: DueChange): TaskFields {

@@ -179,9 +179,8 @@ test('new tasks and reminders', async ({ page }) => {
   await page
     .getByLabel('What needs doing?')
     .fill('Collect the parcel before the post office shuts');
-  await page.getByRole('button', { name: /Add a due date/ }).click();
-  await page.getByRole('button', { name: 'Tomorrow', exact: true }).click();
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await checkScreen(page, 'task-dialog-empty', true);
+  await page.getByRole('radio', { name: 'Tomorrow' }).click();
   await checkScreen(page, 'task-dialog', true);
   await page.getByRole('button', { name: 'Add task' }).click();
   await page.getByRole('main').getByRole('button', { name: 'New task' }).click();

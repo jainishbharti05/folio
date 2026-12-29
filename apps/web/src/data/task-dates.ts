@@ -29,6 +29,11 @@ export function formatDue(due: Due, viewer: Viewer): string {
   return `${day} ${formatTime(due.at, viewer)}`;
 }
 
+/** "today 15:00", for the middle of a sentence. */
+export function inSentence(due: string): string {
+  return due.replace(/^(Today|Tomorrow|Yesterday)/, (day) => day.toLowerCase());
+}
+
 export function formatTime(at: number, viewer: Viewer): string {
   return new Intl.DateTimeFormat(viewer.locale, {
     hour: 'numeric',

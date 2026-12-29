@@ -1,0 +1,33 @@
+.group {
+  display: contents;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 9px;
+  background: var(--hover);
+  font: 550 var(--text-ui) var(--sans);
+  white-space: nowrap;
+}
+
+.choice[data-hovered] {
+  background: var(--selected);
+}
+
+/* Only the button that finishes the form is solid green. */
+.choice[data-selected] {
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+  color: var(--green);
+  box-shadow: inset 0 0 0 1.5px var(--green);
+}
+
+@media (pointer: coarse) {
+  .choice {
+    min-height: 44px;
+  }
+}

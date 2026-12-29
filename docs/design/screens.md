@@ -70,6 +70,8 @@ Home and Settings were not on your list. Home is one screen made from data the a
 
 **+** at the top of the sidebar makes what the open section is about: a task in Tasks, a reminder in Reminders, and a note everywhere else. Drawings, Blog and teams get their own when those sections arrive. Tasks and Reminders also have a row for it above the list, which is how it works on a phone.
 
+The dialog shows the text large, then every choice at once: the date (No date, Today, Tomorrow, Next week or a calendar), the time, and the reminder. One line says when the reminder will arrive. Enter adds it. Only the button that finishes the form is solid green; what is chosen has a green outline and tint.
+
 A new task needs only its text. A new reminder starts with the next full hour, and can't be added without a time that is still to come. A task without a note opens in a small dialog where it can be changed or deleted, with Undo.
 
 ## Messages that need care

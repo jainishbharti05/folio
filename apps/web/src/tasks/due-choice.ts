@@ -1,3 +1,5 @@
+import { parseDate } from '@internationalized/date';
+import { today, type Viewer } from '../data/task-dates';
 import { createDue, dueDay, dueTime, remindAt, type Due, type Remind } from '@folio/document';
 import type { TaskFields } from '@folio/document';
 
@@ -41,4 +43,27 @@ export function suggestReminder({ now, zone }: { now: number; zone: string }): D
 export function wantedRemind({ due, remind }: TaskFields, now: number): Remind {
   const isPast = !due || due.value.at <= now;
   return remind === 'none' && isPast ? 'at-due' : remind;
+}
+
+export const REMINDER_NAMES: Record<Remind, string> = {
+  'at-due': 'At the due time',
+  '1h': '1 hour before',
+  '1d': '1 day before',
+  none: 'None',
+};
+
+/** The days people pick most. Weeks start on Monday. */
+export function quickDays(viewer: Viewer): { name: string; day: string }[] {
+  const now = parseDate(today(viewer));
+  const weekday = (now.toDate('UTC').getUTCDay() + 6) % 7;
+  return [
+    { name: 'Today', day: now.toString() },
+    { name: 'Tomorrow', day: now.add({ days: 1 }).toString() },
+    { name: 'Next week', day: now.add({ days: 7 - weekday }).toString() },
+  ];
+}
+
+/** When the reminder of a task arrives, or null if it has none. */
+export function reminderTime({ due, remind }: TaskFields): number | null {
+  return due && remindAt(due.value, remind);
 }

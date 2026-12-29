@@ -45,17 +45,22 @@ async function setDueTime(page: Page, text: string, at: Date): Promise<void> {
 async function pickTime(page: Page, at: Date): Promise<void> {
   const isToday = at.getDate() === new Date().getDate();
   await page.getByRole('button', { name: isToday ? 'Today' : 'Tomorrow', exact: true }).click();
+  await typeTime(page, at);
+  await page.getByRole('button', { name: 'Done' }).click();
+}
+
+async function typeTime(page: Page, at: Date): Promise<void> {
   await page.getByRole('spinbutton', { name: /hour/ }).click();
   await page.keyboard.type(at.toTimeString().slice(0, 5).replace(':', ''));
-  await page.getByRole('button', { name: 'Done' }).click();
 }
 
 async function addReminder(page: Page, text: string, at: Date): Promise<void> {
   await openReminders(page);
   await page.getByRole('main').getByRole('button', { name: 'New reminder' }).click();
   await page.getByLabel('Remind me to').fill(text);
-  await page.getByRole('dialog').getByRole('button', { name: /^Due/ }).click();
-  await pickTime(page, at);
+  const isToday = at.getDate() === new Date().getDate();
+  await page.getByRole('radio', { name: isToday ? 'Today' : 'Tomorrow' }).click();
+  await typeTime(page, at);
   await page.getByRole('button', { name: 'Add reminder' }).click();
 }
 

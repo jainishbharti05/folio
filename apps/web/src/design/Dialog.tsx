@@ -7,11 +7,13 @@ interface DialogProps {
   isOpen: boolean;
   onClose: () => void;
   children: ReactNode;
+  /** For forms with more than a line or two. */
+  isWide?: boolean;
   /** The buttons at the bottom. */
   actions: ReactNode;
 }
 
-export function Dialog({ title, isOpen, onClose, children, actions }: DialogProps) {
+export function Dialog({ title, isOpen, onClose, children, isWide, actions }: DialogProps) {
   const closeWhenAsked = (open: boolean) => {
     if (!open) onClose();
   };
@@ -22,7 +24,7 @@ export function Dialog({ title, isOpen, onClose, children, actions }: DialogProp
       isDismissable
       className={styles.scrim ?? ''}
     >
-      <Modal className={styles.modal ?? ''}>
+      <Modal className={styles.modal ?? ''} data-wide={isWide}>
         <AriaDialog className={styles.dialog ?? ''}>
           <Heading slot="title" className={styles.title ?? ''}>
             {title}

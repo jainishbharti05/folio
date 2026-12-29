@@ -1,0 +1,65 @@
+.form {
+  --label-column: 0 0 84px;
+  --label-color: var(--ink-soft);
+  --time-width: none;
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+}
+
+.name {
+  flex: var(--label-column);
+  color: var(--ink-soft);
+}
+
+.options {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 84px;
+  font: 550 var(--text-ui) var(--sans);
+}
+
+.result svg {
+  color: var(--green);
+}
+
+.popover {
+  width: min(316px, 100vw - 24px);
+  background: var(--raise);
+  box-shadow: var(--float);
+  border-radius: 14px;
+}
+
+.calendar {
+  padding: 14px;
+  outline: none;
+}
+
+@media (max-width: 700px) {
+  .form {
+    --label-column: 0 0 76px;
+  }
+
+  .row {
+    display: grid;
+    gap: 6px;
+  }
+
+  .result {
+    padding-left: 0;
+  }
+}
