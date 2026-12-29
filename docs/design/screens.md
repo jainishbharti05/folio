@@ -1,0 +1,94 @@
+# Screens and states
+
+## Sync states
+
+One place, always the same: top right of every screen. On phones only the mark is shown. Text and mark, never colour alone.
+
+| State | When | Text | Marks on blocks |
+| --- | --- | --- | --- |
+| Synced | Everything is confirmed | Synced | None |
+| Syncing | Unconfirmed for more than 1.5 s while connected | Syncing | On unconfirmed blocks, after the same 1.5 s |
+| Offline | No connection | Offline, saved on this device | On unconfirmed blocks |
+| Reconnecting | Trying again | Reconnecting, saved on this device | On unconfirmed blocks |
+| Not saved | Writing to this device failed | Not saved, device is full | Red, on blocks at risk |
+| No access | Server refused edits | Your access changed | See the dialog below |
+
+- **No nagging:** no pop-up for going offline or coming back. The 1.5 s delay means normal typing never flickers between states.
+- **Only two states interrupt**, because work is at risk: not saved, and no access.
+- Clicking the status opens details: last sync time, notes with unsynced edits, images waiting, and a Retry button.
+- Screen readers hear changes to offline, synced after offline, and not saved. They do not hear each sync.
+- "Not saved" keeps the text on screen and offers **Copy text** and **Download note**. Closing the tab asks first.
+
+## Layout
+
+```
+Laptop
++--------------+------------------+-----------------------------------+
+| Folio    [+] |  All Mine Shared | Team / Note     Synced  AK  Share |
+| Home         |  Pinned          | [Text v] B I U S  ...  toolbar    |
+| Notes        |  Note   [cover]  | ~~~~~~~~~~~ cover ~~~~~~~~~~~~~~~ |
+| Tasks      4 |  This week       |   [icon]                          |
+| Reminders  2 |  Note   [cover]  |   Title                           |
+| Blog         |  Note   [cover]  |   Text                          o |
+|              |                  |   ( ) Task            Fri 8 Jan AK|
+| My notes   + |                  |                                   |
+| Clinic team +|                  |                                   |
+| Shared       |                  |                                   |
++--------------+------------------+-----------------------------------+
+
+Phone: one column. Tabs at the bottom: Home, Notes, Tasks, Reminders, Blog.
+Notes opens the list, then the note. The toolbar sits above the keyboard.
+```
+
+- The note list hides under 860 px and with `Ctrl/Cmd` + `\`. The sidebar hides under 700 px. Teams on a phone are at the top of the Notes list.
+- Note text is left aligned, at most about 660 px wide. A note can be set to wide.
+- "o" marks a block that is only on this device.
+
+## Screens
+
+| Screen | Contents | Empty | Loading | Error |
+| --- | --- | --- | --- | --- |
+| **Sign-in** | Name, one sentence, a cover pattern, two buttons: Continue with Google, Continue with GitHub. | n/a | The pressed button says "Opening Google" | "Google didn't finish signing you in. Try again." Offline: "Connect to the internet to sign in the first time." |
+| **Home** | Date, recent notes as cards, today's tasks, next reminders | "Write your first note" with **New note** | From the device. First time on a device: "Getting your notes, 12 of 40" | Same as each part |
+| **Notes** | List with filters and pins, open note beside it, tree in the sidebar | "No notes yet." Shared: "Notes people share with you appear here." | From the device, no spinner | "Couldn't move the note. It's back where it was." |
+| **Editor** | Toolbar, cover, icon, title, body, people, status, Share | Title "Untitled". Body: "Write, or press / to add something" | From the device. Not yet stored: grey lines after 300 ms | Not on this device and offline: "This note isn't on this device yet. It will open when you're back online." Deleted: "This note was deleted." |
+| **Tasks** | Assigned to me, one tab per team, Done. Grouped: Overdue, Today, This week, Next week, Later, No date | "Nothing assigned to you. Tasks you add in any note show up here." | From the device | "Still getting 3 notes. More tasks may appear." |
+| **Reminders** | By day: coming up, sent in the last 7 days. Which devices get them | "No reminders. Set one on any task with a date." | From the device | "This browser blocks notifications. Here is how to allow them." |
+| **Blog** | Drafts, published, published with newer changes. Read, Republish, Unpublish | "Publish a note and it appears here." with **Choose a note** | Saved list, then updated | Offline: list shown, publishing off, "Publishing needs a connection." |
+| **Team overview** | Name, cover, people, Invite, notes, open tasks by person | "Only you are here. Invite someone, or write the first note." | From the device | Removed: "You're no longer in Clinic team." |
+| **Drawing** | Full page, or a block. Tools at the bottom, zoom at the right, others' cursors with names | "Draw here" with the tool keys | From the device | Over 2,000 elements: "This drawing is getting slow. Consider a second one." |
+| **Share dialog** | Team role, people outside the team, invite link with role, expiry and Revoke, **Publish to blog** | "Only you can open this." | Current list, then updated | Offline: "Sharing needs a connection." with controls off |
+| **Accept invite** | Who invited you, name of the note or team, role, **Accept** | n/a | "Checking the link" | "This link no longer works. Ask Asha for a new one." |
+| **Publish** | Address, preview, checks, **Publish** | Not published yet | "Waiting for your last edits to sync", "Publishing" | "Couldn't publish. The old version is still up." |
+| **Public post** | Cover, title, author, date, text, images, drawings | n/a | Plain HTML | 404: "No post at this address." 410: "The author unpublished this post." |
+| **Update required** | "This note was changed by a newer version of the app. Your edits on this device are safe. **Update now**" | n/a | "Updating" | Offline: "Connect to the internet to update. Your edits are kept." |
+| **Settings** | Time zone, theme, devices for reminders, space used, recently deleted, sign out | "No devices get reminders yet." | From the device | "Couldn't send a test to this device." |
+
+Home and Settings were not on your list. Home is one screen made from data the app already has. Settings holds time zone and devices.
+
+## Messages that need care
+
+| Situation | Text | Actions |
+| --- | --- | --- |
+| Two due dates | "Two dates were set while offline: **Fri 8 Jan** by you, in use now, and **Mon 11 Jan** by Ben." On the task, until settled | Keep Friday, Use Monday |
+| Lost edit access | "Your access to *Launch notes* changed while you were offline. Your 3 edited blocks weren't added." | Save as my own note, Discard |
+| Sign out with unsynced edits | "2 notes have edits that are only on this device. Signing out deletes them." | Stay signed in, Sign out and delete |
+| Late reminder | "Was due at 15:00: Call the printer" | Opens the task |
+
+## Keyboard
+
+| Keys | Action |
+| --- | --- |
+| `/` | Insert menu. Arrows, Enter, Escape. Typing filters. |
+| Text and block shortcuts | See [writing.md](../writing.md) |
+| `Alt` + `F10` | Go to the toolbar |
+| `Alt` + up / down | Move block |
+| `Ctrl/Cmd` + `Enter` | Tick the task |
+| `Ctrl/Cmd` + `.` | Set the due date |
+| `Ctrl/Cmd` + `Alt` + `N` | New note |
+| `F6` | Move between sidebar, list, header and note |
+| `V R A P T E` in a drawing | Select, rectangle, arrow, pen, text, erase |
+
+Final keys are checked against browser and screen reader shortcuts in phase 1.
+
+**Focus:** a new note puts the cursor in the title, Enter moves to the text. Closing a menu or dialog returns focus to where it was. Someone else's edit never moves your cursor or scrolls your note.

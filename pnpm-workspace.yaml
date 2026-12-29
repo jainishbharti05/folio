@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+  - tools/*
+  - e2e
+# Install scripts run only for packages listed as true.
+# esbuild ships its binary as a package, so it works without its script.
+allowBuilds:
+  esbuild: false

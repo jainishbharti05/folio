@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fast checks only. CI also runs the tests and the secret scan.
+set -e
+pnpm format:check
+pnpm lint
+pnpm typecheck
