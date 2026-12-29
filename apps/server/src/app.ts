@@ -3,8 +3,11 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { enforceRouteAccess, enforceSameOrigin } from './api/access';
 import { registerAccountRoutes } from './api/account-routes';
 import { registerAuthRoutes } from './api/auth-routes';
+import { registerPageRoutes } from './api/page-routes';
+import { toWebHeaders } from './api/web-http';
 import { createAuth } from './auth';
 import type { Config } from './config';
+import { SyncServer } from './sync/sync-server';
 
 export function createApp(config: Config, options: FastifyServerOptions = {}): FastifyInstance {
   const app = Fastify(options);
@@ -19,6 +22,17 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
   app.get('/api/health', { config: { access: 'public' } }, () => ({ ok: true }));
   registerAuthRoutes(app, auth, config);
   registerAccountRoutes(app, db);
+
+  const sync = new SyncServer({
+    app,
+    db,
+    appOrigin: config.appOrigin,
+    authenticate: async ({ headers }) => {
+      const session = await auth.api.getSession({ headers: toWebHeaders(headers) });
+      return session?.user.id ?? null;
+    },
+  });
+  registerPageRoutes(app, { db, onListChange: (pageId) => sync.announceListChange(pageId) });
 
   // The pool is shared with Better Auth, and Kysely only closes a pool it has used.
   app.addHook('onClose', () => pool.end());

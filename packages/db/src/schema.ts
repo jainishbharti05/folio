@@ -57,6 +57,31 @@ interface PagesTable {
   created_at: CreatedAt;
   updated_at: UpdatedAt;
   deleted_at: Timestamp | null;
+  /** The page whose deletion removed this one: itself or a page around it. */
+  deleted_with: string | null;
+}
+
+interface AppliedCommandsTable {
+  command_id: string;
+  user_id: string;
+  result: ColumnType<unknown, string>;
+  applied_at: CreatedAt;
+}
+
+interface PageUpdatesTable {
+  /** Postgres sends bigint as text, because JavaScript numbers can't hold all of them. */
+  id: ColumnType<string, never, never>;
+  page_id: string;
+  author_id: string | null;
+  update: Buffer;
+  created_at: CreatedAt;
+}
+
+interface PageSnapshotsTable {
+  page_id: string;
+  state: Buffer;
+  generation: ColumnType<string, number | string>;
+  compacted_at: CreatedAt;
 }
 
 interface PageMembersTable {
@@ -81,4 +106,7 @@ export interface Schema {
   pages: PagesTable;
   page_members: PageMembersTable;
   page_pins: PagePinsTable;
+  applied_commands: AppliedCommandsTable;
+  page_updates: PageUpdatesTable;
+  page_snapshots: PageSnapshotsTable;
 }

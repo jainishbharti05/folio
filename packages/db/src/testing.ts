@@ -3,6 +3,7 @@ import { setTimeout } from 'node:timers/promises';
 import { Client, DatabaseError, type Pool } from 'pg';
 import { createDatabase, createPool, type Database } from './database';
 import { migrate } from './migrate';
+import type { AccessRole } from './schema';
 
 const DEFAULT_TEST_SERVER = 'postgres://folio:folio@localhost:5432/postgres';
 
@@ -45,6 +46,39 @@ export async function insertTestUser(db: Database, name: string): Promise<string
     .values({ id, name, email: `${id}@example.com`, emailVerified: true })
     .execute();
   return id;
+}
+
+/** A team workspace owned by this person. */
+export async function insertTestTeam(db: Database, ownerId: string): Promise<string> {
+  const { id } = await db
+    .insertInto('workspaces')
+    .values({ kind: 'team', name: 'Clinic team', created_by: ownerId })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  await setTestRole(db, id, ownerId, 'owner');
+  return id;
+}
+
+/** Adds someone to a workspace, changes their role, or with null removes them. */
+export async function setTestRole(
+  db: Database,
+  workspaceId: string,
+  userId: string,
+  role: AccessRole | null,
+): Promise<void> {
+  if (role === null) {
+    await db
+      .deleteFrom('workspace_members')
+      .where('workspace_id', '=', workspaceId)
+      .where('user_id', '=', userId)
+      .execute();
+    return;
+  }
+  await db
+    .insertInto('workspace_members')
+    .values({ workspace_id: workspaceId, user_id: userId, role })
+    .onConflict((conflict) => conflict.columns(['workspace_id', 'user_id']).doUpdateSet({ role }))
+    .execute();
 }
 
 const DATABASE_IN_USE = '55006';

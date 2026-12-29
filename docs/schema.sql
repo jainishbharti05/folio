@@ -59,6 +59,8 @@ CREATE TABLE pages (
   created_at     timestamptz NOT NULL DEFAULT now(),
   updated_at     timestamptz NOT NULL DEFAULT now(),
   deleted_at     timestamptz,
+  deleted_with   uuid,                        -- the page whose deletion removed this one
+  CHECK ((deleted_at IS NULL) = (deleted_with IS NULL)),
   UNIQUE (workspace_id, id),
   -- A parent must be in the same workspace. Cycles are rejected in the move command.
   FOREIGN KEY (workspace_id, parent_id) REFERENCES pages (workspace_id, id),

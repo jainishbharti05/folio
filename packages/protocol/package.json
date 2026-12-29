@@ -10,6 +10,10 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "lib0": "^0.2.121",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "fast-check": "^5.0.1"
   }
 }

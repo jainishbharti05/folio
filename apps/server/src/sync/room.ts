@@ -1,0 +1,177 @@
+import type { NewUpdate, StoredDocument } from '@folio/db';
+import { summarize, type PageSummary } from '@folio/document';
+import { LIMITS, type RejectReason, type ServerMessage } from '@folio/protocol';
+import * as Y from 'yjs';
+
+/** What a room needs from the database. */
+export interface RoomStorage {
+  append: (pageId: string, updates: NewUpdate[], schemaVersion: number) => Promise<void>;
+  saveSummary: (pageId: string, summary: PageSummary) => Promise<void>;
+}
+
+/** One connection with the page open. */
+export interface RoomMember {
+  readonly schemaVersion: number;
+  send: (message: ServerMessage) => void;
+  /** Storing an edit failed. The device still has it and sends it again when it reconnects. */
+  reconnect: () => void;
+  /** The page now has content this member's app doesn't know. It has left the room. */
+  leftBehind: (pageId: string) => void;
+}
+
+export interface Edit {
+  member: RoomMember;
+  authorId: string;
+  seq: number;
+  update: Uint8Array;
+}
+
+/** Edits that arrive within this time share one transaction. */
+const BATCH_MS = 20;
+const SUMMARY_DELAY_MS = 1_000;
+
+/**
+ * One page in memory while people have it open. Nobody sees an edit, and its author is not
+ * told it is safe, before Postgres has it.
+ */
+export class Room {
+  readonly pageId: string;
+  readonly #storage: RoomStorage;
+  readonly #doc = new Y.Doc();
+  readonly #members = new Set<RoomMember>();
+  #schemaVersion: number;
+  /** At least the size of the document. Measured again when it nears the limit. */
+  #bytes = 0;
+  #waiting: Edit[] = [];
+  #storing: Promise<void> | null = null;
+  #batchTimer: NodeJS.Timeout | undefined;
+  #summaryTimer: NodeJS.Timeout | undefined;
+
+  constructor(pageId: string, stored: StoredDocument, storage: RoomStorage) {
+    this.pageId = pageId;
+    this.#storage = storage;
+    this.#schemaVersion = stored.schemaVersion;
+    this.#doc.transact(() => {
+      for (const update of stored.updates) {
+        Y.applyUpdate(this.#doc, update);
+        this.#bytes += update.length;
+      }
+    });
+  }
+
+  get schemaVersion(): number {
+    return this.#schemaVersion;
+  }
+
+  hasMembers(): boolean {
+    return this.#members.size > 0;
+  }
+
+  /**
+   * Joining and reading the state happen in one step, so no edit falls between them.
+   * `known` is the state vector of what the device has.
+   */
+  join(member: RoomMember, known: Uint8Array): { stateVector: Uint8Array; update: Uint8Array } {
+    const state = {
+      stateVector: Y.encodeStateVector(this.#doc),
+      update: Y.encodeStateAsUpdate(this.#doc, known.length > 0 ? known : undefined),
+    };
+    this.#members.add(member);
+    return state;
+  }
+
+  leave(member: RoomMember): void {
+    this.#members.delete(member);
+  }
+
+  /** The reason if the edit can't be taken. Otherwise an `ack` follows once it is stored. */
+  submit(edit: Edit): RejectReason | null {
+    if (edit.member.schemaVersion < this.#schemaVersion) return 'schema';
+    if (!isReadable(edit.update)) return 'invalid';
+    if (this.#wouldBeTooLarge(edit.update)) return 'too-large';
+    this.#bytes += edit.update.length;
+    this.#waiting.push(edit);
+    this.#storeSoon();
+    return null;
+  }
+
+  /** Waits until everything that arrived is stored. */
+  async settle(): Promise<void> {
+    clearTimeout(this.#batchTimer);
+    this.#batchTimer = undefined;
+    while (this.#storing || this.#waiting.length > 0) await (this.#storing ?? this.#store());
+    if (this.#summaryTimer) await this.#saveSummary();
+  }
+
+  #wouldBeTooLarge({ length }: Uint8Array): boolean {
+    if (this.#bytes + length <= LIMITS.documentBytes) return false;
+    this.#bytes = Y.encodeStateAsUpdate(this.#doc).length;
+    return this.#bytes + length > LIMITS.documentBytes;
+  }
+
+  #storeSoon(): void {
+    if (this.#storing || this.#batchTimer) return;
+    this.#batchTimer = setTimeout(() => {
+      this.#batchTimer = undefined;
+      void this.#store();
+    }, BATCH_MS);
+  }
+
+  #store(): Promise<void> {
+    const batch = this.#waiting;
+    this.#waiting = [];
+    this.#storing = this.#storeBatch(batch).finally(() => {
+      this.#storing = null;
+      if (this.#waiting.length > 0) this.#storeSoon();
+    });
+    return this.#storing;
+  }
+
+  async #storeBatch(batch: Edit[]): Promise<void> {
+    const needed = Math.max(...batch.map((edit) => edit.member.schemaVersion));
+    try {
+      await this.#storage.append(this.pageId, batch, needed);
+    } catch {
+      // The storage logs it. Nobody was told that these edits are safe.
+      for (const { member } of batch) member.reconnect();
+      return;
+    }
+    this.#raiseSchemaVersion(needed);
+    for (const edit of batch) this.#share(edit);
+    this.#summaryTimer ??= setTimeout(() => void this.#saveSummary(), SUMMARY_DELAY_MS);
+  }
+
+  #share({ member: author, seq, update }: Edit): void {
+    Y.applyUpdate(this.#doc, update);
+    author.send({ type: 'ack', pageId: this.pageId, seq });
+    for (const member of this.#members) {
+      if (member !== author) member.send({ type: 'update', pageId: this.pageId, update });
+    }
+  }
+
+  #raiseSchemaVersion(needed: number): void {
+    if (needed <= this.#schemaVersion) return;
+    this.#schemaVersion = needed;
+    for (const member of this.#members) {
+      if (member.schemaVersion >= needed) continue;
+      this.#members.delete(member);
+      member.leftBehind(this.pageId);
+    }
+  }
+
+  async #saveSummary(): Promise<void> {
+    clearTimeout(this.#summaryTimer);
+    this.#summaryTimer = undefined;
+    // Only a copy for lists. If this fails, the next edit writes it again.
+    await this.#storage.saveSummary(this.pageId, summarize(this.#doc)).catch(() => undefined);
+  }
+}
+
+function isReadable(update: Uint8Array): boolean {
+  try {
+    Y.decodeUpdate(update);
+    return true;
+  } catch {
+    return false;
+  }
+}
