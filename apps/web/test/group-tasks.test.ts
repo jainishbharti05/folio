@@ -11,6 +11,7 @@ function task(text: string, day?: string, time?: string): ListedTask {
   const value = day && createDue({ day, zone, ...(time && { time }) });
   return {
     pageId: 'p',
+    isInNote: true,
     id: text,
     text,
     done: false,

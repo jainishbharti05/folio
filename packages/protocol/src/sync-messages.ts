@@ -6,8 +6,11 @@ import * as encoding from 'lib0/encoding';
  * A decoder never trusts its input: anything it can't read becomes a MalformedMessage.
  */
 
-/** Raise it when a message changes shape. The server refuses versions it can't talk to. */
-export const PROTOCOL_VERSION = 1;
+/**
+ * Raise it when a message changes shape, here or in the page list. The server refuses versions
+ * it can't talk to. Version 2 added task lists.
+ */
+export const PROTOCOL_VERSION = 2;
 
 const ROLES = ['viewer', 'editor', 'owner'] as const;
 export type Role = (typeof ROLES)[number];

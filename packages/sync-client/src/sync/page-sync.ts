@@ -33,6 +33,13 @@ export async function saveMissing(store: LocalStore, { pageId, update }: StateMe
   doc.destroy();
 }
 
+/** Brings the page list and the task list in line with what is stored. */
+export async function refreshSummary(store: LocalStore, pageId: string): Promise<void> {
+  const doc = await loadDoc(store, pageId);
+  await saveSummary(store, pageId, doc);
+  doc.destroy();
+}
+
 async function loadDoc(store: LocalStore, pageId: string): Promise<Y.Doc> {
   const doc = new Y.Doc();
   const updates = await loadUpdates(store, pageId);

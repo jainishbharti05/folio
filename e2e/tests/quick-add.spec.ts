@@ -1,0 +1,113 @@
+import { expect, test, type Page } from '@playwright/test';
+import { signIn, syncStatus } from './steps';
+
+const main = (page: Page) => page.getByRole('main');
+const openSection = (page: Page, name: RegExp) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click();
+/** The green + at the top of the sidebar, which comes first. */
+const plus = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first();
+
+async function addTask(page: Page, text: string): Promise<void> {
+  await main(page).getByRole('button', { name: 'New task' }).click();
+  await expect(page.getByLabel('What needs doing?')).toBeFocused();
+  await page.keyboard.type(text);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+}
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page);
+});
+
+test('+ makes what the section is about', async ({ page }) => {
+  await openSection(page, /Tasks/);
+  await plus(page, 'New task').click();
+  await expect(page.getByRole('dialog', { name: 'New task' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await openSection(page, /Reminders/);
+  await plus(page, 'New reminder').click();
+  await expect(page.getByRole('dialog', { name: 'New reminder' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.keyboard.press('ControlOrMeta+Alt+KeyN');
+  await expect(page.getByRole('dialog', { name: 'New reminder' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await openSection(page, /Notes/);
+  await plus(page, 'New note').click();
+  await expect(page.getByRole('textbox', { name: 'Title' })).toBeFocused();
+});
+
+test('a task without a note can be added, changed, deleted and brought back', async ({ page }) => {
+  await openSection(page, /Tasks/);
+  await addTask(page, 'Buy stamps');
+  await main(page).getByRole('button', { name: 'Buy stamps', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Task' }).fill('Buy ten stamps');
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Add a due date/ })
+    .click();
+  await page.getByRole('button', { name: 'Tomorrow', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  const due = main(page).getByRole('button', { name: 'Due Tomorrow: Buy ten stamps' });
+  await expect(due).toBeVisible();
+
+  await main(page).getByRole('button', { name: 'Buy ten stamps', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(due).toBeHidden();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(due).toBeVisible();
+
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await page.reload();
+  await expect(due).toBeVisible();
+  await openSection(page, /Home/);
+  await expect(page.getByRole('heading', { name: 'Write your first note' })).toBeVisible();
+});
+
+test('tasks added offline on two devices are all there afterwards', async ({ page, browser }) => {
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  const context = await browser.newContext({ storageState: await page.context().storageState() });
+  const other = await context.newPage();
+  await other.goto('/tasks');
+  await expect(syncStatus(other, 'Synced')).toBeVisible();
+  await openSection(page, /Tasks/);
+
+  await page.context().setOffline(true);
+  await context.setOffline(true);
+  await addTask(page, 'Buy stamps');
+  await addTask(other, 'Call Ben');
+  await page.context().setOffline(false);
+  await context.setOffline(false);
+
+  for (const device of [page, other]) {
+    for (const text of ['Buy stamps', 'Call Ben']) {
+      await expect(main(device).getByRole('checkbox', { name: text })).toBeVisible();
+    }
+  }
+  await context.close();
+});
+
+test('a reminder starts with a time, and needs one', async ({ page }) => {
+  await openSection(page, /Reminders/);
+  await main(page).getByRole('button', { name: 'New reminder' }).click();
+  await page.getByLabel('Remind me to').fill('Water the plants');
+  const dialog = page.getByRole('dialog', { name: 'New reminder' });
+  await expect(dialog.getByText('Reminds you at that time')).toBeVisible();
+
+  await dialog.getByRole('button', { name: /^Due/ }).click();
+  await page.getByRole('button', { name: 'Remove date' }).click();
+  await expect(dialog.getByText('Pick a time that is still to come.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Add reminder' })).toBeDisabled();
+  await dialog.getByRole('button', { name: /^Add a due date/ }).click();
+  await page.getByRole('button', { name: 'Tomorrow', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add reminder' }).click();
+  await expect(main(page).getByRole('list', { name: 'Tomorrow' })).toContainText(
+    'Water the plants',
+  );
+  await openSection(page, /Tasks/);
+  await expect(main(page).getByRole('checkbox', { name: 'Water the plants' })).toBeVisible();
+});

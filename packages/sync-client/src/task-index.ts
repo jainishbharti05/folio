@@ -4,6 +4,7 @@ import type { LocalStore } from './local-store';
 /** A task and the page it is on. */
 export interface ListedTask extends PageTask {
   pageId: string;
+  isInNote: boolean;
 }
 
 /**
@@ -54,11 +55,16 @@ export class TaskIndex {
       this.#store.db.getAll('tasks'),
       this.#listPagesWithContent(),
     ]);
-    const present = new Set(pages.filter((page) => !page.deletedWith).map((page) => page.id));
+    const present = new Map(
+      pages.filter((page) => !page.deletedWith).map((page) => [page.id, page]),
+    );
     const tasks = rows
       .filter(({ pageId }) => present.has(pageId))
-      .flatMap(({ pageId, tasks }) => tasks.map((task) => ({ pageId, ...task })));
-    const missingPages = [...present].filter((id) => !withContent.has(id)).length;
+      .flatMap(({ pageId, tasks }) => {
+        const isInNote = present.get(pageId)?.kind !== 'tasks';
+        return tasks.map((task) => ({ pageId, isInNote, ...task }));
+      });
+    const missingPages = [...present.keys()].filter((id) => !withContent.has(id)).length;
 
     const isSame = JSON.stringify(tasks) === JSON.stringify(this.#tasks);
     if (isSame && missingPages === this.#missingPages) return;

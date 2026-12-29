@@ -1,6 +1,6 @@
 import { createDue, type TaskFields } from '@folio/document';
 import { describe, expect, test } from 'vitest';
-import { readChoice, toStored, wantedRemind } from '../src/tasks/due-choice';
+import { readChoice, suggestReminder, toStored, wantedRemind } from '../src/tasks/due-choice';
 
 const zone = 'Asia/Kolkata';
 const now = Date.UTC(2026, 11, 29, 9, 30);
@@ -38,5 +38,20 @@ describe('choosing a due date', () => {
     expect(wantedRemind(task({ remind: 'none', due: dueOn('2026-12-28') }), now)).toBe('at-due');
     expect(wantedRemind(task({ remind: 'none', due: dueOn('2027-01-08') }), now)).toBe('none');
     expect(wantedRemind(task({ remind: '1d', due: dueOn('2026-12-28') }), now)).toBe('1d');
+  });
+});
+
+describe('the time a new reminder starts with', () => {
+  const at = (time: string) => readChoice(suggest(time), zone);
+  const suggest = (time: string) =>
+    task({ due: { id: 'a', by: '', value: suggestReminder({ now: Date.parse(time), zone }) } });
+
+  test('is the next full hour, with at least half an hour to go', () => {
+    expect(at('2027-01-08T14:10:00+05:30')).toMatchObject({ day: '2027-01-08', time: '15:00' });
+    expect(at('2027-01-08T14:40:00+05:30')).toMatchObject({ day: '2027-01-08', time: '16:00' });
+  });
+
+  test('can be tomorrow', () => {
+    expect(at('2027-01-08T23:45:00+05:30')).toMatchObject({ day: '2027-01-09', time: '01:00' });
   });
 });

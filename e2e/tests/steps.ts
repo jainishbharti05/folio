@@ -31,7 +31,7 @@ export function tree(page: Page) {
 }
 
 export async function writeNote(page: Page, title: string, text = ''): Promise<void> {
-  await page.getByRole('button', { name: 'New note', exact: true }).first().click();
+  await page.getByRole('button', { name: 'New note in My notes' }).click();
   await expect(titleField(page)).toBeFocused();
   await page.keyboard.type(title);
   await page.keyboard.press('Enter');

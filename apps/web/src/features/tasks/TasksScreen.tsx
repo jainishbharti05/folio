@@ -1,12 +1,22 @@
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+import { useNavigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { NewItemRow } from '../../design/NewItemRow';
 import { SyncStatus } from '../../sync/SyncStatus';
 import { groupTasks } from '../../tasks/group-tasks';
 import { TaskList } from '../../tasks/TaskList';
 import { useMissingPages, useMyTasks, useTaskActions, useOpenTasks } from '../../tasks/useTasks';
+import { useTaskDialog } from '../../tasks/TaskDialogProvider';
 import { useViewer } from '../../tasks/useViewer';
 import styles from './TasksScreen.module.css';
 
-export function TasksScreen() {
+interface TasksScreenProps {
+  /** A task without a note to open, from a notification. */
+  taskId: string | undefined;
+}
+
+export function TasksScreen({ taskId }: TasksScreenProps) {
+  useOpenTask(taskId);
   const missing = useMissingPages();
   return (
     <div className={styles.screen}>
@@ -37,7 +47,29 @@ export function TasksScreen() {
   );
 }
 
+/** Waits for the task, because a reminder can be here before the device has synced. */
+function useOpenTask(taskId: string | undefined): void {
+  const openTaskDialog = useTaskDialog();
+  const navigate = useNavigate();
+  const task = useMyTasks().find(({ id, isInNote }) => id === taskId && !isInNote);
+  useEffect(() => {
+    if (!task) return;
+    openTaskDialog({ type: 'edit', task });
+    void navigate({ to: '/tasks', search: {}, replace: true });
+  }, [task, openTaskDialog, navigate]);
+}
+
 function OpenTasks() {
+  const openTaskDialog = useTaskDialog();
+  return (
+    <>
+      <NewItemRow label="New task" onPress={() => openTaskDialog({ type: 'task' })} />
+      <OpenTaskGroups />
+    </>
+  );
+}
+
+function OpenTaskGroups() {
   const viewer = useViewer();
   const { tasks, actions } = useOpenTasks();
   const groups = groupTasks(tasks, viewer);
@@ -47,8 +79,8 @@ function OpenTasks() {
       <div className={styles.empty}>
         <h2>Nothing assigned to you</h2>
         <p>
-          Tasks you add in any note show up here. Type <kbd>[]</kbd> at the start of a line to make
-          one.
+          Add a task here, or type <kbd>[]</kbd> at the start of a line in any note. Both show up in
+          this list.
         </p>
       </div>
     );

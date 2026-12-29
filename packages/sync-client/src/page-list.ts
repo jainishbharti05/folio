@@ -55,7 +55,7 @@ export class PageList {
     return list;
   }
 
-  /** Pages that are not deleted. A new array after every change. */
+  /** Notes and drawings that are not deleted. A new array after every change. */
   readonly getPages = (): readonly Page[] => this.#pages;
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -141,7 +141,7 @@ export class PageList {
    */
   async #apply(decide: (pages: Page[], deleted: Page[]) => Outcome | null): Promise<boolean> {
     const transaction = this.#store.db.transaction(['pages', 'updates', 'commands'], 'readwrite');
-    const rows = await transaction.objectStore('pages').getAll();
+    const rows = (await transaction.objectStore('pages').getAll()).filter(isShown);
     const outcome = decide(
       rows.filter((page) => page.deletedWith === null),
       rows.filter((page) => page.deletedWith !== null),
@@ -169,9 +169,14 @@ export class PageList {
 
   async #reload(): Promise<void> {
     const rows = await this.#store.db.getAll('pages');
-    this.#pages = rows.filter((page) => page.deletedWith === null);
+    this.#pages = rows.filter((page) => isShown(page) && page.deletedWith === null);
     for (const listener of this.#listeners) listener();
   }
+}
+
+/** The list of tasks without a note has its own place in the app. */
+function isShown({ kind }: Page): boolean {
+  return kind !== 'tasks';
 }
 
 function siblings(pages: Page[], workspaceId: string, parentId: string | null): Page[] {

@@ -170,3 +170,31 @@ test('reminders, empty and full', async ({ page, browserName }) => {
   }
   await checkScreen(page, 'reminders');
 });
+
+test('new tasks and reminders', async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  await page.goto('/tasks');
+  await page.getByRole('main').getByRole('button', { name: 'New task' }).click();
+  await page
+    .getByLabel('What needs doing?')
+    .fill('Collect the parcel before the post office shuts');
+  await page.getByRole('button', { name: /Add a due date/ }).click();
+  await page.getByRole('button', { name: 'Tomorrow', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await checkScreen(page, 'task-dialog', true);
+  await page.getByRole('button', { name: 'Add task' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'New task' }).click();
+  await page.getByLabel('What needs doing?').fill('Buy stamps');
+  await page.keyboard.press('Enter');
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: /^Buy stamps/ })
+    .click();
+  await checkScreen(page, 'task-edit', true);
+  await page.keyboard.press('Escape');
+  await checkScreen(page, 'tasks-without-note');
+  await page.goto('/reminders');
+  await page.getByRole('main').getByRole('button', { name: 'New reminder' }).click();
+  await checkScreen(page, 'reminder-dialog', true);
+});

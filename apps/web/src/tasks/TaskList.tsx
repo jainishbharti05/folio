@@ -8,6 +8,7 @@ import { UnsentMark } from '../sync/UnsentMark';
 import { DueButton } from './DueButton';
 import { TaskCheckbox } from './TaskCheckbox';
 import styles from './TaskList.module.css';
+import { useTaskDialog } from './TaskDialogProvider';
 import type { TaskActions } from './useTasks';
 
 interface TaskListProps {
@@ -19,7 +20,10 @@ interface TaskListProps {
   before?: (task: ListedTask) => ReactNode;
 }
 
-/** Tasks from several notes. Each one says where it is from and opens the note at that place. */
+/**
+ * Tasks from anywhere. One in a note says which note, and opens it at that place. One without a
+ * note opens in a dialog.
+ */
 export function TaskList({ tasks, actions, labelledBy, before }: TaskListProps) {
   const pages = usePages();
   return (
@@ -27,7 +31,7 @@ export function TaskList({ tasks, actions, labelledBy, before }: TaskListProps) 
       {tasks.map((task) => {
         const page = pages.find(({ id }) => id === task.pageId);
         return (
-          page && (
+          (page ?? !task.isInNote) && (
             <TaskRow
               key={`${task.pageId}/${task.id}`}
               task={task}
@@ -44,12 +48,15 @@ export function TaskList({ tasks, actions, labelledBy, before }: TaskListProps) 
 
 interface TaskRowProps {
   task: ListedTask;
-  page: Page;
+  /** Undefined for a task without a note. */
+  page: Page | undefined;
   actions: TaskActions;
   before: ReactNode;
 }
 
 function TaskRow({ task, page, actions, before }: TaskRowProps) {
+  const openTaskDialog = useTaskDialog();
+  const name = task.text || 'Untitled task';
   return (
     <li className={styles.row} data-done={task.done || undefined}>
       {before && <span className={styles.before}>{before}</span>}
@@ -58,19 +65,31 @@ function TaskRow({ task, page, actions, before }: TaskRowProps) {
         done={task.done}
         onChange={(done) => actions.setDone(task, done)}
       />
-      <Link
-        to="/notes/$pageId"
-        params={{ pageId: page.id }}
-        search={{ task: task.id }}
-        className={styles.link}
-      >
-        <span className={styles.text}>{task.text || 'Untitled task'}</span>
-        <span className={styles.note}>
-          <Cover cover={page.cover} className={styles.cover} />
-          <span className={styles.title}>{pageTitle(page)}</span>
-          <UnsentMark pageId={page.id} />
-        </span>
-      </Link>
+      {page ? (
+        <Link
+          to="/notes/$pageId"
+          params={{ pageId: page.id }}
+          search={{ task: task.id }}
+          className={styles.link}
+        >
+          <span className={styles.text}>{name}</span>
+          <span className={styles.note}>
+            <Cover cover={page.cover} className={styles.cover} />
+            <span className={styles.title}>{pageTitle(page)}</span>
+            <UnsentMark pageId={page.id} />
+          </span>
+        </Link>
+      ) : (
+        <button
+          type="button"
+          className={styles.link}
+          onClick={() => openTaskDialog({ type: 'edit', task })}
+        >
+          <span className={styles.text}>
+            {name} <UnsentMark pageId={task.pageId} />
+          </span>
+        </button>
+      )}
       <DueButton task={task} text={task.text} onChange={(change) => actions.setDue(task, change)} />
     </li>
   );

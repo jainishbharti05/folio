@@ -33,7 +33,7 @@ export function describeMessage(data: unknown, viewer: Viewer): NotificationText
       path: '/reminders',
     };
   }
-  const { body, tag, pageId, taskId, dueAt, dueOn, isOverdue } = message;
+  const { body, tag, pageId, taskId, isInNote, dueAt, dueOn, isOverdue } = message;
   const due = dueAt
     ? { at: Date.parse(dueAt), zone: viewer.zone, allDay: false }
     : dueOn && { at: Date.parse(dueOn), zone: 'UTC', allDay: true };
@@ -41,7 +41,7 @@ export function describeMessage(data: unknown, viewer: Viewer): NotificationText
     title: body || 'Untitled task',
     text: due ? `${isOverdue ? 'Was due' : 'Due'} ${inSentence(formatDue(due, viewer))}` : '',
     tag,
-    path: `/notes/${pageId}?task=${taskId}`,
+    path: isInNote ? `/notes/${pageId}?task=${taskId}` : `/tasks?task=${taskId}`,
   };
 }
 

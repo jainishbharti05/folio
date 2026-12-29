@@ -7,6 +7,7 @@ const reminderSchema = z.object({
   body: z.string(),
   pageId: z.string(),
   taskId: z.string(),
+  isInNote: z.boolean(),
   /** One of the two: an instant, or a day such as 2027-01-08. */
   dueAt: z.iso.datetime().nullable(),
   dueOn: z.iso.date().nullable(),

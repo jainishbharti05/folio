@@ -17,6 +17,11 @@ const root = createRootRoute({
   ),
 });
 
+/** A task to go to, for links from Tasks and from notifications. */
+function readTaskSearch({ task }: Record<string, unknown>): { task?: string } {
+  return typeof task === 'string' ? { task } : {};
+}
+
 const home = createRoute({ getParentRoute: () => root, path: '/', component: Home });
 const notes = createRoute({
   getParentRoute: () => root,
@@ -26,8 +31,7 @@ const notes = createRoute({
 const note = createRoute({
   getParentRoute: () => notes,
   path: '$pageId',
-  /** A task to go to, for links from Tasks and from notifications. */
-  validateSearch: ({ task }): { task?: string } => (typeof task === 'string' ? { task } : {}),
+  validateSearch: readTaskSearch,
   errorComponent: () => <NoteUnavailable reason="not-loaded" />,
   component: function OpenNote() {
     const { pageId } = note.useParams();
@@ -37,7 +41,15 @@ const note = createRoute({
   },
 });
 
-const tasks = createRoute({ getParentRoute: () => root, path: '/tasks', component: TasksScreen });
+const tasks = createRoute({
+  getParentRoute: () => root,
+  path: '/tasks',
+  validateSearch: readTaskSearch,
+  component: function Tasks() {
+    const { task } = tasks.useSearch();
+    return <TasksScreen taskId={task} />;
+  },
+});
 
 const reminders = createRoute({
   getParentRoute: () => root,

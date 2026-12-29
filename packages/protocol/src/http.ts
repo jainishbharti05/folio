@@ -40,20 +40,25 @@ export const developmentSignInSchema = z.object({
 });
 
 const roleSchema = z.enum(['viewer', 'editor', 'owner']);
-const kindSchema = z.enum(['text', 'drawing']);
+/** `tasks` holds the tasks of a workspace that are not in a note. */
+const kindSchema = z.enum(['text', 'drawing', 'tasks']);
 /** Positions among pages with the same parent, from the fractional-indexing library. */
 const sortKeySchema = z.string().regex(/^[\dA-Za-z]{1,200}$/);
 
 const pageChangeSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('create'),
-    pageId: z.uuid(),
-    workspaceId: z.uuid(),
-    parentId: z.uuid().nullable(),
-    sortKey: sortKeySchema,
-    kind: kindSchema,
-    schemaVersion: z.number().int().positive(),
-  }),
+  z
+    .object({
+      type: z.literal('create'),
+      pageId: z.uuid(),
+      workspaceId: z.uuid(),
+      parentId: z.uuid().nullable(),
+      sortKey: sortKeySchema,
+      kind: kindSchema,
+      schemaVersion: z.number().int().positive(),
+    })
+    .refine(({ kind, pageId, workspaceId }) => (kind === 'tasks') === (pageId === workspaceId), {
+      error: 'A task list, and nothing else, has the id of its workspace.',
+    }),
   z.object({
     type: z.literal('move'),
     pageId: z.uuid(),

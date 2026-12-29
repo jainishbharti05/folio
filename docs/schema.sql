@@ -50,7 +50,8 @@ CREATE TABLE pages (
   workspace_id   uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
   parent_id      uuid,
   sort_key       text COLLATE "C" NOT NULL,   -- fractional index; "C" makes the order match JavaScript
-  kind           text NOT NULL CHECK (kind IN ('text', 'drawing')),
+  kind           text NOT NULL CHECK (kind IN ('text', 'drawing', 'tasks')),
+                 -- 'tasks': the tasks that are not in a note
   title          text NOT NULL DEFAULT '',    -- title, preview and cover are copies from the
   preview        text NOT NULL DEFAULT '',    -- document, so lists need not open it
   cover          jsonb,
@@ -64,6 +65,7 @@ CREATE TABLE pages (
   UNIQUE (workspace_id, id),
   -- A parent must be in the same workspace. Cycles are rejected in the move command.
   FOREIGN KEY (workspace_id, parent_id) REFERENCES pages (workspace_id, id),
+  CHECK ((kind = 'tasks') = (id = workspace_id)),  -- one task list per workspace
   CHECK (parent_id IS DISTINCT FROM id)
 );
 CREATE INDEX pages_tree_idx ON pages (workspace_id, parent_id, sort_key) WHERE deleted_at IS NULL;

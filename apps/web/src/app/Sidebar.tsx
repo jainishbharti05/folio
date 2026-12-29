@@ -1,20 +1,20 @@
 import { Link } from '@tanstack/react-router';
 import { Bell, House, ListTodo, NotebookText, Plus } from 'lucide-react';
-import { useCreateNote } from '../data/useCreateNote';
 import { IconButton } from '../design/Button';
 import { NoteTree } from '../features/notes/NoteTree';
 import { DueCount } from '../tasks/DueCount';
 import { AccountMenu } from './AccountMenu';
 import styles from './Sidebar.module.css';
+import { useNewItem } from './useNewItem';
 
 export function Sidebar() {
-  const createNote = useCreateNote();
+  const { label, create } = useNewItem();
   return (
     <div className={styles.sidebar}>
       <header className={styles.top}>
         <img src="/icon.svg" alt="" width={28} height={28} />
         <span className={styles.name}>Folio</span>
-        <IconButton label="New note" look="main" onPress={() => void createNote()}>
+        <IconButton label={label} look="main" onPress={create}>
           <Plus size={18} aria-hidden />
         </IconButton>
       </header>

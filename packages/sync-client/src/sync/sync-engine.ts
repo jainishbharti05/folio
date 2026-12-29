@@ -3,7 +3,13 @@ import type { ServerMessage } from '@folio/protocol';
 import { listUnsentPages } from '../document-rows';
 import type { LocalStore, StoreEvent } from '../local-store';
 import { Connection } from './connection';
-import { PageSync, readStateVector, saveMissing, type StateMessage } from './page-sync';
+import {
+  PageSync,
+  readStateVector,
+  refreshSummary,
+  saveMissing,
+  type StateMessage,
+} from './page-sync';
 import { ReceivedEdits } from './received-edits';
 import { SignedOut, type ServerApi } from './server-api';
 import {
@@ -56,6 +62,8 @@ const FETCH_ROUND_MS = 100;
 
 interface Watched {
   watchers: number;
+  /** How many of the watchers are screens. The others only send what is stored. */
+  screens: number;
   /** Null while there is no connection. */
   sync: PageSync | null;
 }
@@ -125,8 +133,13 @@ export class SyncEngine {
 
   /** Keeps a page in step while it is on the screen. Returns a function that stops it. */
   watch(pageId: string): () => void {
-    const watched = this.#watched.get(pageId) ?? { watchers: 0, sync: null };
+    return this.#watch(pageId, true);
+  }
+
+  #watch(pageId: string, isScreen: boolean): () => void {
+    const watched = this.#watched.get(pageId) ?? { watchers: 0, screens: 0, sync: null };
     watched.watchers += 1;
+    if (isScreen) watched.screens += 1;
     this.#watched.set(pageId, watched);
     if (this.#isReady && !watched.sync) this.#openPage(pageId, watched);
 
@@ -135,6 +148,7 @@ export class SyncEngine {
       if (released) return;
       released = true;
       watched.watchers -= 1;
+      if (isScreen) watched.screens -= 1;
       if (watched.watchers > 0) return;
       this.#watched.delete(pageId);
       if (!watched.sync) return;
@@ -224,6 +238,10 @@ export class SyncEngine {
         return;
       case 'update':
         await this.#received.add(message.pageId, message.update);
+        // An open page keeps its title and tasks in the lists up to date itself.
+        if (!this.#watched.get(message.pageId)?.screens) {
+          await refreshSummary(store, message.pageId);
+        }
         return;
       case 'ack':
         await this.#watched.get(message.pageId)?.sync?.confirmed(message.seq);
@@ -369,7 +387,7 @@ export class SyncEngine {
   /** Opens a page as if it were on the screen until its edits are sent. */
   async #sendClosedPage(pageId: string): Promise<void> {
     if (!this.#isReady) return;
-    const release = this.watch(pageId);
+    const release = this.#watch(pageId, false);
     await this.#watched.get(pageId)?.sync?.settled();
     release();
   }
