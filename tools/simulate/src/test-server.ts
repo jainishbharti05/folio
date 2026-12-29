@@ -3,6 +3,14 @@ import { createTestDatabase, type TestDatabase } from '@folio/db/testing';
 import { createApp } from '@folio/server/app';
 import { ORIGIN, ServerClient } from './server-client';
 
+/** SeaweedFS from compose.yaml, or anything else with the same address, bucket and keys. */
+export const TEST_OBJECT_STORE = {
+  endpoint: 'http://localhost:8333',
+  bucket: 'folio',
+  accessKey: 'folio',
+  secretKey: 'folio-local-only',
+};
+
 /** The app as the tests and the simulation run it, on any database. */
 export function createTestApp(
   databaseUrl: string,
@@ -14,6 +22,7 @@ export function createTestApp(
     appOrigin: ORIGIN,
     databaseUrl,
     redisUrl,
+    objectStore: TEST_OBJECT_STORE,
     authSecret: 'test-secret-'.repeat(4),
     google: null,
     github: null,

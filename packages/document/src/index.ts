@@ -58,6 +58,7 @@ export {
   pointsOnCanvas,
   type Shape,
 } from './drawing/shapes';
+export { listImageIds } from './images/list-images';
 export { repairEmptyBlocks } from './empty-blocks';
 export { canOpen, SCHEMA_VERSION } from './schema-version';
 export {

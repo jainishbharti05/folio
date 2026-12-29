@@ -22,6 +22,7 @@ beforeAll(async () => {
     appOrigin: ORIGIN,
     databaseUrl: database.url,
     redisUrl: null,
+    objectStore: null,
     authSecret: 'test-secret-'.repeat(4),
     google: { clientId: 'google-id', clientSecret: 'google-secret' },
     github: null,

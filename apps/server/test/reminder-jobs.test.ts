@@ -12,7 +12,7 @@ import { pino } from 'pino';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import * as Y from 'yjs';
 import type { PushResult } from '../src/push/push-sender';
-import { createTaskProjection, sendReminders } from '../src/worker/index';
+import { createPageProjection, sendReminders } from '../src/worker/index';
 
 const log = pino({ level: 'silent' });
 const MINUTE = 60_000;
@@ -81,7 +81,7 @@ test('a date in a note becomes a message on each device', async () => {
   await insertTestSubscription(database.db, userId);
   await insertTestSubscription(database.db, userId);
   const taskId = await writeDueTask();
-  await createTaskProjection(database.db, log)();
+  await createPageProjection(database.db, log)();
   await sendReminders(database.db, push, log);
   expect(sent).toHaveLength(2);
   const [reminder] = await database.db.selectFrom('reminders').select('id').execute();
@@ -103,7 +103,7 @@ test('a date in a note becomes a message on each device', async () => {
 test('a busy push service is tried again later and later, then given up', async () => {
   await insertTestSubscription(database.db, userId);
   await writeDueTask();
-  await createTaskProjection(database.db, log)();
+  await createPageProjection(database.db, log)();
   const waits: number[] = [];
   for (let attempt = 1; attempt <= 5; attempt += 1) {
     results = [{ type: 'busy', retryAfterMs: 0, error: 'Answered 503' }];
@@ -122,7 +122,7 @@ test('a busy push service is tried again later and later, then given up', async 
 test('a longer wait that the service asks for is respected', async () => {
   await insertTestSubscription(database.db, userId);
   await writeDueTask();
-  await createTaskProjection(database.db, log)();
+  await createPageProjection(database.db, log)();
   results = [{ type: 'busy', retryAfterMs: 5 * MINUTE, error: 'Answered 429' }];
   await sendReminders(database.db, push, log);
   const wait = ((await delivery())?.next_attempt_at.getTime() ?? 0) - Date.now();
@@ -136,7 +136,7 @@ test('an unreadable page does not hold up the others, and is left alone for a wh
   await appendUpdates(database.db, broken, [{ authorId: userId, update }], 3);
   const errors: string[] = [];
   const watched = pino({ level: 'error' }, { write: (line: string) => errors.push(line) });
-  const project = createTaskProjection(database.db, watched);
+  const project = createPageProjection(database.db, watched);
   await project();
   await project();
   expect(errors).toHaveLength(1);

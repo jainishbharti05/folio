@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ObjectStoreConfig } from './images/object-store';
 
 const optionalText = z
   .string()
@@ -24,6 +25,10 @@ const environmentSchema = z
     VAPID_PRIVATE_KEY: optionalText,
     VAPID_SUBJECT: optionalText,
     DEV_PUSH_SERVICE: optionalText,
+    S3_ENDPOINT: optionalText,
+    S3_BUCKET: optionalText,
+    S3_ACCESS_KEY: optionalText,
+    S3_SECRET_KEY: optionalText,
   })
   .refine((env) => !(env.DEV_SIGN_IN && env.NODE_ENV === 'production'), {
     path: ['DEV_SIGN_IN'],
@@ -44,6 +49,10 @@ const environmentSchema = z
   .refine((env) => !env.VAPID_PRIVATE_KEY || (env.VAPID_PUBLIC_KEY && env.VAPID_SUBJECT), {
     path: ['VAPID_PRIVATE_KEY'],
     error: 'needs VAPID_PUBLIC_KEY and VAPID_SUBJECT too',
+  })
+  .refine((env) => !env.S3_ENDPOINT || (env.S3_BUCKET && env.S3_ACCESS_KEY && env.S3_SECRET_KEY), {
+    path: ['S3_ENDPOINT'],
+    error: 'needs S3_BUCKET, S3_ACCESS_KEY and S3_SECRET_KEY too',
   });
 
 export interface PushConfig {
@@ -75,6 +84,8 @@ export interface Config {
   developmentPassword: string | null;
   /** Null means that reminders can't reach devices. The rest of the app works without. */
   push: PushConfig | null;
+  /** Where images are kept. Null means that they stay on the device that adds them. */
+  objectStore: ObjectStoreConfig | null;
 }
 
 /** Reads settings once, at start. Throws a message that names every setting that is wrong. */
@@ -105,6 +116,15 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
             privateKey: env.VAPID_PRIVATE_KEY,
             subject: env.VAPID_SUBJECT,
             extraOrigin: env.DEV_PUSH_SERVICE,
+          }
+        : null,
+    objectStore:
+      env.S3_ENDPOINT && env.S3_BUCKET && env.S3_ACCESS_KEY && env.S3_SECRET_KEY
+        ? {
+            endpoint: env.S3_ENDPOINT,
+            bucket: env.S3_BUCKET,
+            accessKey: env.S3_ACCESS_KEY,
+            secretKey: env.S3_SECRET_KEY,
           }
         : null,
   };

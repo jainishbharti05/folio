@@ -3,11 +3,13 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { enforceRouteAccess, enforceSameOrigin } from './api/access';
 import { registerAccountRoutes } from './api/account-routes';
 import { registerAuthRoutes } from './api/auth-routes';
+import { registerImageRoutes } from './api/image-routes';
 import { registerPageRoutes } from './api/page-routes';
 import { registerPushRoutes } from './api/push-routes';
 import { toWebHeaders } from './api/web-http';
 import { createAuth } from './auth';
 import type { Config } from './config';
+import { createS3Store } from './images/object-store';
 import { createPushSender } from './push/push-sender';
 import { ONE_SERVER } from './sync/bus';
 import { createRedisBus } from './sync/redis-bus';
@@ -43,6 +45,15 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
     },
   });
   registerPageRoutes(app, { db, onListChange: (pageId) => sync.announceListChange(pageId) });
+
+  if (!config.objectStore) {
+    app.log.warn('Images stay on the device that adds them, because the S3 settings are missing');
+  }
+  registerImageRoutes(app, {
+    db,
+    store: config.objectStore && createS3Store(config.objectStore),
+    onAdded: (pageId) => sync.announceListChange(pageId),
+  });
 
   // The pool is shared with Better Auth, and Kysely only closes a pool it has used.
   app.addHook('onClose', () => pool.end());

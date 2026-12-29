@@ -21,7 +21,7 @@ function page(...tasks: { id: string; text?: string }[]): Y.Doc {
 }
 
 function read(doc: Y.Doc) {
-  return readTasks([Y.encodeStateAsUpdate(doc)]);
+  return readTasks(doc);
 }
 
 test('a task with a time', () => {

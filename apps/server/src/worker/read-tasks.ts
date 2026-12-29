@@ -1,7 +1,7 @@
-import type { ReadTasks, TaskDue, TaskRow } from '@folio/db';
+import type { TaskDue, TaskRow } from '@folio/db';
 import { dueDay, listTasks, remindAt, type Due } from '@folio/document';
 import { z } from 'zod';
-import { loadUpdates } from './load-updates';
+import type * as Y from 'yjs';
 
 const MAX_BODY = 500;
 const uuid = z.guid();
@@ -10,8 +10,7 @@ const uuid = z.guid();
  * The tasks of a page as rows. The content comes from people's devices, so anything the
  * database would refuse is left out here instead of stopping the whole page.
  */
-export const readTasks: ReadTasks = (updates) => {
-  const doc = loadUpdates(updates);
+export function readTasks(doc: Y.Doc): TaskRow[] {
   const rows = new Map<string, TaskRow>();
   for (const { id, text, done, assignee, due, remind, otherDues } of listTasks(doc)) {
     if (!uuid.safeParse(id).success || rows.has(id)) continue;
@@ -26,9 +25,8 @@ export const readTasks: ReadTasks = (updates) => {
       remindAt: at === null ? null : new Date(at),
     });
   }
-  doc.destroy();
   return [...rows.values()];
-};
+}
 
 function toTaskDue(due: Due): TaskDue {
   return due.allDay

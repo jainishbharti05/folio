@@ -21,4 +21,5 @@ export {
   type Pointing,
   type PresenceEntry,
 } from './presence';
+export * from './images';
 export * from './push';
