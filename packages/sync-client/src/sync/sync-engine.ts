@@ -1,9 +1,11 @@
 import { canOpen } from '@folio/document';
 import type { ServerMessage } from '@folio/protocol';
 import { listUnsentPages } from '../document-rows';
+import { dropImagesNotSeenSince, listUnsentImages, type ImageKey } from '../image-rows';
 import type { LocalStore, StoreEvent } from '../local-store';
 import type { Presence } from '../presence';
 import { Connection } from './connection';
+import { ImageUploads } from './image-uploads';
 import {
   PageSync,
   readStateVector,
@@ -34,8 +36,9 @@ export interface SyncStatus {
   connection: ConnectionState;
   /** When the server and this device last agreed on every page. This device's clock. */
   lastSyncedAt: number | null;
-  /** Pages with edits that are only on this device. */
+  /** Pages with edits or images that are only on this device. */
   unsentPages: ReadonlySet<string>;
+  unsentImages: readonly ImageKey[];
 }
 
 export type PageState = 'synced' | 'syncing' | 'refused';
@@ -57,6 +60,7 @@ const LONGEST_RETRY_MS = 30_000;
 const LIST_DELAY_MS = 200;
 const COUNT_DELAY_MS = 300;
 const CHECK_EVERY_MS = 60_000;
+const KEEP_UNSEEN_IMAGES_MS = 30 * 24 * 60 * 60_000;
 /** Together these stay well under the server's limit on messages per second. */
 const FETCHES_AT_ONCE = 4;
 const FETCH_ROUND_MS = 100;
@@ -73,11 +77,17 @@ interface Watched {
 export class SyncEngine {
   readonly #options: SyncOptions;
   readonly #received: ReceivedEdits;
+  readonly #uploads: ImageUploads;
   readonly #listeners = new Set<() => void>();
   readonly #watched = new Map<string, Watched>();
   readonly #presences = new Map<string, Presence>();
   readonly #answers = new Map<string, (answer: StateMessage | null) => void>();
-  #status: SyncStatus = { connection: 'connecting', lastSyncedAt: null, unsentPages: new Set() };
+  #status: SyncStatus = {
+    connection: 'connecting',
+    lastSyncedAt: null,
+    unsentPages: new Set(),
+    unsentImages: [],
+  };
   #connection: Connection | null = null;
   #isReady = false;
   #failures = 0;
@@ -97,6 +107,12 @@ export class SyncEngine {
   constructor(options: SyncOptions) {
     this.#options = options;
     this.#received = new ReceivedEdits(options.store);
+    this.#uploads = new ImageUploads({
+      store: options.store,
+      api: options.api,
+      onChange: () => void this.#countUnsent(),
+      onSignedOut: this.#report,
+    });
   }
 
   start(): void {
@@ -104,13 +120,16 @@ export class SyncEngine {
     this.#stopListening = this.#options.store.subscribe(this.#onStoreEvent);
     this.#checkTimer = setInterval(() => this.#catchUp(), CHECK_EVERY_MS);
     void this.#countUnsent();
-    void forgetDeletedPages(this.#options.store)
+    const { store, now } = this.#options;
+    void forgetDeletedPages(store)
+      .then(() => dropImagesNotSeenSince(store, now() - KEEP_UNSEEN_IMAGES_MS))
       .catch(this.#report)
       .then(() => this.#connect());
   }
 
   stop(): void {
     this.#isStopped = true;
+    this.#uploads.stop();
     this.#stopListening?.();
     clearInterval(this.#checkTimer);
     clearTimeout(this.#retryTimer);
@@ -129,8 +148,9 @@ export class SyncEngine {
 
   getPageState(pageId: string): PageState {
     const sync = this.#watched.get(pageId)?.sync;
-    if (sync?.refusal) return 'refused';
-    return sync?.isSettled ? 'synced' : 'syncing';
+    if (sync?.refusal || this.#uploads.hasRefused(pageId)) return 'refused';
+    const hasUnsentImage = this.#status.unsentImages.some((image) => image.pageId === pageId);
+    return sync?.isSettled && !hasUnsentImage ? 'synced' : 'syncing';
   }
 
   /** Keeps a page in step while it is on the screen. Returns a function that stops it. */
@@ -225,6 +245,7 @@ export class SyncEngine {
     const wasReady = this.#isReady;
     this.#connection = null;
     this.#isReady = false;
+    this.#uploads.stop();
     for (const watched of this.#watched.values()) {
       watched.sync?.end();
       watched.sync = null;
@@ -284,6 +305,8 @@ export class SyncEngine {
         this.#catchUpSoon();
         return;
       case 'list-changed':
+        // The server says this after an upload too.
+        store.publish({ type: 'images-arrived' });
         this.#catchUpSoon();
         return;
       case 'update-required':
@@ -330,6 +353,12 @@ export class SyncEngine {
       void this.#countUnsent();
       if (!fromOtherTab) this.#catchUpSoon();
     }
+    if (event.type === 'image-added') {
+      this.#editsSeen += 1;
+      void this.#countUnsent();
+      // Another tab may be about to close, so every tab tries.
+      if (this.#isReady) this.#background(this.#sendCommands().then(() => this.#uploads.send()));
+    }
     if (event.type !== 'document-updated' || !event.unsent) return;
     this.#editsSeen += 1;
     if (!this.#status.unsentPages.has(event.pageId)) void this.#countUnsent();
@@ -368,6 +397,8 @@ export class SyncEngine {
   async #runCatchUp(): Promise<void> {
     const { store, api } = this.#options;
     await this.#sendCommands();
+    // Only now does the server know every page that an image can be on.
+    if (this.#isReadyNow()) this.#uploads.start();
     const listed = await api.listPages();
     const difference = await applyServerList(store, listed);
     if (!difference) {
@@ -465,15 +496,23 @@ export class SyncEngine {
 
   async #countUnsent(): Promise<void> {
     const seen = this.#editsSeen;
-    const pages = await listUnsentPages(this.#options.store).catch(() => null);
-    if (!pages) return;
+    const { store } = this.#options;
+    const unsent = await Promise.all([listUnsentPages(store), listUnsentImages(store)]).catch(
+      () => null,
+    );
+    if (!unsent) return;
     if (seen !== this.#editsSeen) {
       this.#countUnsentSoon();
       return;
     }
-    const before = this.#status.unsentPages;
-    const isSame = pages.length === before.size && pages.every((id) => before.has(id));
-    if (!isSame) this.#setStatus({ unsentPages: new Set(pages) });
+    const [pages, unsentImages] = unsent;
+    const unsentPages = new Set([...pages, ...unsentImages.map(({ pageId }) => pageId)]);
+    const before = this.#status;
+    const isSame =
+      unsentImages.length === before.unsentImages.length &&
+      unsentPages.size === before.unsentPages.size &&
+      [...unsentPages].every((id) => before.unsentPages.has(id));
+    if (!isSame) this.#setStatus({ unsentPages, unsentImages });
   }
 
   #setConnection(connection: ConnectionState): void {

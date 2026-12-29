@@ -4,6 +4,8 @@ import { DEFAULT_COVER, getBody } from '@folio/document';
 import { commandResultSchema, pageListSchema } from '@folio/protocol';
 import * as Y from 'yjs';
 import {
+  createImageApi,
+  Images,
   LocalStore,
   OpenDocument,
   PageList,
@@ -20,6 +22,7 @@ export class Device {
   readonly store: LocalStore;
   readonly list: PageList;
   readonly sync: SyncEngine;
+  readonly images: Images;
   readonly copies: string[] = [];
 
   private constructor(server: ServerClient, person: Person, store: LocalStore, list: PageList) {
@@ -31,11 +34,14 @@ export class Device {
       if (!response.ok) throw new Error(`The server answered ${response.status}.`);
       return response.json();
     };
+    const images = createImageApi((path, init) => server.fetch(path, person.cookie, init));
     const api: ServerApi = {
+      ...images,
       listPages: async () => pageListSchema.parse(await send('/api/pages')).pages,
       sendCommand: async (command) =>
         commandResultSchema.parse(await send('/api/page-commands', command)),
     };
+    this.images = new Images(store, api, () => Date.now());
     this.sync = new SyncEngine({
       store,
       api,
