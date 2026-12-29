@@ -102,10 +102,58 @@ test('two dates set offline are both shown until one is chosen', async ({ page, 
     .getByRole('button', { name: 'Tomorrow' })
     .click();
   await expect(other.getByRole('region', { name: 'Two dates' })).toBeHidden();
+  await other.getByRole('button', { name: 'Done' }).click();
   for (const device of [page, other]) {
     await expect(
       device.getByRole('button', { name: 'Due Tomorrow: Pay the deposit', includeHidden: true }),
     ).toHaveText('Tomorrow');
   }
   await context.close();
+});
+
+function openTasks(page: Page) {
+  return page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: /Tasks/ })
+    .click();
+}
+
+test('Tasks lists what is in the notes, also without a connection', async ({ page }) => {
+  await page.keyboard.type('[] Book the train');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Buy a map');
+  await setDue(page, 'Book the train', 'Today');
+  await page.context().setOffline(true);
+  await openTasks(page);
+
+  const main = page.getByRole('main');
+  await expect(main.getByRole('list', { name: 'Today' })).toContainText('Book the train');
+  await expect(main.getByRole('list', { name: 'No date' })).toContainText('Buy a map');
+
+  await main.getByRole('button', { name: 'Add a due date: Buy a map' }).click();
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(main.getByRole('list', { name: 'Today' }).getByRole('listitem')).toHaveCount(2);
+
+  await main.getByRole('checkbox', { name: 'Book the train' }).click();
+  await main.getByRole('tab', { name: 'Done' }).click();
+  await main.getByRole('link', { name: /Book the train/ }).click();
+  await expect(task(page, 'Book the train')).toBeChecked();
+  await expect(dueButton(page, 'Buy a map')).toHaveText('Today');
+});
+
+test('a task ticked in Tasks changes in a note that is open elsewhere', async ({ page }) => {
+  await page.keyboard.type('[] Book the train');
+  const other = await page.context().newPage();
+  await other.goto('/tasks');
+  await other.getByRole('checkbox', { name: 'Book the train' }).click();
+  await expect(task(page, 'Book the train')).toBeChecked();
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+});
+
+test("Home shows today's tasks", async ({ page }) => {
+  await page.keyboard.type('[] Book the train');
+  await setDue(page, 'Book the train', 'Today');
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('list', { name: "Today's tasks" })).toContainText('Book the train');
 });

@@ -25,6 +25,7 @@ Detection is by structured logs and a `/metrics` endpoint on each process. The C
 | **One client floods** | That client: "Syncing" | Rate limit, then close | `rate_limited` |
 | **Compaction result does not match** | Nothing | Transaction rolled back, log kept | `compaction_mismatch`, alert on any |
 | **Client clock is wrong** | Times on that screen may be wrong | Server uses its own clock for reminders, expiry and order | `WELCOME` time against the client's, warned in the app over 2 min |
+| **New app version waits** | Nothing. The new version opens at the next start, or when the tab is next in the background | Chromium may switch only after the old version was idle for 30 s. The app never reloads by itself while you can see it | n/a, by design |
 | **Old app version** | Update-required screen for affected pages | Version check before the editor opens the page | `schema_refused` by version |
 | **Backup restored, server is behind** | Nothing | Clients hold newer state and send it back when they connect. Only edits still on some device return. | Clients ahead of the server on `OPEN` |
 | **Removed from a team while offline** | On reconnect, its notes go. Unsent edits are offered as own notes. | Server refuses the edits | `updates_rejected` with reason `role` |

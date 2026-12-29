@@ -1,4 +1,4 @@
-import type { PageSummary } from '@folio/document';
+import { listTasks, summarize } from '@folio/document';
 import * as Y from 'yjs';
 import type { LocalStore } from './local-store';
 import type { StoredUpdate } from './schema';
@@ -102,29 +102,39 @@ export async function listUnsentPages(store: LocalStore): Promise<string[]> {
   return pages;
 }
 
-/** Copies the title, first words and cover from the document to the page list. */
+/** Copies what the screens show without opening the document: title, preview, cover and tasks. */
 export async function saveSummary(
   store: LocalStore,
   pageId: string,
-  { title, preview, cover }: PageSummary,
+  doc: Y.Doc,
   edit?: { schemaVersion: number; updatedAt: number },
 ): Promise<void> {
-  const transaction = store.db.transaction('pages', 'readwrite');
-  const page = await transaction.store.get(pageId);
+  const tasks = listTasks(doc);
+  const transaction = store.db.transaction(['pages', 'tasks'], 'readwrite');
+  const pageRows = transaction.objectStore('pages');
+  const taskRows = transaction.objectStore('tasks');
+  const [page, taskRow] = await Promise.all([pageRows.get(pageId), taskRows.get(pageId)]);
   const next = page && {
     ...page,
-    title,
-    preview,
-    cover,
+    ...summarize(doc),
     ...(edit && {
       schemaVersion: Math.max(page.schemaVersion, edit.schemaVersion),
       updatedAt: edit.updatedAt,
     }),
   };
-  const changed = next && JSON.stringify(next) !== JSON.stringify(page);
-  if (changed) await transaction.store.put(next);
+  const pageChanged = next && !isEqual(next, page);
+  const tasksChanged = next && !isEqual(tasks, taskRow?.tasks ?? []);
+  if (pageChanged) await pageRows.put(next);
+  if (tasksChanged && tasks.length > 0) await taskRows.put({ pageId, tasks });
+  if (tasksChanged && tasks.length === 0) await taskRows.delete(pageId);
   await transaction.done;
-  if (changed) store.publish({ type: 'pages-changed' });
+  if (pageChanged) store.publish({ type: 'pages-changed' });
+  if (tasksChanged) store.publish({ type: 'tasks-changed' });
+}
+
+/** For plain data that this app wrote itself, so the keys are always in the same order. */
+function isEqual(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 /**

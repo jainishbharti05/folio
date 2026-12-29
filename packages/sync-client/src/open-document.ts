@@ -1,4 +1,4 @@
-import { SCHEMA_VERSION, summarize } from '@folio/document';
+import { SCHEMA_VERSION } from '@folio/document';
 import * as Y from 'yjs';
 import { loadUpdates, saveEdit, saveSummary } from './document-rows';
 import type { LocalStore } from './local-store';
@@ -64,7 +64,7 @@ export class OpenDocument {
     Y.applyUpdate(document.doc, Y.mergeUpdates(updates), document);
     document.doc.on('update', document.#onUpdate);
     // The tab may have closed after an edit was saved but before the list heard about it.
-    await saveSummary(store, pageId, summarize(document.doc));
+    await saveSummary(store, pageId, document.doc);
     return document;
   }
 
@@ -132,13 +132,13 @@ export class OpenDocument {
     // The list can be a moment behind the document. If this fails, opening the page repairs it.
     // The edit may have used blocks that older versions don't know, so the page needs this one now.
     const edit = { schemaVersion: SCHEMA_VERSION, updatedAt: this.#now() };
-    await saveSummary(this.#store, this.pageId, summarize(this.doc), edit).catch(ignore);
+    await saveSummary(this.#store, this.pageId, this.doc, edit).catch(ignore);
   }
 
   #followOthers(): void {
     this.#followTimer ??= setTimeout(() => {
       this.#followTimer = undefined;
-      void saveSummary(this.#store, this.pageId, summarize(this.doc)).catch(ignore);
+      void saveSummary(this.#store, this.pageId, this.doc).catch(ignore);
     }, FOLLOW_DELAY_MS);
   }
 
@@ -154,6 +154,19 @@ export class OpenDocument {
     this.#state = state;
     for (const listener of this.#listeners) listener();
   }
+}
+
+/** Changes a page that is not on the screen, and waits until the change is stored. */
+export async function editPage(
+  store: LocalStore,
+  pageId: string,
+  now: () => number,
+  change: (doc: Y.Doc) => void,
+): Promise<void> {
+  const document = await OpenDocument.open(store, pageId, { now });
+  if (!document) return;
+  document.doc.transact(() => change(document.doc));
+  await document.close();
 }
 
 function ignore(): void {

@@ -10,15 +10,15 @@ import styles from './NoteScreen.module.css';
 import { NoteUnavailable } from './NoteUnavailable';
 import { useOpenDocument } from './useOpenDocument';
 
-export function NoteScreen({ pageId }: { pageId: string }) {
+export function NoteScreen({ pageId, taskId }: { pageId: string; taskId?: string | undefined }) {
   const page = usePages().find((candidate) => candidate.id === pageId);
   if (!page) return <NoteUnavailable reason="missing" />;
   // Checked before the document reaches the editor, which would delete blocks it doesn't know.
   if (!canOpen(page.schemaVersion)) return <NoteUnavailable reason="newer-version" />;
-  return <OpenNote page={page} />;
+  return <OpenNote page={page} taskId={taskId} />;
 }
 
-function OpenNote({ page }: { page: Page }) {
+function OpenNote({ page, taskId }: { page: Page; taskId: string | undefined }) {
   const document = useOpenDocument(page.id);
   const { connection } = useSyncStatus();
   if (document === 'unreadable') return <NoteUnavailable reason="unreadable" />;
@@ -31,7 +31,11 @@ function OpenNote({ page }: { page: Page }) {
     <div className={styles.note}>
       <NoteHeader page={page} document={ready} />
       <Suspense fallback={<Opening page={page} />}>
-        {ready ? <NoteBody page={page} document={ready} /> : <Opening page={page} />}
+        {ready ? (
+          <NoteBody page={page} document={ready} taskId={taskId} />
+        ) : (
+          <Opening page={page} />
+        )}
       </Suspense>
     </div>
   );

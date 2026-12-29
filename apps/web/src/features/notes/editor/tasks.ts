@@ -73,6 +73,22 @@ export const Tasks = Extension.create<{ tasks: TaskEditor }>({
   },
 });
 
+/** Puts the cursor at the end of a task's text. Nothing happens if the task is gone. */
+export function goToTask(editor: Editor, taskId: string): void {
+  editor.state.doc.descendants((node, pos) => {
+    if (node.attrs['taskId'] !== taskId || !node.firstChild) return true;
+    const end = pos + node.firstChild.nodeSize;
+    // After this frame, when the tasks have been drawn and have their height.
+    requestAnimationFrame(() => {
+      if (editor.isDestroyed) return;
+      editor.commands.focus(end);
+      const task = editor.view.nodeDOM(pos);
+      if (task instanceof Element) task.scrollIntoView({ block: 'center' });
+    });
+    return false;
+  });
+}
+
 function undoManagerOf({ state }: Editor): Y.UndoManager | undefined {
   const undo = yUndoPluginKey.getState(state) as { undoManager: Y.UndoManager } | undefined;
   return undo?.undoManager;

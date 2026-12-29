@@ -105,7 +105,7 @@ export async function removePage(
   pageId: string,
   { personalWorkspaceId, newId }: KeepTools,
 ): Promise<KeptCopy | null> {
-  const transaction = store.db.transaction(['pages', 'updates', 'commands'], 'readwrite');
+  const transaction = store.db.transaction(['pages', 'updates', 'commands', 'tasks'], 'readwrite');
   const pages = transaction.objectStore('pages');
   const updates = transaction.objectStore('updates');
   const page = await pages.get(pageId);
@@ -124,6 +124,9 @@ export async function removePage(
     await (copy ? row.update(copy) : row.delete());
   }
   await pages.delete(pageId);
+  const taskRow = await transaction.objectStore('tasks').get(pageId);
+  await transaction.objectStore('tasks').delete(pageId);
+  if (copyId && taskRow) await transaction.objectStore('tasks').put({ ...taskRow, pageId: copyId });
   if (copyId) {
     const others = childrenOf(await pages.getAll(), null).filter(
       ({ workspaceId }) => workspaceId === personalWorkspaceId,
@@ -149,12 +152,13 @@ export async function removePage(
 
 /** Deleted pages stay for Undo until the app is opened again. */
 export async function forgetDeletedPages(store: LocalStore): Promise<void> {
-  const transaction = store.db.transaction(['pages', 'updates', 'commands'], 'readwrite');
+  const transaction = store.db.transaction(['pages', 'updates', 'commands', 'tasks'], 'readwrite');
   if ((await transaction.objectStore('commands').count()) > 0) return;
   for await (const row of transaction.objectStore('pages')) {
     if (row.value.deletedWith === null) continue;
     const updates = transaction.objectStore('updates').index('byPage');
     for await (const update of updates.iterate(row.value.id)) await update.delete();
+    await transaction.objectStore('tasks').delete(row.value.id);
     await row.delete();
   }
   await transaction.done;

@@ -4,6 +4,7 @@ import { NoteScreen } from '../features/notes/NoteScreen';
 import { NoteUnavailable } from '../features/notes/NoteUnavailable';
 import { NotesScreen } from '../features/notes/NotesScreen';
 import { FullPageMessage } from './FullPageMessage';
+import { TasksScreen } from '../features/tasks/TasksScreen';
 import { Shell } from './Shell';
 
 const root = createRootRoute({
@@ -24,16 +25,21 @@ const notes = createRoute({
 const note = createRoute({
   getParentRoute: () => notes,
   path: '$pageId',
+  /** A task to go to, for links from Tasks and from notifications. */
+  validateSearch: ({ task }): { task?: string } => (typeof task === 'string' ? { task } : {}),
   errorComponent: () => <NoteUnavailable reason="not-loaded" />,
   component: function OpenNote() {
     const { pageId } = note.useParams();
+    const { task } = note.useSearch();
     // A new key per note gives each one a fresh editor.
-    return <NoteScreen key={pageId} pageId={pageId} />;
+    return <NoteScreen key={pageId} pageId={pageId} taskId={task} />;
   },
 });
 
+const tasks = createRoute({ getParentRoute: () => root, path: '/tasks', component: TasksScreen });
+
 export const router = createRouter({
-  routeTree: root.addChildren([home, notes.addChildren([note])]),
+  routeTree: root.addChildren([home, notes.addChildren([note]), tasks]),
 });
 
 declare module '@tanstack/react-router' {

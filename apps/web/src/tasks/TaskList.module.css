@@ -1,0 +1,56 @@
+.row {
+  /* The circle is smaller than its button. This lines it up with the heading. */
+  margin-left: -4px;
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--hair);
+}
+
+.link {
+  flex: 1;
+  min-width: 0;
+  border-radius: 6px;
+}
+
+.text {
+  display: block;
+  font: 16px/27px var(--sans);
+  overflow-wrap: anywhere;
+}
+
+.link:hover .text {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.row[data-done] .text {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: var(--text-small) var(--sans);
+  color: var(--ink-soft);
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cover {
+  flex: none;
+  width: 14px;
+  height: 17px;
+  border-radius: 1px 3px 3px 1px;
+}

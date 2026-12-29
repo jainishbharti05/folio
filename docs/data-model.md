@@ -49,7 +49,7 @@ Y.Doc
 
 ## Client storage (IndexedDB)
 
-One database per account, `folio-<userId>`. So far it has `pages`, `updates` and `commands`; the others arrive with the features that need them.
+One database per account, `folio-<userId>`. So far it has `pages`, `updates`, `commands` and `tasks`; the others arrive with the features that need them.
 
 | Store | Key | Value |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ One database per account, `folio-<userId>`. So far it has `pages`, `updates` and
 | `updates` | auto-increment, indexed by `pageId` and by `unsentIn` | Yjs updates. `unsentIn` is the page id until the server confirms the update, then it is removed. Merged when there are more than 200, sent and unsent apart. |
 | `commands` | auto-increment | Page-list commands waiting to be sent |
 | `images` | `imageId` | File, upload state |
-| `tasks` | `[pageId, taskId]` | Index for Tasks. Rebuilt from documents. |
+| `tasks` | `pageId` | The page's tasks, for the Tasks screen. Copied from the document each time its content is stored. |
 | `meta` | name | Client storage version, last sync time |
 
 - **Each edit is also in `localStorage` until its transaction is done.** A browser may drop a write that has started when the tab closes, and `localStorage` writes at once. The next start stores what is left there. Pastes over 100 KB skip this.

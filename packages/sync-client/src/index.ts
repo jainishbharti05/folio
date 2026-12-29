@@ -1,7 +1,7 @@
 export { listUnsentPages } from './document-rows';
 export { LocalStore } from './local-store';
 export { openLocalStore } from './open-local-store';
-export { OpenDocument, type SaveState } from './open-document';
+export { editPage, OpenDocument, type SaveState } from './open-document';
 export { PageList, type PageListTools } from './page-list';
 export {
   buildTree,
@@ -12,6 +12,7 @@ export {
   type PagePosition,
 } from './page-tree';
 export type { Page, PageKind } from './schema';
+export { TaskIndex, type ListedTask } from './task-index';
 export { findUnsentBlocks } from './unsent-blocks';
 export { SignedOut, type ServerApi } from './sync/server-api';
 export {

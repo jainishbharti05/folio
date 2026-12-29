@@ -289,7 +289,10 @@ export class SyncEngine {
     this.#editsSeen += 1;
     if (!this.#status.unsentPages.has(event.pageId)) void this.#countUnsent();
     // The tab that made the edit sends it.
-    if (!fromOtherTab) this.#watched.get(event.pageId)?.sync?.edited();
+    if (fromOtherTab) return;
+    const watched = this.#watched.get(event.pageId);
+    if (watched) watched.sync?.edited();
+    else this.#background(this.#sendClosedPage(event.pageId));
   };
 
   // The page list, and pages that are not open
@@ -363,7 +366,7 @@ export class SyncEngine {
     return this.#isReady;
   }
 
-  /** Edits from another visit. Opens the page as if it were on the screen until they are sent. */
+  /** Opens a page as if it were on the screen until its edits are sent. */
   async #sendClosedPage(pageId: string): Promise<void> {
     if (!this.#isReady) return;
     const release = this.watch(pageId);

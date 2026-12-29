@@ -109,6 +109,10 @@ test('tasks and the date picker', async ({ page }) => {
   await checkScreen(page, 'due-picker', true);
   await page.keyboard.press('Escape');
   await checkScreen(page, 'tasks-in-note');
+
+  await page.goto('/tasks');
+  await expect(page.getByRole('heading', { name: 'Next week' })).toBeVisible();
+  await checkScreen(page, 'tasks');
 });
 
 test('the sync states', async ({ page }) => {

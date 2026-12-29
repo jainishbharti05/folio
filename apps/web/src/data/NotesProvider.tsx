@@ -4,6 +4,7 @@ import {
   openLocalStore,
   PageList,
   SyncEngine,
+  TaskIndex,
   type LocalStore,
   type Page,
 } from '@folio/sync-client';
@@ -23,6 +24,7 @@ export interface Notes {
   account: Account;
   store: LocalStore;
   list: PageList;
+  tasks: TaskIndex;
   sync: SyncEngine;
 }
 
@@ -54,6 +56,7 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
         now: () => Date.now(),
         newCover: () => randomCover(Math.random),
       });
+      const tasks = await TaskIndex.open(store);
       const sync = new SyncEngine({
         store,
         api: syncApi,
@@ -71,6 +74,7 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
       const release = () => {
         sync.stop();
         list.close();
+        tasks.close();
         store.close();
       };
       if (left) {
@@ -79,7 +83,7 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
       }
       close = release;
       sync.start();
-      setNotes({ store, list, sync });
+      setNotes({ store, list, tasks, sync });
     };
     open().catch(() => setNotes('unavailable'));
     return () => close();

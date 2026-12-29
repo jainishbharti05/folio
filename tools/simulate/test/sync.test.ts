@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
-import { listUnsentPages } from '@folio/sync-client';
+import { getTitle } from '@folio/document';
+import { editPage, listUnsentPages } from '@folio/sync-client';
 import { Device } from '../src/device';
 import type { Person } from '../src/server-client';
 import { TestServer } from '../src/test-server';
@@ -105,6 +106,17 @@ test('edits of a note that is closed again are still sent', async () => {
   const laptop = await openDevice();
   const onLaptop = await laptop.open(pageId);
   await eventually(() => expect(onLaptop.read()).toContain('Written on the train'));
+});
+
+test('a change to a note that is not open is sent at once', async () => {
+  const [laptop, phone] = [await openDevice(), await openDevice()];
+  const pageId = await createNote(laptop);
+  await eventually(hasSentAll(laptop));
+  // News about the new note makes the engine look for unsent edits, which would hide a mistake.
+  await new Promise((resolve) => setTimeout(resolve, 3_000));
+
+  await editPage(laptop.store, pageId, Date.now, (doc) => getTitle(doc).insert(0, 'From Tasks'));
+  await eventually(() => expect(titles(phone)).toContain('From Tasks'));
 });
 
 test('a device that was away gets notes it never opened', async () => {
