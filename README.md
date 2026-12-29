@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** phase 3 of 4. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. Sharing with other people comes in phase 4.
+**Status:** phase 3 of 4. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. Sharing with other people comes in phase 4.
 
 ## Run it
 
@@ -18,6 +18,12 @@ pnpm dev
 ```
 
 Open http://localhost:8080 and continue as Asha or Ben, two test accounts that need no setup.
+
+### Add an image
+
+Paste it, drop it, or type `/image`. It shows at once, also offline, and uploads when there is a connection. The server keeps a new version without the camera and location data, in the object store that `docker compose` starts.
+
+If you set up `.env` before images existed, copy the four `S3_` lines from `.env.example` into it. Without them, images stay on the device that added them.
 
 ### Work on a note as two people
 
@@ -81,7 +87,7 @@ pnpm sim     # 50 devices on one page
 pnpm sim --servers 2 --redis-outage 15   # the same on two servers, a while without Redis
 ```
 
-The tests use the Postgres and Redis from Docker Compose (`docker compose --profile scale up -d --wait`) and create their own temporary databases.
+The tests use Postgres, Redis and the object store from Docker Compose (`docker compose --profile scale up -d --wait`) and create their own temporary databases.
 
 ## Does it hold up?
 

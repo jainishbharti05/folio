@@ -196,17 +196,17 @@ CREATE INDEX deliveries_ready_idx ON notification_deliveries (next_attempt_at)
 
 -- ------------------------------------------------- images (phase 3)
 CREATE TABLE images (
-  id                 uuid PRIMARY KEY,        -- made on the client
   page_id            uuid NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+  id                 uuid NOT NULL,           -- made on the client; a copy on another page keeps it
   uploaded_by        text REFERENCES "user"(id) ON DELETE SET NULL,
   sha256             bytea NOT NULL CHECK (octet_length(sha256) = 32),
   width              integer NOT NULL CHECK (width > 0),
   height             integer NOT NULL CHECK (height > 0),
   byte_size          integer NOT NULL CHECK (byte_size > 0),
   created_at         timestamptz NOT NULL DEFAULT now(),
-  unreferenced_since timestamptz              -- set when no block uses it; deleted 30 days later
+  unreferenced_since timestamptz DEFAULT now(), -- set while no block uses it; deleted 30 days later
+  PRIMARY KEY (page_id, id)
 );
-CREATE INDEX images_page_idx ON images (page_id);
 CREATE INDEX images_cleanup_idx ON images (unreferenced_since) WHERE unreferenced_since IS NOT NULL;
 
 -- ------------------------------------------------- sharing and publishing (phase 4)

@@ -47,6 +47,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Not under `services`, because those can't be given a command.
+      - run: docker compose up -d --wait objects
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm boundaries
@@ -78,6 +80,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Not under `services`, because those can't be given a command.
+      - run: docker compose up -d --wait objects
       - run: pnpm --filter @folio/e2e exec playwright install --with-deps chromium webkit
       - run: pnpm e2e
       - name: Show what was on the page when a test failed

@@ -16,7 +16,7 @@ Detection is by structured logs and a `/metrics` endpoint on each process. The C
 | **Worker dies while sending** | Perhaps a second sound | Lease ends after 60 s, sent again with the same tag | `deliveries_retried` |
 | **Push service down** | Reminder late, or only in the app | Retries for about an hour, then `failed` | `push_failed` by status |
 | **User blocked notifications** | Overdue mark in Tasks, note in Settings | Subscription removed on 404 or 410 | `push_gone` |
-| **Object store down** | Image placeholder. "Couldn't publish. The old version is still up." | Uploads wait on the device. The post pointer does not move. | `object_store_errors` |
+| **Object store down** | Status: "1 image to upload". Images that are on the device still show. "Couldn't publish. The old version is still up." | Uploads wait on the device and are tried again. The post pointer does not move. | Log: "The object store answered", with the status |
 | **Device storage full** | "Not saved, device is full" | Text stays in memory and still goes to the server if connected. Offers a copy or download. | Client error report |
 | **Browser clears storage** | Pages load again after sign-in. **Unsynced edits are lost.** | Asks for persistent storage. Settings shows whether it was given. | Not from the server. A client that starts empty on a known device is counted. |
 | **Browser blocks IndexedDB** | "This browser won't let the app save on this device. Edits are kept only while connected." | Runs from memory | Client error report |

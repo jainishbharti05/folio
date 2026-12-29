@@ -28,6 +28,8 @@ interface NoteImagesOptions {
 /** Places that hold text only. An image goes below them. */
 const TEXT_ONLY = new Set(['codeBlock', 'detailsSummary']);
 const DEVICE_FULL = "The image couldn't be saved. This device may be full.";
+const NOT_HERE_YET =
+  "The image couldn't be copied, because its file isn't on this device yet. Copy it again when you can see it.";
 
 /** Puts image files into the open note, and takes care of those that are pasted from others. */
 export class NoteImages {
@@ -57,8 +59,14 @@ export class NoteImages {
 
   /** The block names the other note only until its file is here. */
   receive(from: string, imageId: string): void {
-    const { images, pageId } = this.#options;
-    if (from !== pageId) void images.copy({ pageId: from, id: imageId }, pageId);
+    const { images, pageId, onProblem } = this.#options;
+    if (from === pageId) return;
+    images.copy({ pageId: from, id: imageId }, pageId).then(
+      (isCopied) => {
+        if (!isCopied) onProblem(NOT_HERE_YET);
+      },
+      () => onProblem(DEVICE_FULL),
+    );
   }
 
   /** Writes into copied blocks which note has their files. */

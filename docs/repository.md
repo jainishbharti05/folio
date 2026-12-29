@@ -53,7 +53,7 @@ pnpm workspaces. No Turborepo or Nx, because the build is small.
 | Server | Fastify 5, `ws` 8, `zod` 4, `pino` | MIT |
 | Database | Postgres 17, Kysely, `node-pg-migrate` with SQL files | PostgreSQL, MIT |
 | Icons | Lucide | ISC |
-| Images | `sharp` | Apache 2.0 |
+| Images | `sharp`, `aws4fetch` for the object store | Apache 2.0, MIT |
 | Push | `web-push` 4 | MPL 2.0, used unmodified |
 | Tests | Vitest 5, Playwright, fast-check, axe | MIT, Apache 2.0, MPL 2.0 |
 
@@ -117,9 +117,9 @@ VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:you@example.com
 
 S3_ENDPOINT=http://localhost:8333
-S3_BUCKET=app
-S3_ACCESS_KEY=
-S3_SECRET_KEY=
+S3_BUCKET=folio
+S3_ACCESS_KEY=folio
+S3_SECRET_KEY=folio-local-only
 ```
 
 The server checks these at start and names what is missing. A secret scan runs in CI and before each commit.

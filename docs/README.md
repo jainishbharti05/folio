@@ -54,5 +54,6 @@ Library versions and licenses come from the npm registry on 29 December 2026. Be
 | `schema.sql` is valid, and `effective_role` gives the right answer for a team owner, a member with extra rights, an outside guest and a stranger | **Tested** on Postgres 16. |
 | Size after compaction | **Tested.** 10,000 characters typed in order: 200 KB of updates became 10 KB. 10,000 random edits by 50 people: 212 KB became 120 KB. |
 | Tiptap can render HTML on the server without a browser | **Tested.** It also escaped HTML and dropped a `javascript:` link. |
+| SeaweedFS works as an S3 store for storing, reading and deleting files, with signed requests | **Tested** with version 4.59 and `aws4fetch`. |
 
-Not checked yet, because it needs the real app: push on an iPhone, Yjs merge speed on a phone, and the S3 behavior of the local object store.
+Not checked yet, because it needs the real app: push on an iPhone, and Yjs merge speed on a phone.
