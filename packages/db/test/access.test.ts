@@ -81,7 +81,7 @@ describe('effective role', () => {
     const userId = await createPerson(pageId, { team: 'owner', page: null });
     await database.db
       .updateTable('pages')
-      .set({ deleted_at: new Date() })
+      .set({ deleted_at: new Date(), deleted_with: pageId })
       .where('id', '=', pageId)
       .execute();
     expect(await getEffectiveRole(database.db, pageId, userId)).toBeNull();

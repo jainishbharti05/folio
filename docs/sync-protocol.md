@@ -1,6 +1,6 @@
 # Sync protocol
 
-One WebSocket per tab carries every open page. Messages are binary, written with `lib0`. Document payloads use the encodings from `y-protocols` (sync and awareness). The envelope around them is ours, because the standard protocol has no page id, acknowledgement, refusal or schema version.
+One WebSocket per tab carries every open page. Messages are binary, written with `lib0`. Document payloads are plain Yjs updates and state vectors, and presence will use the awareness encoding of `y-protocols`. The envelope around them is ours (`packages/protocol/src/sync-messages.ts`), because the standard protocol has no page id, acknowledgement, refusal or schema version.
 
 ## Messages
 
@@ -14,13 +14,13 @@ One WebSocket per tab carries every open page. Messages are binary, written with
 
 | From server | Fields | Meaning |
 | --- | --- | --- |
-| `WELCOME` | server time | Connection accepted |
+| `WELCOME` | | Connection accepted |
 | `STATE` | page, role, server state vector, missing changes | Answer to `OPEN` |
 | `UPDATE` | page, Yjs update | Someone else's edit |
 | `ACK` | page, seq | Everything up to `seq` is committed in Postgres |
-| `REJECT` | page, seq, reason | Refused. Reasons: `role`, `too-large`, `invalid`, `rate`, `schema` |
-| `ROLE` | page or workspace, role or none | Access changed |
-| `LIST` | workspace | The page list changed, fetch it again |
+| `REJECT` | page, seq, reason | Refused. Reasons: `role`, `too-large`, `invalid`, `schema` |
+| `ROLE` | page, role or none | Access changed. Also the answer to `OPEN` without access, which looks the same for a page that doesn't exist |
+| `LIST_CHANGED` | | The page list changed, fetch it again |
 | `AWARENESS` | page, states | Presence, combined per room |
 | `UPDATE_REQUIRED` | page or whole app | This app version cannot open it |
 
@@ -29,7 +29,7 @@ One WebSocket per tab carries every open page. Messages are binary, written with
 1. The browser sends its session cookie with the upgrade request. The server checks the session and the `Origin` header, and answers 401 or 403 before upgrading if either is wrong.
 2. The client sends `HELLO`. An unsupported protocol version gets `UPDATE_REQUIRED`.
 3. For each open page, the client sends `OPEN`. The server checks access and schema version, then answers `STATE`.
-4. The server closes the socket when the session expires or is revoked. It checks open sessions every minute.
+4. The server closes the socket when the session expires or is revoked. It checks open sessions and roles every 30 seconds, and roles also right after a change.
 
 The brief says "token checked at the handshake". I use the `HttpOnly` session cookie as that token. Browsers cannot set headers on a WebSocket, and a token in the URL ends up in logs.
 
@@ -64,7 +64,16 @@ A room is one page's Yjs document in memory on one server, plus its connections.
 - **Edit:** decode, check role, commit, apply, acknowledge, broadcast. Updates that arrive within 20 ms share one transaction.
 - **Close:** 30 s after the last connection leaves. Nothing needs saving, because every update is already committed.
 
-**Limits:** 1 MB per live update, 10 MB per catch-up, 20 MB per document, 100 messages a second per connection. A connection with more than 8 MB waiting to be sent is closed and catches up when it reconnects.
+**Limits:** 10 MB per update, because everything a device wrote offline is one update, 20 MB per document, 100 messages a second per connection. A connection with more than 8 MB waiting to be sent is closed and catches up when it reconnects.
+
+## The page list
+
+Creating, moving, deleting and restoring pages are not edits of a document, so they go over HTTP.
+
+- `GET /api/pages` answers every page this person can open, with their role and a head tag per page.
+- `POST /api/page-commands` takes one change. The device makes the command's id and keeps the command until it has an answer. A repeated id is applied once.
+- A refusal (`no-access`, `id-taken`, `would-loop`) is final, so the device takes the change back and says so.
+- The title, preview and cover in the list are copied from the document about a second after an edit. Then everyone with access gets `LIST_CHANGED`.
 
 ## Compaction
 
