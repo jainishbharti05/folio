@@ -5,7 +5,7 @@ import { isChangeOrigin } from '@tiptap/extension-collaboration';
 import { Fragment, Slice, type Node } from '@tiptap/pm/model';
 import { Plugin, type EditorState } from '@tiptap/pm/state';
 import { chooseImageFiles, filesIn, ImageProblem, readImageFile } from './image-files';
-import { goOnBelow } from './leave-block';
+import { goOnBelow } from './move-cursor';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {

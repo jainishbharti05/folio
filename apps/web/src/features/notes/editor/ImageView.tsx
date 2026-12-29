@@ -7,7 +7,7 @@ import { useNotes } from '../../../data/NotesProvider';
 import { AltTextDialog } from './AltTextDialog';
 import { CaptionField } from './CaptionField';
 import { ImageSizeHandle } from './ImageSizeHandle';
-import { goOnBelow } from './leave-block';
+import { goOnBelow } from './move-cursor';
 import { useImage, type ShownImage } from './useImage';
 
 /** The id of the open note, where its image files are found. */

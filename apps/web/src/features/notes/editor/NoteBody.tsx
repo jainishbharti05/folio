@@ -13,6 +13,7 @@ import { LinkDialog } from './LinkDialog';
 import './note-text.css';
 import { SelectionMenu } from './SelectionMenu';
 import { SlashMenu } from './SlashMenu';
+import { moveCursorTo } from './move-cursor';
 import { goToTask } from './tasks';
 import { NoteDrawingsContext } from './DrawingView';
 import { TaskEditorContext } from './TaskView';
@@ -63,7 +64,7 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
           <TitleField
             document={document}
             isNew={page.title === '' && page.preview === ''}
-            onLeave={() => editor.commands.focus('start')}
+            onLeave={() => moveCursorTo(editor, 0)}
           />
           <TaskEditorContext value={tasks}>
             <NoteDrawingsContext value={noteDrawings}>

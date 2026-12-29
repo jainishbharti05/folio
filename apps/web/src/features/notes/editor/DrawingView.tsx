@@ -6,7 +6,7 @@ import { Button } from 'react-aria-components';
 import { DrawingBoard } from '../../../drawing/DrawingBoard';
 import { useOpenDrawing, type OpenDrawing } from '../../../drawing/useDrawingEditor';
 import type { NoteDrawings } from './block-data';
-import { goOnBelow } from './leave-block';
+import { goOnBelow } from './move-cursor';
 
 interface NoteDrawingsTools {
   document: OpenDocument;
