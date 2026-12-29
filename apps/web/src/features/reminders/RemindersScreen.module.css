@@ -1,0 +1,67 @@
+.screen {
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  padding: 40px max(36px, calc(50% - 340px)) 80px;
+}
+
+.screen h1 {
+  font: 600 34px/42px var(--serif);
+  letter-spacing: -0.015em;
+}
+
+.screen h2 {
+  margin: 28px 0 4px;
+  font: 650 16px/24px var(--sans);
+}
+
+/* The same corner as on every other screen. */
+.status {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+}
+
+.empty {
+  margin-top: 10px;
+  font: var(--text-row) var(--sans);
+  color: var(--ink-soft);
+}
+
+/* About the devices, not the tasks, so it stands apart from the lists above. */
+.devices {
+  display: grid;
+  gap: 10px;
+  margin-top: 44px;
+  padding: 0 20px 20px;
+  background: var(--list);
+  border-radius: 12px;
+}
+
+.devices h2 {
+  margin: 18px 0 0;
+}
+
+@media (max-width: 700px) {
+  .screen {
+    padding: 28px 16px 40px;
+  }
+
+  .screen h1 {
+    font-size: 28px;
+  }
+
+  .header {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+  }
+
+  .status {
+    position: static;
+  }
+
+  .devices {
+    padding: 0 14px 16px;
+  }
+}

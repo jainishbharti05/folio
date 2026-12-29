@@ -40,6 +40,8 @@ beforeAll(async () => {
     google: null,
     github: null,
     developmentSignIn: true,
+    developmentPassword: null,
+    push: null,
   });
   await app.listen({ host: '127.0.0.1', port: 0 });
   port = (app.server.address() as AddressInfo).port;

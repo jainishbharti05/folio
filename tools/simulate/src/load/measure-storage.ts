@@ -2,7 +2,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { appendUpdates, compactPage } from '@folio/db';
 import type { TestDatabase } from '@folio/db/testing';
 import { getBody, SCHEMA_VERSION } from '@folio/document';
-import { mergeDocument } from '@folio/server/compaction';
+import { mergeDocument } from '@folio/server/worker';
 import { sql } from 'kysely';
 import * as Y from 'yjs';
 import { Device } from '../device';

@@ -144,6 +144,7 @@ CREATE TABLE tasks (
   due_on       date,                          -- due on a day
   time_zone    text,                          -- zone the due date was chosen in
   due_conflict boolean NOT NULL DEFAULT false,
+  remind_at    timestamptz,
   PRIMARY KEY (page_id, task_id),
   CHECK (due_at IS NULL OR due_on IS NULL),
   CHECK ((due_at IS NULL AND due_on IS NULL) = (time_zone IS NULL))
@@ -158,7 +159,6 @@ CREATE TABLE reminders (
   fire_at    timestamptz NOT NULL,
   generation integer NOT NULL DEFAULT 1,      -- goes up when fire_at or user_id changes
   status     text NOT NULL CHECK (status IN ('scheduled', 'dispatched', 'missed', 'cancelled')),
-  is_late    boolean NOT NULL DEFAULT false,
   -- No foreign key to tasks: tasks is rebuildable, reminder history is not.
   UNIQUE (page_id, task_id)
 );

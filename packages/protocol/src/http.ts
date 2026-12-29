@@ -6,6 +6,8 @@ export const signInOptionsSchema = z.object({
   providers: z.array(z.enum(['google', 'github'])),
   /** Fixed test people. Empty unless development sign-in is on. */
   developmentUsers: z.array(z.object({ key: z.string(), name: z.string() })),
+  /** They need the password from the server's .env. */
+  developmentPassword: z.boolean(),
 });
 export type SignInOptions = z.infer<typeof signInOptionsSchema>;
 export type SignInProvider = SignInOptions['providers'][number];
@@ -32,7 +34,10 @@ export const accountSchema = z.object({
 export type Account = z.infer<typeof accountSchema>;
 export type Workspace = Account['workspaces'][number];
 
-export const developmentSignInSchema = z.object({ key: z.string() });
+export const developmentSignInSchema = z.object({
+  key: z.string(),
+  password: z.string().default(''),
+});
 
 const roleSchema = z.enum(['viewer', 'editor', 'owner']);
 const kindSchema = z.enum(['text', 'drawing']);

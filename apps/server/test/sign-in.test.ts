@@ -25,6 +25,8 @@ beforeAll(async () => {
     google: { clientId: 'google-id', clientSecret: 'google-secret' },
     github: null,
     developmentSignIn: true,
+    developmentPassword: null,
+    push: null,
   };
   app = createApp(config);
   await app.ready();
@@ -68,6 +70,23 @@ describe('development sign-in', () => {
     expect((await signIn('mallory')).statusCode).toBe(400);
   });
 
+  test('asks for the password if there is one', async () => {
+    const reachable = createApp({ ...config, developmentPassword: 'correct horse' });
+    const attempt = async (password?: string) => {
+      const response = await reachable.inject({
+        method: 'POST',
+        url: '/api/development/sign-in',
+        headers: { origin: ORIGIN },
+        payload: { key: 'asha', password },
+      });
+      return [response.statusCode, response.cookies.length > 0];
+    };
+    expect(await attempt()).toEqual([403, false]);
+    expect(await attempt('wrong')).toEqual([403, false]);
+    expect(await attempt('correct horse')).toEqual([200, true]);
+    await reachable.close();
+  });
+
   test('is absent when it is turned off', async () => {
     const strict = createApp({ ...config, developmentSignIn: false });
     const [route, options, password] = await Promise.all([
@@ -87,7 +106,11 @@ describe('development sign-in', () => {
     ]);
     await strict.close();
     expect(route.statusCode).toBe(404);
-    expect(options.json()).toEqual({ providers: ['google'], developmentUsers: [] });
+    expect(options.json()).toEqual({
+      providers: ['google'],
+      developmentUsers: [],
+      developmentPassword: false,
+    });
     expect(password.statusCode).toBe(400);
   });
 });

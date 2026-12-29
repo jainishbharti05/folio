@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { House, ListTodo, NotebookText } from 'lucide-react';
+import { Bell, House, ListTodo, NotebookText } from 'lucide-react';
 import { AccountMenu } from './AccountMenu';
 import styles from './PhoneTabs.module.css';
 
@@ -18,6 +18,10 @@ export function PhoneTabs() {
         <Link to="/tasks">
           <ListTodo aria-hidden />
           Tasks
+        </Link>
+        <Link to="/reminders">
+          <Bell aria-hidden />
+          Reminders
         </Link>
       </nav>
       <AccountMenu compact />

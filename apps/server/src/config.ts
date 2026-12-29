@@ -18,11 +18,41 @@ const environmentSchema = z
     GITHUB_CLIENT_ID: optionalText,
     GITHUB_CLIENT_SECRET: optionalText,
     DEV_SIGN_IN: z.stringbool().default(false),
+    DEV_SIGN_IN_PASSWORD: optionalText,
+    VAPID_PUBLIC_KEY: optionalText,
+    VAPID_PRIVATE_KEY: optionalText,
+    VAPID_SUBJECT: optionalText,
+    DEV_PUSH_SERVICE: optionalText,
   })
   .refine((env) => !(env.DEV_SIGN_IN && env.NODE_ENV === 'production'), {
     path: ['DEV_SIGN_IN'],
     error: 'must be off when NODE_ENV is production',
+  })
+  .refine(
+    (env) =>
+      !env.DEV_SIGN_IN || isLocal(env.APP_ORIGIN) || (env.DEV_SIGN_IN_PASSWORD?.length ?? 0) >= 12,
+    {
+      path: ['DEV_SIGN_IN_PASSWORD'],
+      error: 'needs at least 12 characters when APP_ORIGIN can be reached from other devices',
+    },
+  )
+  .refine((env) => !(env.DEV_PUSH_SERVICE && env.NODE_ENV === 'production'), {
+    path: ['DEV_PUSH_SERVICE'],
+    error: 'must be empty when NODE_ENV is production',
+  })
+  .refine((env) => !env.VAPID_PRIVATE_KEY || (env.VAPID_PUBLIC_KEY && env.VAPID_SUBJECT), {
+    path: ['VAPID_PRIVATE_KEY'],
+    error: 'needs VAPID_PUBLIC_KEY and VAPID_SUBJECT too',
   });
+
+export interface PushConfig {
+  publicKey: string;
+  privateKey: string;
+  /** A mailto: or https: address where a push service can reach whoever runs this server. */
+  subject: string;
+  /** A stand-in for the push services of browsers, for tests. */
+  extraOrigin?: string | undefined;
+}
 
 export interface ProviderCredentials {
   clientId: string;
@@ -38,6 +68,10 @@ export interface Config {
   google: ProviderCredentials | null;
   github: ProviderCredentials | null;
   developmentSignIn: boolean;
+  /** Asked for by development sign-in. Null while only this computer can reach the app. */
+  developmentPassword: string | null;
+  /** Null means that reminders can't reach devices. The rest of the app works without. */
+  push: PushConfig | null;
 }
 
 /** Reads settings once, at start. Throws a message that names every setting that is wrong. */
@@ -59,7 +93,21 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     google: credentials(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
     github: credentials(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
     developmentSignIn: env.DEV_SIGN_IN,
+    developmentPassword: env.DEV_SIGN_IN_PASSWORD ?? null,
+    push:
+      env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT
+        ? {
+            publicKey: env.VAPID_PUBLIC_KEY,
+            privateKey: env.VAPID_PRIVATE_KEY,
+            subject: env.VAPID_SUBJECT,
+            extraOrigin: env.DEV_PUSH_SERVICE,
+          }
+        : null,
   };
+}
+
+function isLocal(origin: string): boolean {
+  return ['localhost', '127.0.0.1'].includes(new URL(origin).hostname);
 }
 
 function credentials(clientId?: string, clientSecret?: string): ProviderCredentials | null {

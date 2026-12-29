@@ -26,12 +26,15 @@ const DAYS_WITHOUT_YEAR = 180;
 export function formatDue(due: Due, viewer: Viewer): string {
   const day = formatDay(dayOfDue(due, viewer), viewer);
   if (due.allDay) return day;
-  const time = new Intl.DateTimeFormat(viewer.locale, {
+  return `${day} ${formatTime(due.at, viewer)}`;
+}
+
+export function formatTime(at: number, viewer: Viewer): string {
+  return new Intl.DateTimeFormat(viewer.locale, {
     hour: 'numeric',
     minute: '2-digit',
     timeZone: viewer.zone,
-  }).format(due.at);
-  return `${day} ${time}`;
+  }).format(at);
 }
 
 /** A task for a whole day is not late until that day is over. */

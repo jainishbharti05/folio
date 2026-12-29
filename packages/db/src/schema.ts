@@ -84,6 +84,61 @@ interface PageSnapshotsTable {
   compacted_at: CreatedAt;
 }
 
+interface PageChangesTable {
+  id: ColumnType<string, never, never>;
+  page_id: string;
+  created_at: CreatedAt;
+}
+
+export type ReminderStatus = 'scheduled' | 'dispatched' | 'missed' | 'cancelled';
+export type DeliveryStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'skipped';
+
+interface TasksTable {
+  page_id: string;
+  task_id: string;
+  body: string;
+  done: boolean;
+  assignee_id: string | null;
+  due_at: Timestamp | null;
+  due_on: ColumnType<Date, string, string> | null;
+  time_zone: string | null;
+  due_conflict: Generated<boolean>;
+  remind_at: Timestamp | null;
+}
+
+interface RemindersTable {
+  id: Generated<string>;
+  page_id: string;
+  task_id: string;
+  user_id: string;
+  fire_at: Timestamp;
+  generation: Generated<number>;
+  status: ReminderStatus;
+}
+
+interface PushSubscriptionsTable {
+  id: Generated<string>;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  device_label: string;
+  created_at: CreatedAt;
+  last_success_at: Timestamp | null;
+}
+
+interface NotificationDeliveriesTable {
+  id: Generated<string>;
+  reminder_id: string;
+  generation: number;
+  subscription_id: string;
+  status: Generated<DeliveryStatus>;
+  attempts: Generated<number>;
+  next_attempt_at: ColumnType<Date, Date | undefined, Date>;
+  last_error: string | null;
+  sent_at: Timestamp | null;
+}
+
 interface PageMembersTable {
   page_id: string;
   user_id: string;
@@ -109,4 +164,9 @@ export interface Schema {
   applied_commands: AppliedCommandsTable;
   page_updates: PageUpdatesTable;
   page_snapshots: PageSnapshotsTable;
+  page_changes: PageChangesTable;
+  tasks: TasksTable;
+  reminders: RemindersTable;
+  push_subscriptions: PushSubscriptionsTable;
+  notification_deliveries: NotificationDeliveriesTable;
 }

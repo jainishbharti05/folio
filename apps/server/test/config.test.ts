@@ -27,3 +27,25 @@ test('turns a provider on only when both its values are set', () => {
   expect(config.google).toBeNull();
   expect(config.github).toEqual({ clientId: 'id', clientSecret: 'secret' });
 });
+
+test('refuses a stand-in push service in production', () => {
+  const environment = { ...valid, NODE_ENV: 'production', DEV_PUSH_SERVICE: 'http://localhost:1' };
+  expect(() => loadConfig(environment)).toThrow('DEV_PUSH_SERVICE');
+});
+
+test('reminders need all three push settings', () => {
+  expect(loadConfig(valid).push).toBeNull();
+  expect(() => loadConfig({ ...valid, VAPID_PRIVATE_KEY: 'x' })).toThrow('VAPID_SUBJECT');
+});
+
+test('development sign-in needs a password once other devices can reach it', () => {
+  const tunnel = {
+    ...valid,
+    APP_ORIGIN: 'https://some-words.trycloudflare.com',
+    DEV_SIGN_IN: 'true',
+  };
+  expect(() => loadConfig(tunnel)).toThrow('DEV_SIGN_IN_PASSWORD');
+  expect(() => loadConfig({ ...tunnel, DEV_SIGN_IN_PASSWORD: 'short' })).toThrow('12 characters');
+  const config = loadConfig({ ...tunnel, DEV_SIGN_IN_PASSWORD: 'long enough password' });
+  expect(config.developmentPassword).toBe('long enough password');
+});

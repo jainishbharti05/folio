@@ -10,7 +10,7 @@
 
 ## The Reminders screen
 
-A list by day: coming up, and sent in the last 7 days. Each row shows the time, the task and its note. You can change or turn off a reminder there. It reads the same task data as Tasks, so it works offline and needs no new server code. The bottom line says which of your devices get reminders.
+A list by day: coming up, and sent in the last 7 days. Each row shows the time, the task and its note. You can change or turn off a reminder there. Reminders that already came stay for a week if their task is still open. It reads the same task data as Tasks, so it works offline and needs no new server code. The bottom line says which of your devices get reminders.
 
 In a team, only the assignee is reminded.
 
@@ -20,8 +20,8 @@ A due date is part of the page document. No separate request creates a reminder,
 
 1. The server commits the update and a `page_changes` row together.
 2. The worker picks the page up within about a second. It takes the page's advisory lock, reads the document from Postgres, and rewrites that page's `tasks` rows.
-3. It upserts `reminders`. If the time or person changed, `generation` goes up and the status returns to `scheduled`. If nothing changed, the row is untouched, so editing the task's text never sends a reminder again.
-4. If `fire_at` has passed, by the **database** clock: under 24 hours, schedule it now with `is_late`. Otherwise mark it `missed`, which the UI shows as overdue.
+3. It upserts `reminders`. If the time or person changed, or the reminder had been called off, `generation` goes up and the status returns to `scheduled`. If nothing changed, the row is untouched, so editing the task's text never sends a reminder again.
+4. If `fire_at` has passed, by the **database** clock: under 24 hours, schedule it now. Otherwise mark it `missed`, which the UI shows as overdue. A reminder that was called off and comes back after its time is `missed` too.
 
 ## Scheduler
 
@@ -47,7 +47,7 @@ UPDATE reminders r SET status = 'dispatched' FROM due WHERE r.id = due.id;
 
 **Loop 2: send.** Claim deliveries that are ready, set them to `sending` with a 60 s lease, and commit. Then call the push service outside any transaction, so a slow push service does not hold database locks. Then record the result.
 
-Just before sending, check that the reminder still has this generation, the task is not done and the user still has access. Otherwise mark it `skipped`.
+Just before sending, check that the reminder still has this generation, the task is not done and the user still has access. Otherwise mark it `skipped`. Whether it is late ("Was due at 15:00") is also decided here, by the database clock.
 
 | Push service answer | Action |
 | --- | --- |
@@ -55,6 +55,8 @@ Just before sending, check that the reminder still has this generation, the task
 | 404 or 410 | Delete the subscription. The browser unsubscribed. |
 | 429 or 5xx, or no answer | Retry after 30 s, 2 min, 10 min, 1 h, then `failed`. Follow `Retry-After` if given. |
 | Other 4xx | `failed`, logged as an error. It means a bug or bad keys. |
+
+The server only calls addresses of the known push services (Google, Mozilla, Apple, Microsoft), over HTTPS, and follows no redirects. The address comes from the browser, so without this check anyone could make the server call any host.
 
 ## How duplicates are avoided with two workers
 
@@ -67,11 +69,11 @@ The brief says "marks each as sent once". The alternative, marking before sendin
 
 ## Push subscription flow
 
-1. The app never asks for permission on load. When you first set a reminder, a line under it says "Reminders can reach this device when the app is closed. **Turn on notifications**".
+1. The app never asks for permission on load. After you set a reminder, a message says "This device won't get the reminder while Folio is closed. **Turn on notifications**", once per start.
 2. The click asks the browser, subscribes with the public VAPID key and posts the subscription. It is stored under your account.
 3. On each start, the app compares the browser's current subscription with the stored one and repairs it. Browsers can replace subscriptions.
 4. If permission was refused, the app explains where to change it in that browser. It does not ask again.
-5. Settings lists your devices, with **Send a test** and **Remove**. Signing out removes the current device.
+5. The Reminders screen lists your devices, with **Send a test** and **Remove**. Signing out removes the current device.
 
 The message carries the task text, page id and due time, encrypted to the browser as Web Push requires. A click focuses an open tab or opens the page at the task.
 
@@ -79,9 +81,9 @@ The message carries the task text, page id and due time, encrypted to the browse
 
 [WebKit's requirements](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/): the site must be added to the Home Screen, its manifest must use `standalone` or `fullscreen`, and permission must follow a tap.
 
-- In Safari on iPhone, step 1 becomes "To get reminders on this iPhone, add Folio to your Home Screen", with the steps.
+- In Safari on iPhone, the button in step 1 says **Show how** and leads to the steps for the Home Screen.
 - The Home Screen app must be treated as a new device: you may need to sign in again and sync there.
-- It needs HTTPS, so `http://<your laptop's address>` will not work. A free [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) gives a temporary HTTPS address with no account. Its address changes each time, so this test uses the development sign-in, not Google. **While the tunnel is open, that sign-in is reachable by anyone who has the address**, so it asks for a password from `.env` when used this way.
+- It needs HTTPS, so `http://<your laptop's address>` will not work. A free [Cloudflare quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) gives a temporary HTTPS address with no account. Its address changes each time, so this test uses the development sign-in, not Google. **While the tunnel is open, that sign-in is reachable by anyone who has the address**, so the server refuses to start with a public address and no `DEV_SIGN_IN_PASSWORD`.
 
 Desktop Chrome and Firefox allow push on `http://localhost`. The laptop still needs internet, because messages go through the browser vendor's push service.
 

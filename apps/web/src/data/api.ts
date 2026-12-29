@@ -2,9 +2,15 @@ import {
   accountSchema,
   commandResultSchema,
   pageListSchema,
+  pushRegisteredSchema,
+  pushSettingsSchema,
+  pushTestResultSchema,
   signInOptionsSchema,
   signInRedirectSchema,
   type Account,
+  type PushRegistration,
+  type PushSettings,
+  type PushTestResult,
   type SignInOptions,
   type SignInProvider,
   SYNC_PATH,
@@ -52,9 +58,12 @@ export async function startSignIn(provider: SignInProvider): Promise<string> {
   return signInRedirectSchema.parse(await response.json()).url;
 }
 
-export async function signInAsDevelopmentUser(key: string): Promise<void> {
-  const response = await send('/api/development/sign-in', { key });
+/** False means that the password is wrong. */
+export async function signInAsDevelopmentUser(key: string, password: string): Promise<boolean> {
+  const response = await send('/api/development/sign-in', { key, password });
+  if (response.status === 403) return false;
   if (!response.ok) throw new ServerUnavailable('Development sign-in was refused.');
+  return true;
 }
 
 export async function endSession(): Promise<void> {
@@ -72,6 +81,19 @@ export const syncApi: ServerApi = {
   listPages: async () => pageListSchema.parse(await sendSignedIn('/api/pages')).pages,
   sendCommand: async (command) =>
     commandResultSchema.parse(await sendSignedIn('/api/page-commands', command)),
+};
+
+/** Which devices get reminders. */
+export const pushApi = {
+  read: async (): Promise<PushSettings> =>
+    pushSettingsSchema.parse(await sendSignedIn('/api/push')),
+  register: async (device: PushRegistration): Promise<string> =>
+    pushRegisteredSchema.parse(await sendSignedIn('/api/push/devices', device)).id,
+  remove: async (id: string): Promise<void> => {
+    await sendSignedIn(`/api/push/devices/${id}/remove`, {});
+  },
+  test: async (id: string): Promise<PushTestResult['result']> =>
+    pushTestResultSchema.parse(await sendSignedIn(`/api/push/devices/${id}/test`, {})).result,
 };
 
 export function openSyncSocket(): WebSocket {

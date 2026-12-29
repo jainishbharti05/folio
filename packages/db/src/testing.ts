@@ -81,6 +81,20 @@ export async function setTestRole(
     .execute();
 }
 
+/** A device that gets this person's reminders. */
+export async function insertTestSubscription(
+  db: Database,
+  userId: string,
+  { endpoint = `https://push.example/${randomUUID()}`, p256dh = 'key', auth = 'secret' } = {},
+): Promise<string> {
+  const { id } = await db
+    .insertInto('push_subscriptions')
+    .values({ user_id: userId, endpoint, p256dh, auth, device_label: 'Chrome on Mac' })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return id;
+}
+
 const DATABASE_IN_USE = '55006';
 
 /** Closed connections take a moment to disappear on the server, so this tries a few times. */

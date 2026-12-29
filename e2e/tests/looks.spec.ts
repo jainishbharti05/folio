@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { PushDevice } from '../push-device';
 import { chooseLook, noteText, signIn, syncStatus, titleField, writeNote } from './steps';
 
 const WIDTHS = [390, 768, 1024, 1440];
@@ -140,4 +141,32 @@ test('a phone can write a note and go back to the list', async ({ page }) => {
   await titleField(page).fill('Trip');
   await page.getByRole('link', { name: 'Back to all notes' }).click();
   await expect(page.getByRole('link', { name: /Trip/ })).toBeVisible();
+});
+
+test('reminders, empty and full', async ({ page, browserName }) => {
+  test.slow();
+  const canPush = browserName === 'chromium';
+  if (canPush) await new PushDevice().install(page);
+  await signIn(page);
+  const open = () =>
+    page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Reminders' })
+      .filter({ visible: true })
+      .click();
+  await open();
+  await expect(page.getByText('No devices get reminders yet.')).toBeVisible();
+  await checkScreen(page, 'reminders-empty');
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await writeNote(page, 'Trip', '[] Call the printer about the second proof');
+  await page.keyboard.press('ControlOrMeta+.');
+  await page.getByRole('button', { name: 'Tomorrow', exact: true }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await open();
+  if (canPush) {
+    await page.getByRole('main').getByRole('button', { name: 'Turn on notifications' }).click();
+    await expect(page.getByText('This device', { exact: true })).toBeVisible();
+  }
+  await checkScreen(page, 'reminders');
 });

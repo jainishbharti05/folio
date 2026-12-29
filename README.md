@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** phase 1 of 4, in progress. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Sharing with other people comes in phase 4.
+**Status:** phase 2 of 4. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. Sharing with other people comes in phase 4.
 
 ## Run it
 
@@ -28,6 +28,25 @@ pnpm preview
 ```
 
 Open http://localhost:8081, write something, then stop `pnpm preview` and reload the page. It has a port of its own, so the copy that stays in your browser never gets in the way of `pnpm dev`.
+
+### Get reminders
+
+Reminders use Web Push, which is free and needs no account. Make a pair of keys once and put them in `.env`, with an address where a push service could reach you:
+
+```sh
+pnpm --filter @folio/server exec web-push generate-vapid-keys
+```
+
+Then run `pnpm preview`, open **Reminders** and turn on notifications. `pnpm dev` has no service worker, so reminders work only in the built app.
+
+**On an iPhone,** the app needs an HTTPS address and a place on the Home Screen. A Cloudflare quick tunnel gives a temporary address without an account:
+
+1. Set `DEV_SIGN_IN_PASSWORD` in `.env` to 12 characters or more. Anyone who has the address can reach the sign-in screen.
+2. Run `cloudflared tunnel --url http://localhost:8081` and leave it open. It prints an address.
+3. In another window, run `APP_ORIGIN=https://the-address.trycloudflare.com pnpm preview`.
+4. Open the address in Safari, tap Share, then Add to Home Screen. Open Folio from there, sign in and turn on notifications.
+
+Stop both commands when you are done. The address changes each time.
 
 ## Check it
 

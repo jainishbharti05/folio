@@ -4,6 +4,7 @@ import { NoteScreen } from '../features/notes/NoteScreen';
 import { NoteUnavailable } from '../features/notes/NoteUnavailable';
 import { NotesScreen } from '../features/notes/NotesScreen';
 import { FullPageMessage } from './FullPageMessage';
+import { RemindersScreen } from '../features/reminders/RemindersScreen';
 import { TasksScreen } from '../features/tasks/TasksScreen';
 import { Shell } from './Shell';
 
@@ -38,8 +39,14 @@ const note = createRoute({
 
 const tasks = createRoute({ getParentRoute: () => root, path: '/tasks', component: TasksScreen });
 
+const reminders = createRoute({
+  getParentRoute: () => root,
+  path: '/reminders',
+  component: RemindersScreen,
+});
+
 export const router = createRouter({
-  routeTree: root.addChildren([home, notes.addChildren([note]), tasks]),
+  routeTree: root.addChildren([home, notes.addChildren([note]), tasks, reminders]),
 });
 
 declare module '@tanstack/react-router' {

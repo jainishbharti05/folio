@@ -4,9 +4,11 @@ import { enforceRouteAccess, enforceSameOrigin } from './api/access';
 import { registerAccountRoutes } from './api/account-routes';
 import { registerAuthRoutes } from './api/auth-routes';
 import { registerPageRoutes } from './api/page-routes';
+import { registerPushRoutes } from './api/push-routes';
 import { toWebHeaders } from './api/web-http';
 import { createAuth } from './auth';
 import type { Config } from './config';
+import { createPushSender } from './push/push-sender';
 import { SyncServer } from './sync/sync-server';
 
 export function createApp(config: Config, options: FastifyServerOptions = {}): FastifyInstance {
@@ -22,6 +24,11 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
   app.get('/api/health', { config: { access: 'public' } }, () => ({ ok: true }));
   registerAuthRoutes(app, auth, config);
   registerAccountRoutes(app, db);
+  registerPushRoutes(app, {
+    db,
+    publicKey: config.push?.publicKey ?? null,
+    sender: config.push && createPushSender(config.push),
+  });
 
   const sync = new SyncServer({
     app,
