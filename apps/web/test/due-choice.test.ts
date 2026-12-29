@@ -1,6 +1,12 @@
 import { createDue, type TaskFields } from '@folio/document';
 import { describe, expect, test } from 'vitest';
-import { readChoice, suggestReminder, toStored, wantedRemind } from '../src/tasks/due-choice';
+import {
+  quickDays,
+  readChoice,
+  suggestReminder,
+  toStored,
+  wantedRemind,
+} from '../src/tasks/due-choice';
 
 const zone = 'Asia/Kolkata';
 const now = Date.UTC(2026, 11, 29, 9, 30);
@@ -54,4 +60,11 @@ describe('the time a new reminder starts with', () => {
   test('can be tomorrow', () => {
     expect(at('2027-01-08T23:45:00+05:30')).toMatchObject({ day: '2027-01-09', time: '01:00' });
   });
+});
+
+test('next week is the coming Monday, also on a Monday and a Sunday', () => {
+  const nextWeek = (time: string) => quickDays({ now: Date.parse(time), zone }).at(-1)?.day;
+  expect(nextWeek('2027-01-08T12:00:00Z')).toBe('2027-01-11');
+  expect(nextWeek('2027-01-10T12:00:00Z')).toBe('2027-01-11');
+  expect(nextWeek('2027-01-11T12:00:00Z')).toBe('2027-01-18');
 });

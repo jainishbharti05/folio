@@ -12,7 +12,7 @@ import type * as Y from 'yjs';
 import { askToKeepStorage } from '../data/keep-storage';
 import { useNotes, usePersonalWorkspace } from '../data/NotesProvider';
 import { useNotice } from '../design/Notice';
-import type { DueChange } from './DuePicker';
+import type { DueChange } from './useDueChoice';
 
 const TOOLS = { now: () => Date.now(), newId: () => crypto.randomUUID() };
 

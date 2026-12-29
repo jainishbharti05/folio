@@ -1,0 +1,52 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  font-size: 14px;
+}
+
+.time {
+  flex: var(--time-width, 1);
+  display: flex;
+  align-items: center;
+}
+
+/* `DueForm` sets these, to line it up with its other rows. */
+.label {
+  flex: var(--label-column, 1);
+  color: var(--label-color, inherit);
+}
+
+.input {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 10px;
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--control);
+}
+
+.segment {
+  padding: 1px 2px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.segment[data-placeholder] {
+  color: var(--ink-soft);
+}
+
+.segment[data-focused] {
+  background: var(--here);
+  color: var(--raise);
+}
+
+@media (pointer: coarse) {
+  .input {
+    min-height: 44px;
+  }
+}

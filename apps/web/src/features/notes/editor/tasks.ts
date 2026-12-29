@@ -5,7 +5,7 @@ import { Plugin } from '@tiptap/pm/state';
 import { isChangeOrigin } from '@tiptap/extension-collaboration';
 import { ySyncPluginKey, yUndoPluginKey } from '@tiptap/y-tiptap';
 import type * as Y from 'yjs';
-import type { DueChange } from '../../../tasks/DuePicker';
+import type { DueChange } from '../../../tasks/useDueChoice';
 
 /** Changes the fields of tasks in the open note. Undo in the editor takes these back too. */
 export class TaskEditor {

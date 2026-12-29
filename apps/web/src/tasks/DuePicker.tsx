@@ -1,31 +1,13 @@
-import type { Due, DueEntry, Remind, TaskFields } from '@folio/document';
-import { parseDate, parseTime } from '@internationalized/date';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useState } from 'react';
-import {
-  Button as AriaButton,
-  Calendar,
-  CalendarCell,
-  CalendarGrid,
-  CalendarGridBody,
-  CalendarGridHeader,
-  CalendarHeaderCell,
-  DateInput,
-  DateSegment,
-  Heading,
-  Label,
-  TimeField,
-} from 'react-aria-components';
-import { formatDue, today, type Viewer } from '../data/task-dates';
-import { Button, IconButton } from '../design/Button';
-import { readChoice, toStored, wantedRemind, type DueChoice } from './due-choice';
+import type { Remind, TaskFields } from '@folio/document';
+import { Button as AriaButton } from 'react-aria-components';
+import { today, type Viewer } from '../data/task-dates';
+import { Button } from '../design/Button';
+import { quickDays, REMINDER_NAMES } from './due-choice';
+import { DueConflict } from './DueConflict';
 import styles from './DuePicker.module.css';
-
-/** Both change together, because a date in the past also turns the reminder off. */
-export interface DueChange {
-  due: Due | null;
-  remind: Remind;
-}
+import { DueTimeField } from './DueTimeField';
+import { MonthCalendar } from './MonthCalendar';
+import { useDueChoice, type DueChange } from './useDueChoice';
 
 interface DuePickerProps {
   task: TaskFields;
@@ -34,103 +16,40 @@ interface DuePickerProps {
   onClose: () => void;
 }
 
-const REMINDERS: Record<Remind, string> = {
-  'at-due': 'At the due time',
-  '1h': '1 hour before',
-  '1d': '1 day before',
-  none: 'None',
-};
-
 /** Every choice counts at once, so closing it in any way keeps what was chosen. */
 export function DuePicker({ task, viewer, onChange, onClose }: DuePickerProps) {
-  const [wanted, setWanted] = useState(() => wantedRemind(task, viewer.now));
-  const choice = readChoice(task, viewer.zone);
-  const now = parseDate(today(viewer));
-  // The month on screen. It follows the buttons, and the arrows can move it away.
-  const [shown, setShown] = useState(() => (choice ? parseDate(choice.day) : now));
-  const choose = (change: Partial<DueChoice>) => {
-    if (change.day) setShown(parseDate(change.day));
-    const next = { day: now.toString(), time: null, ...choice, remind: wanted, ...change };
-    onChange(toStored(next, viewer));
-  };
-  const chooseReminder = (remind: Remind) => {
-    setWanted(remind);
-    choose({ remind });
-  };
-  const isTooLate = choice?.remind === 'none' && wanted !== 'none';
-
+  const { choice, isTooLate, choose, removeDate } = useDueChoice(task, viewer, onChange);
   return (
     <div className={styles.picker}>
       {task.due && task.otherDues.length > 0 && (
-        <Conflict
+        <DueConflict
           entries={[task.due, ...task.otherDues]}
           viewer={viewer}
           onChoose={(due) => onChange({ due, remind: task.remind })}
         />
       )}
       <div className={styles.quick}>
-        <Button onPress={() => choose({ day: now.toString() })}>Today</Button>
-        <Button onPress={() => choose({ day: now.add({ days: 1 }).toString() })}>Tomorrow</Button>
-        <Button onPress={() => choose({ day: nextMonday(now).toString() })}>Next week</Button>
+        {quickDays(viewer).map(({ name, day }) => (
+          <Button key={name} onPress={() => choose({ day })}>
+            {name}
+          </Button>
+        ))}
       </div>
-      <Calendar
-        aria-label="Due date"
-        value={choice ? parseDate(choice.day) : null}
-        onChange={(day) => choose({ day: day.toString() })}
-        focusedValue={shown}
-        onFocusChange={setShown}
-        firstDayOfWeek="mon"
-      >
-        <header className={styles.month}>
-          <Heading />
-          <IconButton slot="previous" label="Previous month">
-            <ChevronLeft size={18} aria-hidden />
-          </IconButton>
-          <IconButton slot="next" label="Next month">
-            <ChevronRight size={18} aria-hidden />
-          </IconButton>
-        </header>
-        <CalendarGrid className={styles.grid ?? ''}>
-          <CalendarGridHeader>
-            {(day) => <CalendarHeaderCell>{day}</CalendarHeaderCell>}
-          </CalendarGridHeader>
-          <CalendarGridBody>
-            {(date) => (
-              <CalendarCell
-                date={date}
-                className={styles.day ?? ''}
-                data-is-today={date.compare(now) === 0 || undefined}
-              />
-            )}
-          </CalendarGridBody>
-        </CalendarGrid>
-      </Calendar>
+      <MonthCalendar
+        day={choice?.day ?? null}
+        today={today(viewer)}
+        onChange={(day) => choose({ day })}
+      />
       {choice && (
         <>
-          <div className={styles.row}>
-            <TimeField
-              className={styles.time ?? ''}
-              value={choice.time ? parseTime(choice.time) : null}
-              onChange={(time) => time && choose({ time: time.toString().slice(0, 5) })}
-            >
-              <Label>Time</Label>
-              <DateInput className={styles.timeInput ?? ''}>
-                {(segment) => <DateSegment segment={segment} className={styles.segment ?? ''} />}
-              </DateInput>
-            </TimeField>
-            {choice.time && (
-              <IconButton label="Remove the time" onPress={() => choose({ time: null })}>
-                <X size={16} aria-hidden />
-              </IconButton>
-            )}
-          </div>
+          <DueTimeField time={choice.time} onChange={(time) => choose({ time })} />
           <label className={styles.row}>
             <span>Reminder</span>
             <select
               value={choice.remind}
-              onChange={(event) => chooseReminder(event.target.value as Remind)}
+              onChange={(event) => choose({ remind: event.target.value as Remind })}
             >
-              {Object.entries(REMINDERS).map(([value, name]) => (
+              {Object.entries(REMINDER_NAMES).map(([value, name]) => (
                 <option key={value} value={value}>
                   {name}
                 </option>
@@ -145,7 +64,7 @@ export function DuePicker({ task, viewer, onChange, onClose }: DuePickerProps) {
             <AriaButton
               className={styles.remove ?? ''}
               onPress={() => {
-                onChange({ due: null, remind: wanted });
+                removeDate();
                 onClose();
               }}
             >
@@ -159,34 +78,4 @@ export function DuePicker({ task, viewer, onChange, onClose }: DuePickerProps) {
       )}
     </div>
   );
-}
-
-interface ConflictProps {
-  /** The date in use comes first. */
-  entries: readonly DueEntry[];
-  viewer: Viewer;
-  onChoose: (due: Due) => void;
-}
-
-function Conflict({ entries, viewer, onChoose }: ConflictProps) {
-  return (
-    <section className={styles.conflict} aria-label="Two dates">
-      <p>
-        {entries.length === 2 ? 'Two' : entries.length} dates were set while offline. The first one
-        is in use now.
-      </p>
-      <div className={styles.choices}>
-        {entries.map(({ id, value }, index) => (
-          <Button key={id} onPress={() => onChoose(value)}>
-            {index === 0 ? 'Keep' : 'Use'} {formatDue(value, viewer)}
-          </Button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function nextMonday(day: ReturnType<typeof parseDate>) {
-  const weekday = (day.toDate('UTC').getUTCDay() + 6) % 7;
-  return day.add({ days: 7 - weekday });
 }

@@ -4,7 +4,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 import type * as Y from 'yjs';
 import { useNotes } from '../data/NotesProvider';
 import { useNotice } from '../design/Notice';
-import type { DueChange } from './DuePicker';
+import type { DueChange } from './useDueChoice';
 
 /** Every task that is assigned to this person, from all notes on this device. */
 export function useMyTasks(): readonly ListedTask[] {

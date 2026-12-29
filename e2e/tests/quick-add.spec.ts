@@ -44,12 +44,7 @@ test('a task without a note can be added, changed, deleted and brought back', as
   await addTask(page, 'Buy stamps');
   await main(page).getByRole('button', { name: 'Buy stamps', exact: true }).click();
   await page.getByRole('textbox', { name: 'Task' }).fill('Buy ten stamps');
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /Add a due date/ })
-    .click();
-  await page.getByRole('button', { name: 'Tomorrow', exact: true }).click();
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('radio', { name: 'Tomorrow' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   const due = main(page).getByRole('button', { name: 'Due Tomorrow: Buy ten stamps' });
   await expect(due).toBeVisible();
@@ -95,19 +90,39 @@ test('a reminder starts with a time, and needs one', async ({ page }) => {
   await main(page).getByRole('button', { name: 'New reminder' }).click();
   await page.getByLabel('Remind me to').fill('Water the plants');
   const dialog = page.getByRole('dialog', { name: 'New reminder' });
-  await expect(dialog.getByText('Reminds you at that time')).toBeVisible();
+  await expect(dialog.getByText(/^Reminds you (today|tomorrow)/)).toBeVisible();
 
-  await dialog.getByRole('button', { name: /^Due/ }).click();
-  await page.getByRole('button', { name: 'Remove date' }).click();
-  await expect(dialog.getByText('Pick a time that is still to come.')).toBeVisible();
+  // Midnight today is over, whatever time the test runs.
+  await dialog.getByRole('radio', { name: 'Today' }).click();
+  await dialog.getByRole('spinbutton', { name: /hour/ }).click();
+  await page.keyboard.type('1200AM');
+  await expect(dialog.getByText('That time has passed. Pick a later one.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Add reminder' })).toBeDisabled();
-  await dialog.getByRole('button', { name: /^Add a due date/ }).click();
-  await page.getByRole('button', { name: 'Tomorrow', exact: true }).click();
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await dialog.getByRole('radio', { name: 'Tomorrow' }).click();
+  await dialog.getByRole('button', { name: 'Remove the time' }).click();
+  await expect(dialog.getByText('Reminds you tomorrow at 9:00')).toBeVisible();
   await dialog.getByRole('button', { name: 'Add reminder' }).click();
   await expect(main(page).getByRole('list', { name: 'Tomorrow' })).toContainText(
     'Water the plants',
   );
   await openSection(page, /Tasks/);
   await expect(main(page).getByRole('checkbox', { name: 'Water the plants' })).toBeVisible();
+});
+
+test('any day can be picked, and Enter adds the task', async ({ page }) => {
+  await openSection(page, /Tasks/);
+  await main(page).getByRole('button', { name: 'New task' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New task' });
+  await dialog.getByRole('button', { name: 'Pick a date' }).click();
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await page.getByRole('gridcell').getByText('20', { exact: true }).click();
+  await expect(dialog.getByRole('button', { name: /20/ })).toBeVisible();
+  await dialog.getByRole('radio', { name: 'None' }).click();
+  await dialog.getByLabel('What needs doing?').fill('Renew the passport');
+  await page.keyboard.press('Enter');
+  await expect(
+    main(page).getByRole('button', { name: /^Due .*20.*: Renew the passport$/ }),
+  ).toBeVisible();
+  await openSection(page, /Reminders/);
+  await expect(main(page).getByText(/^No reminders\./)).toBeVisible();
 });

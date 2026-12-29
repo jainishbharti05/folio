@@ -17,6 +17,18 @@
   border-radius: 18px;
 }
 
+.modal[data-wide='true'] {
+  width: min(620px, 100%);
+}
+
+.modal[data-wide='true'] .dialog {
+  padding: 28px;
+}
+
+.modal[data-wide='true'] .title {
+  margin-bottom: 16px;
+}
+
 .dialog {
   padding: 22px;
   outline: none;
@@ -36,4 +48,10 @@
   justify-content: flex-end;
   gap: 10px;
   margin-top: 22px;
+}
+
+@media (max-width: 700px) {
+  .modal[data-wide='true'] .dialog {
+    padding: 22px 18px;
+  }
 }

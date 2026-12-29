@@ -1,5 +1,5 @@
 import { pushMessageSchema } from '@folio/protocol';
-import { formatDue, type Viewer } from '../data/task-dates';
+import { formatDue, inSentence, type Viewer } from '../data/task-dates';
 
 export interface NotificationText {
   title: string;
@@ -43,8 +43,4 @@ export function describeMessage(data: unknown, viewer: Viewer): NotificationText
     tag,
     path: isInNote ? `/notes/${pageId}?task=${taskId}` : `/tasks?task=${taskId}`,
   };
-}
-
-function inSentence(due: string): string {
-  return due.replace(/^(Today|Tomorrow|Yesterday)/, (day) => day.toLowerCase());
 }
