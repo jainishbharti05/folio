@@ -1,4 +1,6 @@
 import { deleteDB, openDB, type IDBPDatabase } from 'idb';
+import { recoverEdits } from './document-rows';
+import { EditJournal, type JournalStorage } from './edit-journal';
 import { LOCAL_SCHEMA_VERSION, upgradeLocalSchema, type LocalSchema } from './schema';
 
 export type StoreEvent =
@@ -15,19 +17,22 @@ type StoreListener = (event: StoreEvent, fromOtherTab: boolean) => void;
 /** Everything one account has on this device. Open tabs share it and hear each other's changes. */
 export class LocalStore {
   readonly db: IDBPDatabase<LocalSchema>;
+  /** Null where there is no `localStorage`, as in tests. */
+  readonly journal: EditJournal | null;
   readonly #name: string;
   readonly #listeners = new Set<StoreListener>();
   readonly #channel: BroadcastChannel;
 
-  private constructor(name: string, db: IDBPDatabase<LocalSchema>) {
+  private constructor(name: string, db: IDBPDatabase<LocalSchema>, journal: EditJournal | null) {
     this.db = db;
+    this.journal = journal;
     this.#name = name;
     this.#channel = new BroadcastChannel(name);
     this.#channel.onmessage = (message: MessageEvent<StoreEvent>) =>
       this.#notify(message.data, true);
   }
 
-  static async open(userId: string): Promise<LocalStore> {
+  static async open(userId: string, journalStorage?: JournalStorage): Promise<LocalStore> {
     const name = `folio-${userId}`;
     const db = await openDB<LocalSchema>(name, LOCAL_SCHEMA_VERSION, {
       upgrade: (database, oldVersion, _newVersion, transaction) => {
@@ -37,7 +42,10 @@ export class LocalStore {
       // Another tab is deleting or upgrading the database. Staying connected would block it.
       blocking: (_currentVersion, _newVersion, event) => (event.target as IDBDatabase).close(),
     });
-    return new LocalStore(name, db);
+    const journal = journalStorage ? new EditJournal(journalStorage, name) : null;
+    const store = new LocalStore(name, db, journal);
+    await recoverEdits(store);
+    return store;
   }
 
   subscribe(listener: StoreListener): () => void {
@@ -60,6 +68,7 @@ export class LocalStore {
   /** Removes this account's notes from the device. Edits that were not synced are lost. */
   async erase(): Promise<void> {
     this.close();
+    this.journal?.clear();
     await deleteDB(this.#name);
   }
 

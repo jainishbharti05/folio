@@ -18,7 +18,24 @@ export async function saveEdit(
   pageId: string,
   update: Uint8Array,
 ): Promise<void> {
-  await addRow(store, { pageId, update, unsentIn: pageId });
+  const forget = store.journal?.keep(pageId, update);
+  try {
+    await addRow(store, { pageId, update, unsentIn: pageId });
+  } finally {
+    forget?.();
+  }
+}
+
+/**
+ * Stores the edits that a closing tab could not finish storing. An edit that another open tab
+ * is storing right now may be here too. Having it twice changes nothing.
+ */
+export async function recoverEdits(store: LocalStore): Promise<void> {
+  for (const { key, pageId, update } of store.journal?.readAll() ?? []) {
+    const isOnDevice = (await store.db.getKey('pages', pageId)) !== undefined;
+    if (isOnDevice) await addRow(store, { pageId, update, unsentIn: pageId });
+    store.journal?.remove(key);
+  }
 }
 
 /** Stores something the server sent, then shows it to every tab. */

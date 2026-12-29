@@ -42,7 +42,7 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
       left = true;
     };
     const open = async () => {
-      const store = await LocalStore.open(userId);
+      const store = await LocalStore.open(userId, localStorage);
       const list = await PageList.open(store, {
         newId: () => crypto.randomUUID(),
         now: () => Date.now(),
