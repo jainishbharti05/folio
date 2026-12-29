@@ -1,4 +1,6 @@
 .popover {
+  max-height: 60dvh;
+  overflow: auto;
   min-width: 210px;
   background: var(--raise);
   box-shadow: var(--float);
@@ -22,11 +24,28 @@
   outline: none;
 }
 
+.name {
+  flex: 1;
+}
+
+.section + .section {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hair);
+}
+
+.heading {
+  padding: 4px 10px;
+  font: 550 var(--text-small) var(--sans);
+  color: var(--ink-soft);
+}
+
 .item svg {
   color: var(--ink-soft);
 }
 
-.item[data-focused] {
+.item[data-focused],
+.item[data-open] {
   background: var(--selected);
 }
 

@@ -4,15 +4,21 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./content": "./src/content/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."
   },
   "dependencies": {
     "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-code-block-lowlight": "^3.35.3",
+    "@tiptap/extension-details": "^3.35.3",
+    "@tiptap/extension-text-align": "^3.35.3",
     "@tiptap/pm": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
+    "highlight.js": "^11.11.2",
+    "lowlight": "^3.3.0",
     "yjs": "^13.6.33",
     "zod": "^4.6.7"
   }

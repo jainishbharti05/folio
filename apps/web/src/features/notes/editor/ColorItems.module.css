@@ -1,0 +1,12 @@
+.highlight {
+  width: 18px;
+  height: 18px;
+  box-shadow: inset 0 0 0 1px light-dark(#1c211f2e, #ffffff3d);
+  border-radius: 6px;
+}
+
+.letter {
+  width: 18px;
+  font: 640 17px/20px var(--serif);
+  text-align: center;
+}

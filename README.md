@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** phase 1 of 4, in progress. You can write, nest, move and delete notes, and they stay on your device with or without a server. Notes do not sync between devices yet.
+**Status:** phase 1 of 4, in progress. You can write, format, nest, move and delete notes, and they stay on your device with or without a server. Notes do not sync between devices yet.
 
 ## Run it
 

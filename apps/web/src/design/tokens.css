@@ -17,6 +17,20 @@
   /* Blue means "only on this device", and keyboard focus. Nothing else. */
   --here: light-dark(#1f6f9f, #7dbfe8);
   --red: light-dark(#b3352b, #ff9a8e);
+
+  /* Every text colour is easy to read on the panel and on every highlight: at least 5 to 1. */
+  --highlight-yellow: light-dark(#fbe9a8, #544610);
+  --highlight-green: light-dark(#d3eedd, #1d4835);
+  --highlight-pink: light-dark(#fbdce6, #58273c);
+  --highlight-orange: light-dark(#fcdfc4, #573415);
+  --highlight-violet: light-dark(#e4defa, #3d3565);
+  --text-red: light-dark(#a02d24, #ffb0a6);
+  --text-orange: light-dark(#874208, #fbbd85);
+  --text-gold: light-dark(#6b5000, #ecca60);
+  --text-green: light-dark(#1c6650, #8ad8bd);
+  --text-pink: light-dark(#95275a, #f8b0cc);
+  --text-violet: light-dark(#5843a5, #cabff8);
+
   --scrim: light-dark(#1c211f73, #000000a6);
 
   --edge: 0 1px 2px light-dark(#1c211f14, transparent), 0 0 0 1px light-dark(#1c211f0d, #ffffff12);

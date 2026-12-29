@@ -1,0 +1,61 @@
+import type { OpenDocument, Page } from '@folio/sync-client';
+import { EditorContent } from '@tiptap/react';
+import { useCallback, useRef, useState } from 'react';
+import { Cover } from '../../../design/Cover';
+import { LookMenu } from '../look/LookMenu';
+import { NoteIconBadge } from '../look/NoteIconBadge';
+import { useNoteLook } from '../look/useNoteLook';
+import screen from '../NoteScreen.module.css';
+import { NoteUnavailable } from '../NoteUnavailable';
+import { BlockHandle } from './BlockHandle';
+import { LinkDialog } from './LinkDialog';
+import './note-text.css';
+import { SelectionMenu } from './SelectionMenu';
+import { SlashMenu } from './SlashMenu';
+import { TitleField } from './TitleField';
+import { Toolbar } from './Toolbar';
+import { useNoteEditor } from './useNoteEditor';
+
+interface NoteBodyProps {
+  page: Page;
+  document: OpenDocument;
+}
+
+/** The toolbar and the note itself. Loaded on its own, because the editor is most of the code. */
+export default function NoteBody({ page, document }: NoteBodyProps) {
+  const [look, change] = useNoteLook(document.doc);
+  const [linking, setLinking] = useState(false);
+  const toolbar = useRef<HTMLDivElement>(null);
+  const openLink = useCallback(() => setLinking(true), []);
+  const focusToolbar = useCallback(() => toolbar.current?.querySelector('button')?.focus(), []);
+  const { editor, slashMenu } = useNoteEditor(document, {
+    onLink: openLink,
+    onToolbar: focusToolbar,
+  });
+
+  if (!editor) return <NoteUnavailable reason="newer-version" />;
+  return (
+    <div className={screen.body}>
+      <Toolbar editor={editor} toolbarRef={toolbar} onLink={openLink}>
+        <LookMenu look={look} onChange={change} />
+      </Toolbar>
+      <div className={screen.scroll}>
+        <Cover cover={look.cover} shape="wide" className={screen.cover} />
+        <article
+          className={screen.page}
+          data-font={look.font}
+          data-text-size={look.textSize}
+          data-width={look.width}
+        >
+          {look.icon && <NoteIconBadge icon={look.icon} />}
+          <TitleField document={document} isNew={page.title === '' && page.preview === ''} />
+          <EditorContent editor={editor} />
+          <BlockHandle editor={editor} />
+        </article>
+      </div>
+      <SelectionMenu editor={editor} onLink={openLink} />
+      <SlashMenu editor={editor} store={slashMenu} />
+      {linking && <LinkDialog editor={editor} onClose={() => setLinking(false)} />}
+    </div>
+  );
+}

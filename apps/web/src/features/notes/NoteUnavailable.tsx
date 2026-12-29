@@ -10,6 +10,10 @@ const MESSAGES = {
     title: "Couldn't open this note",
     text: 'Reading it from this device failed. The note was not changed.',
   },
+  'not-loaded': {
+    title: "Couldn't open the editor",
+    text: "Your notes on this device are safe. If trying again doesn't help, check your connection.",
+  },
   'newer-version': {
     title: 'Update Folio to open this note',
     text: 'It was changed by a newer version of the app. Your edits on this device are safe.',

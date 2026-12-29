@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { randomUUID } from 'node:crypto';
-import { getTitle } from '@folio/document';
+import { getTitle, SCHEMA_VERSION } from '@folio/document';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { OpenDocument, type LocalStore, type PageList } from '../src/index';
 import { openPageList, openTab, TOP, WORKSPACE } from './tools';
@@ -127,4 +127,16 @@ test('many small updates are merged into one without changing the text', async (
   await (await openDocument()).close();
   expect(await store.db.count('updates')).toBe(1);
   expect(getTitle((await openDocument()).doc).toJSON()).toBe('x'.repeat(205));
+});
+
+test('editing a page from an older version marks it as needing this one, reading does not', async () => {
+  const page = await store.db.get('pages', pageId);
+  if (!page) throw new Error('The page is missing.');
+  await store.db.put('pages', { ...page, schemaVersion: 1 });
+  const readVersion = async () => (await store.db.get('pages', pageId))?.schemaVersion;
+
+  const document = await openDocument();
+  expect(await readVersion()).toBe(1);
+  type(document, 'Trip');
+  await vi.waitFor(async () => expect(await readVersion()).toBe(SCHEMA_VERSION));
 });

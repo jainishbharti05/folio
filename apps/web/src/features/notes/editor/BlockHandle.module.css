@@ -1,0 +1,26 @@
+.handle {
+  z-index: 3;
+}
+
+.grip {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 27px;
+  margin-right: 6px;
+  border-radius: 6px;
+  color: var(--control);
+  cursor: grab;
+}
+
+.grip:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* A finger can't hover. The toolbar has the same actions. */
+@media (pointer: coarse) {
+  .handle {
+    display: none;
+  }
+}

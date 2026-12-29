@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { signIn, titleField, writeNote } from './steps';
+import { noteText, signIn, titleField, writeNote } from './steps';
 
 const WIDTHS = [390, 768, 1024, 1440];
 
 /** No sideways scrolling and no accessibility problems, at every width in both themes. */
-async function checkScreen(page: Page, name: string): Promise<void> {
+async function checkScreen(page: Page, name: string, popup = false): Promise<void> {
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     for (const width of WIDTHS) {
@@ -15,7 +15,9 @@ async function checkScreen(page: Page, name: string): Promise<void> {
         () => document.documentElement.scrollWidth - window.innerWidth,
       );
       expect(overflow, where).toBeLessThanOrEqual(0);
-      const { violations } = await new AxeBuilder({ page }).analyze();
+      // Popups are drawn after the page's landmarks, which is right for them.
+      const axe = new AxeBuilder({ page }).disableRules(popup ? ['region'] : []);
+      const { violations } = await axe.analyze();
       expect(
         violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join('\n')}`),
         where,
@@ -54,6 +56,45 @@ test('home and notes, empty and full', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Notes' }).click();
   await checkScreen(page, 'notes-list');
+});
+
+test('a note with every kind of formatting', async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  await writeNote(page, 'Website move');
+  const insert = async (query: string, text: string) => {
+    await page.keyboard.type(query);
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(text);
+  };
+  await page.keyboard.type('The old host stops at the end of January, including ');
+  await page.keyboard.press('ControlOrMeta+Shift+h');
+  await page.keyboard.type('the booking page');
+  await page.keyboard.press('ControlOrMeta+Shift+h');
+  await page.keyboard.type('.\n');
+  await insert('/callout', 'Keep the old address alive until March.');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await insert('/toggle', 'Who to ask');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Sunita, in the evening');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('```typescript ');
+  await page.keyboard.type('// Seconds\nconst ttl: number = 300;\nexport const host = "new";');
+  await expect(page.locator('.hljs-keyword').first()).toBeVisible();
+  const formatting = page.getByRole('toolbar', { name: 'Formatting' });
+  await formatting.getByRole('button', { name: 'Look of this note' }).click();
+  await page.getByRole('radio', { name: 'Globe' }).check({ force: true });
+  await checkScreen(page, 'look-menu', true);
+  await page.keyboard.press('Escape');
+  await checkScreen(page, 'formatting');
+
+  await noteText(page).getByText('The old host').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' /');
+  await expect(page.getByRole('listbox', { name: 'Insert a block' })).toBeVisible();
+  await checkScreen(page, 'slash-menu', true);
 });
 
 test('a phone can write a note and go back to the list', async ({ page }) => {

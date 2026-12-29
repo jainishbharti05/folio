@@ -1,0 +1,37 @@
+.tool {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--ink-soft);
+}
+
+.tool[data-hovered],
+.tool[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.tool[data-selected] {
+  background: var(--selected);
+  color: var(--ink);
+}
+
+.tool[data-disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Inside, because the scrolling toolbar would cut off a ring around the button. */
+.tool:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  .tool {
+    width: 44px;
+    height: 44px;
+  }
+}

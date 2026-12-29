@@ -1,4 +1,6 @@
 import { Outlet } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { preloadEditor } from '../features/notes/load-editor';
 import { PhoneTabs } from './PhoneTabs';
 import { Sidebar } from './Sidebar';
 import styles from './Shell.module.css';
@@ -6,6 +8,7 @@ import { useNewNoteShortcut } from './useNewNoteShortcut';
 
 export function Shell() {
   useNewNoteShortcut();
+  useEffect(preloadEditor, []);
   return (
     <div className={styles.app}>
       <a className={styles.skip} href="#main">

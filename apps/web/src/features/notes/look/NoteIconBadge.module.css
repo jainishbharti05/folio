@@ -1,0 +1,21 @@
+.badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin: -72px 0 20px;
+  background: var(--panel);
+  box-shadow: var(--edge);
+  border-radius: 14px;
+  color: var(--green);
+}
+
+@media (max-width: 700px) {
+  .badge {
+    width: 58px;
+    height: 58px;
+    margin-top: -54px;
+    margin-bottom: 14px;
+  }
+}
