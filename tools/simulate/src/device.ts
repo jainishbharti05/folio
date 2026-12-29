@@ -55,13 +55,14 @@ export class Device {
     return device;
   }
 
-  /** Opens a page as its screen would. The content may still have to arrive. */
+  /** Opens a page as its screen would: once it is listed. The content may still have to arrive. */
   async open(pageId: string): Promise<Screen> {
+    while (!this.list.getPages().some((page) => page.id === pageId)) await pause();
     const leave = this.sync.watch(pageId);
     for (;;) {
       const document = await OpenDocument.open(this.store, pageId, { now: () => Date.now() });
       if (document) return new Screen(document, leave);
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await pause();
     }
   }
 
@@ -70,6 +71,10 @@ export class Device {
     this.list.close();
     this.store.close();
   }
+}
+
+function pause(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 20));
 }
 
 export class Screen {
