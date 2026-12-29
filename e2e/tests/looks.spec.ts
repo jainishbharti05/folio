@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { noteText, signIn, titleField, writeNote } from './steps';
+import { chooseLook, noteText, signIn, titleField, writeNote } from './steps';
 
 const WIDTHS = [390, 768, 1024, 1440];
 
@@ -11,10 +11,10 @@ async function checkScreen(page: Page, name: string, popup = false): Promise<voi
     for (const width of WIDTHS) {
       const where = `${name}, ${colorScheme}, ${width} px`;
       await page.setViewportSize({ width, height: 900 });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth,
-      );
-      expect(overflow, where).toBeLessThanOrEqual(0);
+      // Popups move a moment after the window changes size.
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), where)
+        .toBeLessThanOrEqual(0);
       // Popups are drawn after the page's landmarks, which is right for them.
       const axe = new AxeBuilder({ page }).disableRules(popup ? ['region'] : []);
       const { violations } = await axe.analyze();
@@ -85,7 +85,7 @@ test('a note with every kind of formatting', async ({ page }) => {
   await expect(page.locator('.hljs-keyword').first()).toBeVisible();
   const formatting = page.getByRole('toolbar', { name: 'Formatting' });
   await formatting.getByRole('button', { name: 'Look of this note' }).click();
-  await page.getByRole('radio', { name: 'Globe' }).check({ force: true });
+  await chooseLook(page, 'Globe');
   await checkScreen(page, 'look-menu', true);
   await page.keyboard.press('Escape');
   await checkScreen(page, 'formatting');

@@ -22,8 +22,10 @@ export function BlockHandle({ editor }: { editor: Editor }) {
   const hovered = useRef(-1);
   const [isOpen, setIsOpen] = useState(false);
 
+  // The library reports -1 when it hides the handle, which can happen just as the menu opens.
+  // The menu still belongs to the block the handle was last beside.
   const rememberBlock = useCallback(({ pos }: { pos: number }) => {
-    hovered.current = pos;
+    if (pos >= 0) hovered.current = pos;
   }, []);
   const findBlock = (): FoundBlock | null => {
     const node = hovered.current < 0 ? null : editor.state.doc.nodeAt(hovered.current);

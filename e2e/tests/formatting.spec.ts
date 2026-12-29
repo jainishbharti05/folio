@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { noteText, signIn, titleField, writeNote } from './steps';
+import { chooseLook, noteText, signIn, titleField, writeNote } from './steps';
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -246,6 +246,7 @@ test('selected text brings up the most used tools', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+a');
   await menu.getByRole('button', { name: 'Highlight' }).click();
   await expect(noteText(page).locator('mark')).toHaveText('Night train');
+  await expect(noteText(page)).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(menu).toBeHidden();
 });
@@ -276,11 +277,10 @@ test('cover, icon, font and width are part of the note', async ({ page, context 
   await expect(titleField(other)).toHaveValue('Trip');
 
   await tool(page, 'Look of this note').click();
-  const look = page.getByRole('dialog', { name: 'Look of this note' });
-  await look.getByRole('radio', { name: 'Leaves' }).check({ force: true });
-  await look.getByRole('radio', { name: 'Map' }).check({ force: true });
-  await look.getByRole('radio', { name: 'Serif' }).check({ force: true });
-  await look.getByRole('radio', { name: 'Wide' }).check({ force: true });
+  await chooseLook(page, 'Leaves');
+  await chooseLook(page, 'Map');
+  await chooseLook(page, 'Serif');
+  await chooseLook(page, 'Wide');
   await page.keyboard.press('Escape');
   await expect(tool(page, 'Look of this note')).toBeFocused();
 
