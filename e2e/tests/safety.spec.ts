@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { loseServer, noteText, signIn, syncStatus, titleField, tree, writeNote } from './steps';
 
@@ -65,9 +66,11 @@ test('when the device cannot save, the app says so and then recovers', async ({ 
 test('signing out removes the notes from this device, and signing in brings them back', async ({
   page,
 }) => {
+  // Asha's account is shared by all browsers in the run, so the note needs a name of its own.
+  const title = `Trip ${randomUUID()}`;
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue as Asha Rao' }).click();
-  await writeNote(page, 'Trip', 'Night train');
+  await writeNote(page, title, 'Night train');
   await expect(syncStatus(page, 'Synced')).toBeVisible();
   await openSignOut(page);
   const dialog = page.getByRole('dialog', { name: 'Sign out?' });
@@ -77,7 +80,7 @@ test('signing out removes the notes from this device, and signing in brings them
   await expect(page.getByRole('button', { name: 'Continue as Asha Rao' })).toBeVisible();
   expect(await page.evaluate(() => indexedDB.databases())).toEqual([]);
   await page.getByRole('button', { name: 'Continue as Asha Rao' }).click();
-  await tree(page).getByRole('link', { name: 'Trip' }).first().click();
+  await tree(page).getByRole('link', { name: title }).click();
   await expect(noteText(page)).toHaveText('Night train');
 });
 

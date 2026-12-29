@@ -32,10 +32,12 @@ test('two browsers, one goes offline and comes back, and no edit is lost', async
   await expect(tree(page).getByRole('img', { name: 'Not synced yet' })).toBeVisible();
 
   await noteText(second).click();
-  // The browser needs a moment after the click before keys move the cursor.
+  // The editor puts its own cursor back up to 20 ms after the click. So this looks a little
+  // later than the key press, and presses again if the cursor moved away.
   await expect
     .poll(async () => {
       await second.keyboard.press('Home');
+      await second.waitForTimeout(50);
       return second.evaluate(() => getSelection()?.anchorOffset);
     })
     .toBe(0);
