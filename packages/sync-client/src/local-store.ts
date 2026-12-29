@@ -1,38 +1,48 @@
 import { deleteDB, openDB, type IDBPDatabase } from 'idb';
-import { LOCAL_SCHEMA_VERSION, type LocalSchema } from './schema';
+import { EditJournal, type JournalStorage } from './edit-journal';
+import { LOCAL_SCHEMA_VERSION, upgradeLocalSchema, type LocalSchema } from './schema';
 
 export type StoreEvent =
-  { type: 'pages-changed' } | { type: 'document-updated'; pageId: string; update: Uint8Array };
+  | { type: 'pages-changed' }
+  /** A change to the page list waits for the server. */
+  | { type: 'command-added' }
+  /** `unsent` is false for updates that came from the server. */
+  | { type: 'document-updated'; pageId: string; update: Uint8Array; unsent: boolean }
+  /** The server has confirmed edits of this page. */
+  | { type: 'edits-sent'; pageId: string };
 
-type StoreListener = (event: StoreEvent) => void;
+type StoreListener = (event: StoreEvent, fromOtherTab: boolean) => void;
 
 /** Everything one account has on this device. Open tabs share it and hear each other's changes. */
 export class LocalStore {
   readonly db: IDBPDatabase<LocalSchema>;
+  /** Null where there is no `localStorage`, as in tests. */
+  readonly journal: EditJournal | null;
   readonly #name: string;
   readonly #listeners = new Set<StoreListener>();
   readonly #channel: BroadcastChannel;
 
-  private constructor(name: string, db: IDBPDatabase<LocalSchema>) {
+  private constructor(name: string, db: IDBPDatabase<LocalSchema>, journal: EditJournal | null) {
     this.db = db;
+    this.journal = journal;
     this.#name = name;
     this.#channel = new BroadcastChannel(name);
-    this.#channel.onmessage = (message: MessageEvent<StoreEvent>) => this.#notify(message.data);
+    this.#channel.onmessage = (message: MessageEvent<StoreEvent>) =>
+      this.#notify(message.data, true);
   }
 
-  static async open(userId: string): Promise<LocalStore> {
+  static async open(userId: string, journalStorage?: JournalStorage): Promise<LocalStore> {
     const name = `folio-${userId}`;
     const db = await openDB<LocalSchema>(name, LOCAL_SCHEMA_VERSION, {
-      upgrade(database) {
-        database.createObjectStore('pages', { keyPath: 'id' });
-        const updates = database.createObjectStore('updates', { autoIncrement: true });
-        updates.createIndex('byPage', 'pageId');
-        database.createObjectStore('commands', { autoIncrement: true });
+      upgrade: (database, oldVersion, _newVersion, transaction) => {
+        // Aborting makes `openDB` fail, and the old version stays as it was.
+        upgradeLocalSchema(database, oldVersion, transaction).catch(() => transaction.abort());
       },
       // Another tab is deleting or upgrading the database. Staying connected would block it.
       blocking: (_currentVersion, _newVersion, event) => (event.target as IDBDatabase).close(),
     });
-    return new LocalStore(name, db);
+    const journal = journalStorage ? new EditJournal(journalStorage, name) : null;
+    return new LocalStore(name, db, journal);
   }
 
   subscribe(listener: StoreListener): () => void {
@@ -43,7 +53,7 @@ export class LocalStore {
   /** Tells this tab and the others. Call it after the transaction completes, never before. */
   publish(event: StoreEvent): void {
     this.#channel.postMessage(event);
-    this.#notify(event);
+    this.#notify(event, false);
   }
 
   close(): void {
@@ -55,10 +65,11 @@ export class LocalStore {
   /** Removes this account's notes from the device. Edits that were not synced are lost. */
   async erase(): Promise<void> {
     this.close();
+    this.journal?.clear();
     await deleteDB(this.#name);
   }
 
-  #notify(event: StoreEvent): void {
-    for (const listener of this.#listeners) listener(event);
+  #notify(event: StoreEvent, fromOtherTab: boolean): void {
+    for (const listener of this.#listeners) listener(event, fromOtherTab);
   }
 }

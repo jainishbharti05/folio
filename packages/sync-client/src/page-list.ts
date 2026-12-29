@@ -1,4 +1,5 @@
 import { createPageState, SCHEMA_VERSION, type Cover } from '@folio/document';
+import type { PageChange } from '@folio/protocol';
 import type { LocalStore } from './local-store';
 import {
   canMoveInto,
@@ -7,7 +8,7 @@ import {
   withDescendants,
   type PagePosition,
 } from './page-tree';
-import type { Page, PageChange } from './schema';
+import type { Page } from './schema';
 
 export interface PageListTools {
   newId: () => string;
@@ -85,6 +86,7 @@ export class PageList {
         createdAt: now,
         updatedAt: now,
         deletedWith: null,
+        headTag: null,
       };
       return {
         rows: [page],
@@ -153,11 +155,14 @@ export class PageList {
     writes.push(transaction.objectStore('commands').add({ id: this.#tools.newId(), change }));
     if (firstState) {
       const { pageId } = change;
-      writes.push(transaction.objectStore('updates').add({ pageId, update: firstState }));
+      writes.push(
+        transaction.objectStore('updates').add({ pageId, update: firstState, unsentIn: pageId }),
+      );
     }
     await Promise.all([...writes, transaction.done]);
 
     this.#store.publish({ type: 'pages-changed' });
+    this.#store.publish({ type: 'command-added' });
     await this.#reloading;
     return true;
   }

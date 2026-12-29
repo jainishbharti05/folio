@@ -8,6 +8,7 @@ import { useCreateNote } from '../../data/useCreateNote';
 import { useNow } from '../../data/useNow';
 import { IconButton } from '../../design/Button';
 import { Cover } from '../../design/Cover';
+import { UnsentMark } from '../../sync/UnsentMark';
 import styles from './NoteList.module.css';
 
 export function NoteList() {
@@ -45,7 +46,10 @@ function NoteListItem({ page, now }: { page: Page; now: number }) {
       <Link to="/notes/$pageId" params={{ pageId: page.id }} className={styles.item}>
         <span className={styles.title}>{pageTitle(page)}</span>
         <span className={styles.preview}>{page.preview || 'No text yet'}</span>
-        <span className={styles.edited}>{formatEdited(page.updatedAt, now)}</span>
+        <span className={styles.edited}>
+          {formatEdited(page.updatedAt, now)}
+          <UnsentMark pageId={page.id} />
+        </span>
         <Cover cover={page.cover} className={styles.cover} />
       </Link>
     </li>

@@ -47,20 +47,20 @@ Y.Doc
 
 ## Client storage (IndexedDB)
 
-One database per account, `folio-<userId>`. Week 4 has `pages`, `updates` and `commands`; the others arrive with the features that need them.
+One database per account, `folio-<userId>`. So far it has `pages`, `updates` and `commands`; the others arrive with the features that need them.
 
 | Store | Key | Value |
 | --- | --- | --- |
 | `workspaces` | `workspaceId` | Name, cover, my role, members (names, for assigning tasks offline) |
 | `pages` | `pageId` | Page-list row with title, preview and cover, my role, server schema version, head tag |
-| `updates` | auto-increment, indexed by `pageId` | Yjs updates. Merged into one when there are more than 200. |
-| `sync` | `pageId` | What the server has acknowledged, ids of blocks changed since. Added in week 6. |
+| `updates` | auto-increment, indexed by `pageId` and by `unsentIn` | Yjs updates. `unsentIn` is the page id until the server confirms the update, then it is removed. Merged when there are more than 200, sent and unsent apart. |
 | `commands` | auto-increment | Page-list commands waiting to be sent |
 | `images` | `imageId` | File, upload state |
 | `tasks` | `[pageId, taskId]` | Index for Tasks. Rebuilt from documents. |
 | `meta` | name | Client storage version, last sync time |
 
-- **Each edit is a transaction of its own, committed at once.** An earlier version also updated a counter and the page list in it, and a browser test lost the last letters when the tab closed right after typing. Now the page list is updated afterwards, and opening the page repairs it if that step was missed. Week 6 must record what is unsent without slowing this write down.
+- **Each edit is also in `localStorage` until its transaction is done.** A browser may drop a write that has started when the tab closes, and `localStorage` writes at once. The next start stores what is left there. Pastes over 100 KB skip this.
+- **Each edit is a transaction of its own, committed at once.** An earlier version also updated a counter and the page list in it, and a browser test lost the last letters when the tab closed right after typing. Now the page list is updated afterwards, and opening the page repairs it if that step was missed. What is unsent is part of the same row, so recording it costs no second write.
 - "Saved on this device" appears only after that transaction completes. y-indexeddb does not report when a write finishes or fails, which is one reason I would not use it ([ADR 2](adr/0002-own-client-store.md)).
 - The app asks for persistent storage (`navigator.storage.persist()`). Browsers may refuse, and may then clear data under disk pressure. Settings shows the answer and space used.
 - **Growth:** old updates are merged locally as on the server. Images are the bulk. Synced images not viewed for 30 days are dropped and fetched again when needed. Unsynced data is never dropped automatically.

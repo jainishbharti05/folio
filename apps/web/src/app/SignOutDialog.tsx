@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { endSession } from '../data/api';
-import { useNotes, usePages } from '../data/NotesProvider';
+import { useNotes } from '../data/NotesProvider';
+import { useSyncStatus } from '../data/useSyncStatus';
 import { forgetAccount } from '../data/remembered-account';
 import { Button } from '../design/Button';
 import { Dialog } from '../design/Dialog';
@@ -10,10 +11,10 @@ interface SignOutDialogProps {
   onClose: () => void;
 }
 
-/** Always asks first, because until notes sync, signing out deletes the only copy. */
+/** Always asks first. Edits that never left this device would be lost. */
 export function SignOutDialog({ isOpen, onClose }: SignOutDialogProps) {
-  const { store } = useNotes();
-  const count = usePages().length;
+  const { store, sync } = useNotes();
+  const count = useSyncStatus().unsentPages.size;
   const [failed, setFailed] = useState(false);
 
   const signOut = async () => {
@@ -23,6 +24,7 @@ export function SignOutDialog({ isOpen, onClose }: SignOutDialogProps) {
       setFailed(true);
       return;
     }
+    sync.stop();
     await store.erase();
     // Last, so that other tabs reload only once the notes are gone.
     forgetAccount();
@@ -43,11 +45,13 @@ export function SignOutDialog({ isOpen, onClose }: SignOutDialogProps) {
         </>
       }
     >
-      {count > 0 && (
+      {count > 0 ? (
         <p>
-          {count === 1 ? '1 note is' : `${count} notes are`} only on this device. Signing out
-          deletes {count === 1 ? 'it' : 'them'} for good.
+          {count === 1 ? '1 note has' : `${count} notes have`} edits that are only on this device.
+          Signing out deletes them for good.
         </p>
+      ) : (
+        <p>Your notes are synced. They leave this device and come back when you sign in.</p>
       )}
       {failed && <p role="alert">Signing out needs a connection. Nothing was deleted.</p>}
     </Dialog>

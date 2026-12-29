@@ -43,18 +43,23 @@ sequenceDiagram
   C->>S: OPEN(page, my state vector)
   S-->>C: STATE(role, server state vector, changes I am missing)
   C->>C: apply, store
-  alt localSeq > ackedSeq, or the server is behind
-    C->>S: UPDATE(localSeq, changes the server is missing)
-    S-->>C: ACK(localSeq)
+  alt there are updates marked unsent
+    C->>S: UPDATE(seq, those updates merged)
+    S-->>C: ACK(seq)
+    C->>C: remove the marks
   end
 ```
 
-- The state vector alone cannot answer "do I have unsent changes?", because it does not cover deletions. The stored `localSeq` and `ackedSeq` answer it.
-- Changes made while the catch-up is running get a higher `localSeq` and go out as normal updates.
+- The state vector alone cannot answer "do I have unsent changes?", because it does not cover deletions. So every stored update carries a mark until the server confirms it.
+- One update per page is on its way at a time. Edits made meanwhile are merged into the next one, so a slow connection sends fewer, larger messages.
+- Each tab has its own connection and sends the edits made in it. Marks left by a closed tab are sent by the next one that catches up.
+- If an edit gets no answer for 15 s, the client treats the connection as dead and starts over.
 - Sending the same update twice is safe, so a lost `ACK` only costs a repeat.
 - Reconnect waits 1 s, doubling to 30 s with random spread. It retries at once when the browser reports it is online or the tab gets focus.
 
 **Pages that are not open.** Every page you can open, from your own notes, teams and shared notes, is stored on the device. On connect, on focus and every 60 s, the client asks for a list of head tags (snapshot generation, number of updates, highest id). It fetches pages whose tag changed with `OPEN(once)`. The server answers from Postgres without creating a room, so 500 stored pages do not mean 500 documents in server memory.
+
+**A page that is gone.** If a page on this device is no longer in the list, the client asks once more and then removes it. If it had unsent edits, they become a new note in My notes, and the app says so. Nobody has to notice in time to save them.
 
 ## Rooms
 

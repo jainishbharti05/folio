@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { chooseLook, noteText, signIn, titleField, writeNote } from './steps';
+import { chooseLook, noteText, signIn, syncStatus, titleField, writeNote } from './steps';
 
 const WIDTHS = [390, 768, 1024, 1440];
 
@@ -95,6 +95,20 @@ test('a note with every kind of formatting', async ({ page }) => {
   await page.keyboard.type(' /');
   await expect(page.getByRole('listbox', { name: 'Insert a block' })).toBeVisible();
   await checkScreen(page, 'slash-menu', true);
+});
+
+test('the sync states', async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  await writeNote(page, 'Trip to Hampi', 'Night train on the 16th');
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await page.context().setOffline(true);
+  await page.keyboard.type('\nBicycles from the station');
+  await expect(noteText(page).locator('.unsent').filter({ hasText: 'Bicycles' })).toBeVisible();
+  await checkScreen(page, 'offline');
+  await syncStatus(page, 'Offline, saved on this device').click();
+  await expect(page.getByRole('dialog', { name: 'Sync details' })).toBeVisible();
+  await checkScreen(page, 'sync-details', true);
 });
 
 test('a phone can write a note and go back to the list', async ({ page }) => {

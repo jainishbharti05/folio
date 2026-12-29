@@ -8,8 +8,8 @@ One place, always the same: top right of every screen. On phones only the mark i
 | --- | --- | --- | --- |
 | Synced | Everything is confirmed | Synced | None |
 | Syncing | Unconfirmed for more than 1.5 s while connected | Syncing | On unconfirmed blocks, after the same 1.5 s |
-| Offline | No connection | Offline, saved on this device | On unconfirmed blocks |
-| Reconnecting | Trying again | Reconnecting, saved on this device | On unconfirmed blocks |
+| Offline | No connection | Offline, saved on this device | On unconfirmed blocks, and a dot beside the note in lists |
+| Reconnecting | The connection was just lost, first try to get it back | Reconnecting, saved on this device | On unconfirmed blocks |
 | Not saved | Writing to this device failed | Not saved, device is full | Red, on blocks at risk |
 | No access | Server refused edits | Your access changed | See the dialog below |
 

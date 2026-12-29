@@ -1,6 +1,12 @@
 import { randomCover } from '@folio/document';
 import type { Account, Workspace } from '@folio/protocol';
-import { LocalStore, PageList, type Page } from '@folio/sync-client';
+import {
+  openLocalStore,
+  PageList,
+  SyncEngine,
+  type LocalStore,
+  type Page,
+} from '@folio/sync-client';
 import {
   createContext,
   use,
@@ -10,10 +16,14 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useNotice } from '../design/Notice';
+import { openSyncSocket, syncApi } from './api';
+
 export interface Notes {
   account: Account;
   store: LocalStore;
   list: PageList;
+  sync: SyncEngine;
 }
 
 const NotesContext = createContext<Notes | null>(null);
@@ -27,8 +37,10 @@ interface NotesProviderProps {
 
 /** Opens this account's notes on the device. Nothing here waits for the network. */
 export function NotesProvider({ account, unavailable, children }: NotesProviderProps) {
-  const [notes, setNotes] = useState<Pick<Notes, 'store' | 'list'> | 'unavailable' | null>(null);
+  const [notes, setNotes] = useState<Omit<Notes, 'account'> | 'unavailable' | null>(null);
   const userId = account.user.id;
+  const personalWorkspaceId = findPersonalWorkspace(account).id;
+  const showNotice = useNotice();
 
   useEffect(() => {
     let left = false;
@@ -36,13 +48,28 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
       left = true;
     };
     const open = async () => {
-      const store = await LocalStore.open(userId);
+      const store = await openLocalStore(userId, localStorage);
       const list = await PageList.open(store, {
         newId: () => crypto.randomUUID(),
         now: () => Date.now(),
         newCover: () => randomCover(Math.random),
       });
+      const sync = new SyncEngine({
+        store,
+        api: syncApi,
+        openSocket: openSyncSocket,
+        personalWorkspaceId,
+        newId: () => crypto.randomUUID(),
+        now: () => Date.now(),
+        random: Math.random,
+        onCopyKept: ({ title }) =>
+          showNotice({
+            text: `"${title || 'Untitled'}" was deleted elsewhere. Your unsynced edits are kept as a new note.`,
+          }),
+        onError: (error) => console.warn('Syncing stopped and will start again.', error),
+      });
       const release = () => {
+        sync.stop();
         list.close();
         store.close();
       };
@@ -51,11 +78,15 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
         return;
       }
       close = release;
-      setNotes({ store, list });
+      sync.start();
+      setNotes({ store, list, sync });
     };
     open().catch(() => setNotes('unavailable'));
     return () => close();
-  }, [userId]);
+  }, [userId, personalWorkspaceId, showNotice]);
+
+  const sync = notes && notes !== 'unavailable' ? notes.sync : null;
+  useEffect(() => (sync ? followBrowser(sync) : undefined), [sync]);
 
   if (notes === 'unavailable') return unavailable;
   if (!notes) return null;
@@ -75,7 +106,25 @@ export function usePages(): readonly Page[] {
 
 export function usePersonalWorkspace(): Workspace {
   const { account } = useNotes();
+  return findPersonalWorkspace(account);
+}
+
+function findPersonalWorkspace(account: Account): Workspace {
   const personal = account.workspaces.find((workspace) => workspace.kind === 'personal');
   if (!personal) throw new Error('Every account has a personal workspace.');
   return personal;
+}
+
+/** Tries at once when the network or the person comes back, instead of at the next retry. */
+function followBrowser(sync: SyncEngine): () => void {
+  const listening = new AbortController();
+  const { signal } = listening;
+  const onNetwork = () => sync.setNetwork(navigator.onLine);
+  onNetwork();
+  window.addEventListener('online', onNetwork, { signal });
+  window.addEventListener('offline', onNetwork, { signal });
+  document.addEventListener('visibilitychange', () => !document.hidden && sync.retryNow(), {
+    signal,
+  });
+  return () => listening.abort();
 }

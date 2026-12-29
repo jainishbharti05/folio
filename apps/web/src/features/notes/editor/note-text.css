@@ -383,3 +383,25 @@
     min-height: 44px;
   }
 }
+
+/* Only on this device. The mark sits in the margin, so nothing moves when it goes. */
+.note-text > * {
+  position: relative;
+}
+
+.note-text > *::after {
+  content: '';
+  position: absolute;
+  top: 0.55em;
+  left: -14px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--here);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.note-text > .unsent::after {
+  opacity: 1;
+}

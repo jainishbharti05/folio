@@ -6,6 +6,10 @@ const MESSAGES = {
     title: "This note isn't here",
     text: 'It was deleted, or it was never on this device.',
   },
+  'not-here': {
+    title: "This note isn't on this device yet",
+    text: 'It opens as soon as there is a connection.',
+  },
   unreadable: {
     title: "Couldn't open this note",
     text: 'Reading it from this device failed. The note was not changed.',
@@ -28,7 +32,7 @@ export function NoteUnavailable({ reason }: { reason: UnavailableReason }) {
     <div className={styles.message}>
       <h1>{title}</h1>
       <p>{text}</p>
-      {reason !== 'missing' && (
+      {reason !== 'missing' && reason !== 'not-here' && (
         <Button look="main" onPress={() => window.location.reload()}>
           {reason === 'newer-version' ? 'Update now' : 'Try again'}
         </Button>

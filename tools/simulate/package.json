@@ -1,0 +1,22 @@
+{
+  "name": "@folio/simulate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@folio/db": "workspace:*",
+    "@folio/document": "workspace:*",
+    "@folio/protocol": "workspace:*",
+    "@folio/server": "workspace:*",
+    "@folio/sync-client": "workspace:*",
+    "fake-indexeddb": "^6.2.9",
+    "ws": "^8.23.4",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
+  }
+}

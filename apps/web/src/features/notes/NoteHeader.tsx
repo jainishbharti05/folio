@@ -5,7 +5,7 @@ import { usePages, usePersonalWorkspace } from '../../data/NotesProvider';
 import { pageTitle } from '../../data/page-title';
 import styles from './NoteHeader.module.css';
 import { NoteMenu } from './NoteMenu';
-import { SaveStatus } from './SaveStatus';
+import { SyncStatus } from '../../sync/SyncStatus';
 
 interface NoteHeaderProps {
   page: Page;
@@ -31,7 +31,7 @@ export function NoteHeader({ page, document }: NoteHeaderProps) {
         <span aria-hidden>/</span>
         <strong>{pageTitle(page)}</strong>
       </div>
-      {document && <SaveStatus document={document} />}
+      {document && <SyncStatus document={document} />}
       <NoteMenu page={page} />
     </header>
   );

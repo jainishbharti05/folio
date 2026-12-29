@@ -1,14 +1,21 @@
 import { expect, type Page } from '@playwright/test';
+import { APP_ORIGIN } from '../ports';
 
 export async function signIn(page: Page, name = 'Asha Rao'): Promise<void> {
+  // A new person with this name. The sign-in screen has its own test.
+  const response = await page.request.post('/api/test/sign-in', {
+    data: { name },
+    headers: { origin: APP_ORIGIN },
+  });
+  expect(response.ok()).toBe(true);
   await page.goto('/');
-  await page.getByRole('button', { name: `Continue as ${name}` }).click();
   await expect(page.getByRole('heading', { name: 'Write your first note' })).toBeVisible();
 }
 
 /** Cuts the server off. The app's own files still load; opening them offline comes in week 7. */
 export async function loseServer(page: Page): Promise<void> {
   await page.context().route('**/api/**', (route) => route.abort('internetdisconnected'));
+  await page.context().routeWebSocket('**/api/sync', (socket) => socket.close());
 }
 
 export function titleField(page: Page) {
@@ -46,4 +53,9 @@ export async function chooseLook(page: Page, name: string): Promise<void> {
   const radio = page.getByRole('radio', { name, exact: true });
   await page.locator('label').filter({ has: radio }).click();
   await expect(radio).toBeChecked();
+}
+
+/** What the header says about where the work is. */
+export function syncStatus(page: Page, text: string) {
+  return page.getByRole('main').getByRole('button', { name: text, exact: true });
 }

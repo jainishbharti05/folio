@@ -2,6 +2,7 @@ import { canOpen } from '@folio/document';
 import { OpenDocument, type Page } from '@folio/sync-client';
 import { Suspense } from 'react';
 import { usePages } from '../../data/NotesProvider';
+import { useSyncStatus } from '../../data/useSyncStatus';
 import { Cover } from '../../design/Cover';
 import { NoteBody } from './load-editor';
 import { NoteHeader } from './NoteHeader';
@@ -19,8 +20,10 @@ export function NoteScreen({ pageId }: { pageId: string }) {
 
 function OpenNote({ page }: { page: Page }) {
   const document = useOpenDocument(page.id);
-  if (document === 'missing' || document === 'unreadable') {
-    return <NoteUnavailable reason={document} />;
+  const { connection } = useSyncStatus();
+  if (document === 'unreadable') return <NoteUnavailable reason="unreadable" />;
+  if (document === 'not-here' && connection === 'offline') {
+    return <NoteUnavailable reason="not-here" />;
   }
 
   const ready = document instanceof OpenDocument ? document : null;

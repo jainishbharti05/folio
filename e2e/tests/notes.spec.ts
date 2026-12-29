@@ -28,6 +28,29 @@ test('text typed right before the tab closes is not lost', async ({ page, contex
   await expect(noteText(again)).toHaveText('Night train on the 16th');
 });
 
+test('text is safe even if the browser never got to store it', async ({ page, context }) => {
+  await writeNote(page, 'Trip', 'Night train');
+  const address = page.url();
+  // A transaction that never ends keeps the next edits out of the database.
+  await page.evaluate(async () => {
+    const [info] = await indexedDB.databases();
+    const opening = indexedDB.open(info?.name ?? '');
+    await new Promise((resolve) => (opening.onsuccess = resolve));
+    const rows = opening.result.transaction('updates', 'readwrite').objectStore('updates');
+    const keepBusy = () => {
+      rows.count().onsuccess = keepBusy;
+    };
+    await new Promise((resolve) => (rows.count().onsuccess = resolve));
+    keepBusy();
+  });
+  await page.keyboard.type(' on the 16th');
+  await page.close();
+
+  const again = await context.newPage();
+  await again.goto(address);
+  await expect(noteText(again)).toHaveText('Night train on the 16th');
+});
+
 test('two tabs on one note stay the same', async ({ page, context }) => {
   await writeNote(page, 'Trip', 'Night train');
   const other = await context.newPage();

@@ -1,5 +1,6 @@
-import { SCHEMA_VERSION, summarize, type PageSummary } from '@folio/document';
+import { SCHEMA_VERSION, summarize } from '@folio/document';
 import * as Y from 'yjs';
+import { loadUpdates, saveEdit, saveSummary } from './document-rows';
 import type { LocalStore } from './local-store';
 
 /** `failed` means the last edits exist only in memory, for example because the disk is full. */
@@ -12,8 +13,8 @@ export interface OpenDocumentOptions {
 }
 
 const DEFAULT_RETRY_DELAY_MS = 5_000;
-/** Loading many small updates is slower than loading one, so they are merged past this count. */
-const MERGE_ABOVE = 200;
+/** Edits from others arrive in bursts, so the page list follows them with a short delay. */
+const FOLLOW_DELAY_MS = 300;
 
 /** A page document that saves itself. Every edit is on its way to the disk before typing goes on. */
 export class OpenDocument {
@@ -28,6 +29,7 @@ export class OpenDocument {
   /** Edits that could not be saved. They are tried again together. */
   #failed: Uint8Array[] = [];
   #retryTimer: ReturnType<typeof setTimeout> | undefined;
+  #followTimer: ReturnType<typeof setTimeout> | undefined;
   #state: SaveState = 'saved';
   #closed = false;
 
@@ -41,6 +43,7 @@ export class OpenDocument {
         // It is stored already, so `this` as origin keeps it from being saved again. An edit
         // made here comes back too, and applying it a second time changes nothing.
         Y.applyUpdate(this.doc, event.update, this);
+        if (!event.unsent) this.#followOthers();
       }
     });
   }
@@ -60,7 +63,8 @@ export class OpenDocument {
     }
     Y.applyUpdate(document.doc, Y.mergeUpdates(updates), document);
     document.doc.on('update', document.#onUpdate);
-    await repairSummary(store, pageId, summarize(document.doc));
+    // The tab may have closed after an edit was saved but before the list heard about it.
+    await saveSummary(store, pageId, summarize(document.doc));
     return document;
   }
 
@@ -81,6 +85,7 @@ export class OpenDocument {
     this.#stopListening();
     this.#listeners.clear();
     clearTimeout(this.#retryTimer);
+    clearTimeout(this.#followTimer);
     while (this.#saving.size > 0 || this.#failed.length > 0) {
       await Promise.all(this.#saving);
       if (this.#failed.length === 0) continue;
@@ -96,9 +101,15 @@ export class OpenDocument {
 
   /** Starts at once and does not wait for earlier saves, so closing the tab loses nothing. */
   #save(update: Uint8Array): void {
-    const saving = saveUpdate(this.#store, this.pageId, update)
+    const saving = saveEdit(this.#store, this.pageId, update)
       .then(
-        () => this.#store.publish({ type: 'document-updated', pageId: this.pageId, update }),
+        () =>
+          this.#store.publish({
+            type: 'document-updated',
+            pageId: this.pageId,
+            update,
+            unsent: true,
+          }),
         () => this.#failed.push(update),
       )
       .then(async () => {
@@ -119,7 +130,16 @@ export class OpenDocument {
     }
     this.#setState('saved');
     // The list can be a moment behind the document. If this fails, opening the page repairs it.
-    await saveSummary(this.#store, this.pageId, summarize(this.doc), this.#now()).catch(ignore);
+    // The edit may have used blocks that older versions don't know, so the page needs this one now.
+    const edit = { schemaVersion: SCHEMA_VERSION, updatedAt: this.#now() };
+    await saveSummary(this.#store, this.pageId, summarize(this.doc), edit).catch(ignore);
+  }
+
+  #followOthers(): void {
+    this.#followTimer ??= setTimeout(() => {
+      this.#followTimer = undefined;
+      void saveSummary(this.#store, this.pageId, summarize(this.doc)).catch(ignore);
+    }, FOLLOW_DELAY_MS);
   }
 
   #retry(): void {
@@ -142,68 +162,4 @@ function ignore(): void {
 
 function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
-async function saveUpdate(store: LocalStore, pageId: string, update: Uint8Array): Promise<void> {
-  const transaction = store.db.transaction('updates', 'readwrite');
-  const added = transaction.store.add({ pageId, update });
-  // Without this, the browser drops the transaction if the tab closes in the next moment.
-  transaction.commit();
-  await Promise.all([added, transaction.done]);
-}
-
-/**
- * Copies the title, first words and cover to the page list. The edit may have used blocks that
- * older versions don't know, so from now on the page needs this version.
- */
-async function saveSummary(
-  store: LocalStore,
-  pageId: string,
-  summary: PageSummary,
-  editedAt: number,
-): Promise<void> {
-  const transaction = store.db.transaction('pages', 'readwrite');
-  const page = await transaction.store.get(pageId);
-  if (page) {
-    const schemaVersion = Math.max(page.schemaVersion, SCHEMA_VERSION);
-    await transaction.store.put({ ...page, ...summary, schemaVersion, updatedAt: editedAt });
-  }
-  await transaction.done;
-  store.publish({ type: 'pages-changed' });
-}
-
-/** The tab may have closed after an edit was saved but before the list heard about it. */
-async function repairSummary(
-  store: LocalStore,
-  pageId: string,
-  summary: PageSummary,
-): Promise<void> {
-  const page = await store.db.get('pages', pageId);
-  if (!page) return;
-  const current =
-    page.title === summary.title &&
-    page.preview === summary.preview &&
-    JSON.stringify(page.cover) === JSON.stringify(summary.cover);
-  if (!current) await saveSummary(store, pageId, summary, page.updatedAt);
-}
-
-async function loadUpdates(store: LocalStore, pageId: string): Promise<Uint8Array[]> {
-  const rows = await store.db.getAllFromIndex('updates', 'byPage', pageId);
-  if (rows.length > MERGE_ABOVE) await mergeStoredUpdates(store, pageId);
-  return rows.map((row) => row.update);
-}
-
-/** One transaction reads, replaces and deletes, so an edit saved meanwhile is never dropped. */
-async function mergeStoredUpdates(store: LocalStore, pageId: string): Promise<void> {
-  const transaction = store.db.transaction('updates', 'readwrite');
-  const [rows, keys] = await Promise.all([
-    transaction.store.index('byPage').getAll(pageId),
-    transaction.store.index('byPage').getAllKeys(pageId),
-  ]);
-  const update = Y.mergeUpdates(rows.map((row) => row.update));
-  await Promise.all([
-    ...keys.map((key) => transaction.store.delete(key)),
-    transaction.store.add({ pageId, update }),
-    transaction.done,
-  ]);
 }

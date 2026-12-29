@@ -414,12 +414,18 @@ importers:
       '@folio/document':
         specifier: workspace:*
         version: link:../document
+      '@folio/protocol':
+        specifier: workspace:*
+        version: link:../protocol
       fractional-indexing:
         specifier: ^4.0.0
         version: 4.0.0
       idb:
         specifier: ^8.0.4
         version: 8.0.4
+      lib0:
+        specifier: ^0.2.121
+        version: 0.2.121
       yjs:
         specifier: ^13.6.33
         version: 13.6.33
@@ -433,6 +439,37 @@ importers:
       fast-check:
         specifier: ^5.0.1
         version: 5.0.1
+
+  tools/simulate:
+    dependencies:
+      '@folio/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@folio/document':
+        specifier: workspace:*
+        version: link:../../packages/document
+      '@folio/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      '@folio/server':
+        specifier: workspace:*
+        version: link:../../apps/server
+      '@folio/sync-client':
+        specifier: workspace:*
+        version: link:../../packages/sync-client
+      fake-indexeddb:
+        specifier: ^6.2.9
+        version: 6.2.9
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
+      yjs:
+        specifier: ^13.6.33
+        version: 13.6.33
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
 
 packages:
 

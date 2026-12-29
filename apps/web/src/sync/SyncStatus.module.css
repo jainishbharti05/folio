@@ -1,0 +1,95 @@
+.status {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.status[data-hovered],
+.status[aria-expanded='true'] {
+  background: var(--hover);
+}
+
+.status[data-tone='here'] {
+  color: var(--here);
+}
+
+.status[data-tone='problem'] {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.popover {
+  width: min(320px, 100vw - 24px);
+  background: var(--raise);
+  box-shadow: var(--float);
+  border-radius: 14px;
+}
+
+.dialog {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  outline: none;
+}
+
+.dialog h2 {
+  font: 600 var(--text-row) var(--sans);
+}
+
+.dialog ul {
+  display: grid;
+  gap: 2px;
+}
+
+.dialog a {
+  display: block;
+  overflow: hidden;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialog a:hover {
+  background: var(--hover);
+}
+
+.soft {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 700px) {
+  /* The mark stays, and screen readers still hear the words. */
+  .status:not([data-tone='problem']) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .status {
+    min-width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+
+  .status[data-tone='problem'] {
+    white-space: normal;
+  }
+}
