@@ -12,3 +12,9 @@ export { applyPageCommand, type CommandRefusal, type CommandResult } from './pag
 export { listPages, listPeopleWithAccess, type PageRow } from './page-list';
 export type { AccessRole, PageKind, WorkspaceKind } from './schema';
 export { ensurePersonalWorkspace, listWorkspaces, type WorkspaceSummary } from './workspaces';
+export {
+  compactPage,
+  listPagesToCompact,
+  type CompactionPolicy,
+  type CompactionResult,
+} from './compaction';

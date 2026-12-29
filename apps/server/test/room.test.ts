@@ -63,6 +63,23 @@ test('an edit is stored before anyone hears of it', async () => {
   expect(reader.received).toEqual([{ type: 'update', pageId: PAGE, update }]);
 });
 
+test('edits of several people at once reach everyone in one message, without their own', async () => {
+  const room = new Room(PAGE, EMPTY, storage);
+  const [asha, ben, reader] = [createMember(), createMember(), createMember()];
+  for (const member of [asha, ben, reader]) room.join(member, nothing);
+  const [fromAsha, fromBen] = [write('a'), write('b')];
+  room.submit(edit(asha, 1, fromAsha));
+  room.submit(edit(ben, 1, fromBen));
+  await room.settle();
+
+  const ack = { type: 'ack', pageId: PAGE, seq: 1 };
+  expect(asha.received).toEqual([ack, { type: 'update', pageId: PAGE, update: fromBen }]);
+  expect(ben.received).toEqual([ack, { type: 'update', pageId: PAGE, update: fromAsha }]);
+  expect(reader.received).toEqual([
+    { type: 'update', pageId: PAGE, update: Y.mergeUpdates([fromAsha, fromBen]) },
+  ]);
+});
+
 test('someone who joins while an edit is being stored still gets it', async () => {
   const { promise, resolve: finishStoring } = Promise.withResolvers<undefined>();
   storage.append.mockReturnValue(promise);

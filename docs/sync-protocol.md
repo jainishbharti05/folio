@@ -66,7 +66,7 @@ sequenceDiagram
 A room is one page's Yjs document in memory on one server, plus its connections.
 
 - **Open:** the first connection loads snapshot and updates in one `REPEATABLE READ` transaction. Others wait for the same load.
-- **Edit:** decode, check role, commit, apply, acknowledge, broadcast. Updates that arrive within 20 ms share one transaction.
+- **Edit:** decode, check role, commit, apply, acknowledge, broadcast. Updates that arrive within 20 ms share one transaction, and go out as one message to each member.
 - **Close:** 30 s after the last connection leaves. Nothing needs saving, because every update is already committed.
 
 **Limits:** 10 MB per update, because everything a device wrote offline is one update, 20 MB per document, 100 messages a second per connection. A connection with more than 8 MB waiting to be sent is closed and catches up when it reconnects.

@@ -25,9 +25,34 @@ Open http://localhost:8080 and continue as Asha or Ben, two test accounts that n
 pnpm check   # formatting, lint, module boundaries, types and tests
 pnpm --filter @folio/e2e exec playwright install chromium webkit   # once
 pnpm e2e     # the app in real browsers
+pnpm sim     # 50 devices on one page
 ```
 
 The tests use the Postgres from Docker Compose and create their own temporary databases.
+
+## Does it hold up?
+
+`pnpm sim` starts 50 devices without a screen. Each has its own storage and connection, and runs the same sync code as the app. For a minute they all type into one page, and 10 of them keep losing their connection.
+
+| 50 people, one page, 60 seconds                  | Measured | Target |
+| ------------------------------------------------ | -------- | ------ |
+| Edits lost, of about 11,000                      | 0        | 0      |
+| All 50 devices and the database equal at the end | yes      | yes    |
+| Edit to every connected device, median           | 38 ms    |        |
+| Edit to every connected device, 95th percentile  | 153 ms   | 250 ms |
+| All equal after the last edit or reconnect       | 67 ms    | 2 s    |
+| Server CPU, share of one core                    | 24%      |        |
+
+`pnpm sim --storage` types a 5,000-word page, one stored edit per keystroke, and compacts it.
+
+| One page of 5,000 words            | Before | After  |
+| ---------------------------------- | ------ | ------ |
+| Rows in Postgres                   | 33,028 | 1      |
+| Size of the edits                  | 679 KB | 66 KB  |
+| Loading the page from the database | 142 ms | 10 ms  |
+| Opening it on a new device         | 376 ms | 180 ms |
+
+Measured on 29 December 2026 on a cloud machine with 4 cores (Xeon, 2.1 GHz). The server, Postgres and all 50 devices share it, and there is no real network in between, so expect more delay over the internet. [How it is measured](docs/testing.md#the-50-client-script).
 
 ## Layout
 
@@ -39,7 +64,7 @@ The tests use the Postgres from Docker Compose and create their own temporary da
 | `packages/document`    | What a page is: title, text, cover, schema version                          |
 | `packages/sync-client` | Notes on the device, and the engine that keeps them in step with the server |
 | `packages/db`          | Migrations and every SQL query                                              |
-| `tools/simulate`       | Several devices without a screen, against the real server                   |
+| `tools/simulate`       | Devices without a screen against the real server, and `pnpm sim`            |
 | `e2e`                  | Browser tests                                                               |
 | `docs`                 | Architecture, decisions, design and the work plan                           |
 

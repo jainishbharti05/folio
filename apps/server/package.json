@@ -6,11 +6,13 @@
   "exports": {
     "./app": "./src/app.ts",
     "./auth": "./src/auth.ts",
-    "./config": "./src/config.ts"
+    "./config": "./src/config.ts",
+    "./compaction": "./src/worker/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "dev": "tsx watch --env-file=../../.env src/main.ts"
+    "dev": "tsx watch --env-file=../../.env src/main.ts",
+    "dev:worker": "tsx watch --env-file=../../.env src/worker.ts"
   },
   "dependencies": {
     "@folio/db": "workspace:*",
@@ -18,6 +20,7 @@
     "@folio/protocol": "workspace:*",
     "better-auth": "^1.7.32",
     "fastify": "^5.12.10",
+    "pino": "^10.4.0",
     "ws": "^8.23.4",
     "yjs": "^13.6.33",
     "zod": "^4.6.7"

@@ -10,3 +10,6 @@ test-results/
 *.pem
 *.key
 .DS_Store
+
+# Results of pnpm sim
+tools/simulate/results/
