@@ -75,6 +75,7 @@ test('notes can be nested, moved and reordered', async ({ page }) => {
 test('deleting a note removes the notes inside, and Undo brings all back', async ({ page }) => {
   await writeNote(page, 'Trip');
   await chooseAction(page, 'Trip', 'New note inside');
+  await expect(titleField(page)).toBeFocused();
   await page.keyboard.type('Packing');
   await expect(tree(page).getByRole('link', { name: 'Packing' })).toBeVisible();
 
