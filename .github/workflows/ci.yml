@@ -88,6 +88,16 @@ jobs:
         if: failure()
         run: cat test-results/*/error-context.md
         working-directory: e2e
+      - name: Show how long each step of a failed test took
+        if: failure()
+        run: |
+          for trace in test-results/*/trace.zip; do
+            echo "$trace"
+            pnpm exec playwright trace open "$trace"
+            pnpm exec playwright trace actions
+            pnpm exec playwright trace close
+          done
+        working-directory: e2e
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
