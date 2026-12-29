@@ -113,10 +113,12 @@ Redis is the fast path. Postgres is the truth.
 
 - After a commit, the server publishes the update and its row id to the channel `page:<id>`. Other servers with that room apply it and pass it on. Presence uses the same channel and is never stored.
 - Redis pub/sub does not redeliver. If a server misses a message, its users would silently see an old page. So every 10 s, and after any Redis reconnect, a server with an active room compares the ids it has applied with the rows in Postgres. It applies missing rows, or the snapshot if `generation` changed.
-- If Redis is down, edits still arrive, at most about 10 s late. Presence stops crossing servers.
-- With one server, an in-memory implementation of the same interface replaces Redis.
+- A server that gets its connection back also tells the others, because they may have missed what it stored meanwhile.
+- If Redis is down, edits still arrive, at most about 10 s late. People on the other server disappear after 25 s without news of them.
+- The channel `lists` says that a page was made, moved, renamed or shared, so the other server refreshes the lists of its own people.
+- With one server, `REDIS_URL` is empty and nothing is published.
 
-Sticky routing stays out until the load test shows that rooms on both servers cost too much.
+Sticky routing stays out. With 50 people on one page over two servers, each server used 19% of one core, against 24% for a single one.
 
 ## Schema versions
 

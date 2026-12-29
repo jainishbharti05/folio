@@ -2,7 +2,8 @@ import type { Person } from '../server-client';
 
 /** What the main thread gives each thread of clients. */
 export interface ClientsJob {
-  port: number;
+  /** One for each server. The clients take turns. */
+  ports: number[];
   pageId: string;
   people: Person[];
   /** Numbers of the clients this thread runs. They are unique across all threads. */

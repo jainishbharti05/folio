@@ -1,15 +1,32 @@
 import { sql } from 'kysely';
 import type { Database } from './database';
 
-export interface StoredDocument {
+/** Which part of a page someone has already. */
+export interface StoredPart {
+  /** Changes each time the page is compacted. */
+  generation: string;
+  /** The edits that are stored next to the snapshot. */
+  rowIds: string[];
+}
+
+export interface StoredDocument extends StoredPart {
   /** The version of the app this page needs at least. */
   schemaVersion: number;
-  /** Yjs updates that together make the document. */
+  /** Yjs updates that together make the document, or what is missing of it. */
   updates: Uint8Array[];
 }
 
-/** Null if there is no such page. Sees the page before or after a compaction, never between. */
-export async function loadDocument(db: Database, pageId: string): Promise<StoredDocument | null> {
+const NOTHING: StoredPart = { generation: '0', rowIds: [] };
+
+/**
+ * Null if there is no such page. Sees the page before or after a compaction, never between.
+ * With `known`, only the updates that aren't part of it.
+ */
+export async function loadDocument(
+  db: Database,
+  pageId: string,
+  known: StoredPart = NOTHING,
+): Promise<StoredDocument | null> {
   return db
     .transaction()
     .setIsolationLevel('repeatable read')
@@ -21,9 +38,29 @@ export async function loadDocument(db: Database, pageId: string): Promise<Stored
         .where('deleted_at', 'is', null)
         .executeTakeFirst();
       if (!page) return null;
+      const snapshot = await trx
+        .selectFrom('page_snapshots')
+        .select('generation')
+        .select((eb) =>
+          eb
+            .case()
+            .when('generation', '!=', known.generation)
+            .then(eb.ref('state'))
+            .end()
+            .as('state'),
+        )
+        .where('page_id', '=', pageId)
+        .executeTakeFirst();
+      const { rows } = await sql<{ id: string; update: Buffer | null }>`
+        SELECT id, CASE WHEN id <> ALL(${known.rowIds}::bigint[]) THEN update END AS update
+        FROM page_updates WHERE page_id = ${pageId} ORDER BY id
+      `.execute(trx);
+      const updates = [snapshot?.state, ...rows.map(({ update }) => update)];
       return {
         schemaVersion: page.schema_version,
-        updates: await readStoredUpdates(trx, pageId),
+        generation: snapshot?.generation ?? NOTHING.generation,
+        rowIds: rows.map(({ id }) => id),
+        updates: updates.filter((update) => update instanceof Uint8Array),
       };
     });
 }
@@ -47,16 +84,17 @@ export interface NewUpdate {
 /**
  * Stores edits of one page, all or none. `schemaVersion` is the newest app version among
  * their authors, because their edits may contain blocks that older versions don't know. The
- * worker finds the page through `page_changes` and refreshes what is derived from it.
+ * worker finds the page through `page_changes` and refreshes what is derived from it. Returns
+ * the ids of the new rows.
  */
 export async function appendUpdates(
   db: Database,
   pageId: string,
   updates: readonly NewUpdate[],
   schemaVersion: number,
-): Promise<void> {
-  await db.transaction().execute(async (trx) => {
-    await trx
+): Promise<string[]> {
+  return db.transaction().execute(async (trx) => {
+    const rows = await trx
       .insertInto('page_updates')
       .values(
         updates.map(({ authorId, update }) => ({
@@ -65,6 +103,7 @@ export async function appendUpdates(
           update: Buffer.from(update),
         })),
       )
+      .returning('id')
       .execute();
     await trx
       .updateTable('pages')
@@ -73,6 +112,7 @@ export async function appendUpdates(
       .where('schema_version', '<', schemaVersion)
       .execute();
     await trx.insertInto('page_changes').values({ page_id: pageId }).execute();
+    return rows.map(({ id }) => id);
   });
 }
 

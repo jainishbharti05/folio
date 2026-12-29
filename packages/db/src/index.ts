@@ -6,6 +6,7 @@ export {
   saveSummary,
   type NewUpdate,
   type StoredDocument,
+  type StoredPart,
 } from './documents';
 export { migrate } from './migrate';
 export { applyPageCommand, type CommandRefusal, type CommandResult } from './page-commands';

@@ -19,7 +19,7 @@ const LOADS = 5;
 
 /** Types a page with one stored edit per keystroke and compares it before and after compaction. */
 export async function measureStorage(database: TestDatabase, words: number) {
-  const setup = await ServerInProcess.start(database.url);
+  const setup = await ServerInProcess.start(database.url, null);
   const page = await createSharedPage(setup, database);
   await setup.stop();
   const keystrokes = await typeWords(database, page, words);
@@ -107,7 +107,7 @@ async function measure(database: TestDatabase, page: SharedPage) {
  * read the page from the database first.
  */
 async function openOnNewDevice(database: TestDatabase, { pageId, people }: SharedPage) {
-  const server = await ServerInProcess.start(database.url);
+  const server = await ServerInProcess.start(database.url, null);
   const [person] = people;
   if (!person) throw new Error('Nobody is there to open the page.');
   const metered = new MeteredServerClient(server.getPort);

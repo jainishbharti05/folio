@@ -105,7 +105,7 @@ test('a stored edit puts its page in the queue, and projecting it empties the qu
 
 test('an edit that arrives while its page is read stays in the queue', async () => {
   await appendUpdates(database.db, pageId, [{ authorId: userId, update: Uint8Array.of(1) }], 1);
-  let late: Promise<void> | undefined;
+  let late: Promise<unknown> | undefined;
   await projectTasks(database.db, pageId, () => {
     late = appendUpdates(database.db, pageId, [{ authorId: userId, update: Uint8Array.of(2) }], 1);
     return [];
