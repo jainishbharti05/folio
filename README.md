@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** phase 2 of 4. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. Sharing with other people comes in phase 4.
+**Status:** phase 3 of 4. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. Sharing with other people comes in phase 4.
 
 ## Run it
 
@@ -27,7 +27,7 @@ There is no Share button yet, so a command does it. Sign in once as Ben in a sec
 pnpm share http://localhost:8080/notes/the-id-of-the-note
 ```
 
-The note appears in Ben's list. Open it in both windows, side by side, and each sees the other's cursor.
+The note appears in Ben's list. Open it in both windows, side by side, and each sees the other's cursor. The same works for a drawing: move a shape in one window and watch it move in the other.
 
 ### See it open offline
 
@@ -100,7 +100,7 @@ Measured on 29 December 2026 on a cloud machine with 4 cores (Xeon, 2.1 GHz). Th
 | `apps/web`             | The app                                                                     |
 | `apps/server`          | HTTP API, sign-in and the sync server                                       |
 | `packages/protocol`    | Messages shared by the app and the server                                   |
-| `packages/document`    | What a page is: title, text, cover, schema version                          |
+| `packages/document`    | What a page is: title, text, drawings, cover, schema version                |
 | `packages/sync-client` | Notes on the device, and the engine that keeps them in step with the server |
 | `packages/db`          | Migrations and every SQL query                                              |
 | `tools/simulate`       | Devices without a screen against the real server, and `pnpm sim`            |

@@ -1,4 +1,6 @@
 import * as Y from 'yjs';
+import { drawingWords } from './drawing/describe';
+import { listElements, MAIN_DRAWING } from './drawing/drawing-fields';
 import type { Cover } from './look/cover/cover';
 import { changeLook, readLook } from './look/note-look';
 import { plainText } from './plain-text';
@@ -40,7 +42,7 @@ export interface PageSummary {
 export function summarize(doc: Y.Doc): PageSummary {
   return {
     title: getTitle(doc).toJSON().trim(),
-    preview: readPreview(getBody(doc)),
+    preview: readPreview(getBody(doc)) || drawingText(doc).slice(0, PREVIEW_LENGTH).trimEnd(),
     cover: readLook(doc).cover,
   };
 }
@@ -48,7 +50,13 @@ export function summarize(doc: Y.Doc): PageSummary {
 /** The title and one line per block, for copying a note as text. */
 export function getPlainText(doc: Y.Doc): string {
   const lines = [...textNodes(getBody(doc))].map(plainText);
-  return [getTitle(doc).toJSON(), ...lines].join('\n');
+  const drawing = drawingText(doc);
+  return [getTitle(doc).toJSON(), ...lines, ...(drawing ? [drawing] : [])].join('\n');
+}
+
+/** What is written in a page that is a drawing. Drawings in notes are not counted. */
+function drawingText(doc: Y.Doc): string {
+  return drawingWords(listElements(doc, MAIN_DRAWING));
 }
 
 function* textNodes(body: Y.XmlFragment): Generator<Y.XmlText> {

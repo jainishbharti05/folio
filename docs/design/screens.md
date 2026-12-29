@@ -68,7 +68,7 @@ Home and Settings were not on your list. Home is one screen made from data the a
 
 ### The + button
 
-**+** at the top of the sidebar makes what the open section is about: a task in Tasks, a reminder in Reminders, and a note everywhere else. Drawings, Blog and teams get their own when those sections arrive. Tasks and Reminders also have a row for it above the list, which is how it works on a phone.
+**+** at the top of the sidebar makes what the open section is about: a task in Tasks, a reminder in Reminders, and a note everywhere else. Blog and teams get their own when those sections arrive. A drawing is among the notes, so the pencil beside **+** in the list and in the sidebar makes one. Tasks and Reminders also have a row for it above the list, which is how it works on a phone.
 
 The dialog shows the text large, then every choice at once: the date (No date, Today, Tomorrow, Next week or a calendar), the time, and the reminder. A new task starts with no date, no time and no reminder. A new reminder starts at a full hour, today or tomorrow. One line says when the reminder will arrive. Enter adds it. Only the button that finishes the form is solid green; what is chosen has a green outline and tint.
 
@@ -95,7 +95,12 @@ A new task needs only its text. A new reminder starts with the next full hour, a
 | `Ctrl/Cmd` + `.` | Set the due date |
 | `Ctrl/Cmd` + `Alt` + `N` | The same as **+** |
 | `F6` | Move between sidebar, list, header and note |
-| `V R A P T E` in a drawing | Select, rectangle, arrow, pen, text, erase |
+| `V H R A P T E` in a drawing | Select, move around, rectangle, arrow, pen, text, erase |
+| `Tab`, `Enter`, arrows in a drawing | Next element, write in it, move it. With `Shift`, arrows move it further |
+| `Ctrl/Cmd` + `D`, `A`, `Z` in a drawing | Duplicate, select all, undo |
+| `[` `]` in a drawing | Send to back, bring to front |
+| `+` `-` `0` `1` in a drawing | Zoom in, zoom out, 100%, show everything |
+| `Escape` in a drawing | One step back, and in the end back to the note |
 
 Final keys are checked against browser and screen reader shortcuts in phase 1.
 

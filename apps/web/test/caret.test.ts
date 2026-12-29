@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { caretAfterChange } from '../src/features/notes/editor/caret';
+import { caretAfterChange } from '../src/features/notes/caret';
 
 // The bar marks the cursor.
 test.each([

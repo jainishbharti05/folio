@@ -8,13 +8,15 @@ import type { Node } from '@tiptap/pm/model';
 import { ReactNodeViewRenderer, useEditor } from '@tiptap/react';
 import { useState } from 'react';
 import { useNotes } from '../../../data/NotesProvider';
+import { BlockData, NoteDrawings } from './block-data';
 import { CalloutView } from './CalloutView';
 import { CodeBlockView } from './CodeBlockView';
+import { DrawingView } from './DrawingView';
 import { Keyboard } from './keyboard';
 import { OtherCursors } from './other-cursors';
 import { SlashMenuExtension, SlashMenuStore } from './slash-menu';
 import { TableView } from './table-view';
-import { TaskEditor, Tasks } from './tasks';
+import { TaskEditor } from './tasks';
 import { TaskView } from './TaskView';
 import { UnsentMarks, useUnsentMarks } from './unsent-marks';
 
@@ -23,6 +25,7 @@ interface NoteEditorTools {
   editor: Editor | null;
   slashMenu: SlashMenuStore;
   tasks: TaskEditor;
+  drawings: NoteDrawings;
 }
 
 interface NoteEditorOptions {
@@ -44,12 +47,15 @@ export function useNoteEditor(
   const [tasks] = useState(
     () => new TaskEditor(document.doc, account.user.id, () => crypto.randomUUID()),
   );
+  const [drawings] = useState(() => new NoteDrawings(document.doc));
   const [slashMenu] = useState(() => new SlashMenuStore());
   const editor = useEditor({
     extensions: [
       ...contentExtensions({
         callout: ReactNodeViewRenderer(CalloutView),
         codeBlock: ReactNodeViewRenderer(CodeBlockView),
+        // The canvas handles its own mouse and keys. Only the handle beside it is the editor's.
+        drawing: ReactNodeViewRenderer(DrawingView, { stopEvent: () => true }),
         table: (props) => new TableView(props),
         task: ReactNodeViewRenderer(TaskView, { as: 'li' }),
       }),
@@ -60,7 +66,7 @@ export function useNoteEditor(
       Selection,
       SlashMenuExtension.configure({ store: slashMenu }),
       UnsentMarks,
-      Tasks.configure({ tasks }),
+      BlockData.configure({ tasks, drawings }),
       Keyboard.configure({ onLink, onToolbar }),
     ],
     // A second guard behind the version check: never delete blocks this version doesn't know.
@@ -82,7 +88,7 @@ export function useNoteEditor(
   });
 
   useUnsentMarks(unknownContent ? null : editor, document);
-  return { editor: unknownContent ? null : editor, slashMenu, tasks };
+  return { editor: unknownContent ? null : editor, slashMenu, tasks, drawings };
 }
 
 function hint(node: Node): string {

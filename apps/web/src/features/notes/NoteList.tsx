@@ -1,6 +1,6 @@
 import type { Page } from '@folio/sync-client';
 import { Link } from '@tanstack/react-router';
-import { Plus } from 'lucide-react';
+import { PenLine, Plus } from 'lucide-react';
 import { formatEdited, groupByEdited } from '../../data/format-date';
 import { usePages } from '../../data/NotesProvider';
 import { pageTitle } from '../../data/page-title';
@@ -26,6 +26,9 @@ export function NoteList() {
         <div className={styles.status}>
           <SyncStatus />
         </div>
+        <IconButton label="New drawing" onPress={() => void createNote({ kind: 'drawing' })}>
+          <PenLine size={18} aria-hidden />
+        </IconButton>
         <IconButton label="New note" onPress={() => void createNote()}>
           <Plus size={18} aria-hidden />
         </IconButton>
@@ -49,7 +52,9 @@ function NoteListItem({ page, now }: { page: Page; now: number }) {
     <li>
       <Link to="/notes/$pageId" params={{ pageId: page.id }} className={styles.item}>
         <span className={styles.title}>{pageTitle(page)}</span>
-        <span className={styles.preview}>{page.preview || 'No text yet'}</span>
+        <span className={styles.preview}>
+          {page.preview || (page.kind === 'drawing' ? 'Drawing' : 'No text yet')}
+        </span>
         <span className={styles.edited}>
           {formatEdited(page.updatedAt, now)}
           <UnsentMark pageId={page.id} />

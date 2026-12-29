@@ -23,6 +23,41 @@ export {
   summarize,
   type PageSummary,
 } from './page-document';
+export { describeDrawing, describeElement } from './drawing/describe';
+export {
+  addElement,
+  changeElement,
+  elementIdOf,
+  getDrawings,
+  listElements,
+  MAIN_DRAWING,
+  readElement,
+  removeElement,
+} from './drawing/drawing-fields';
+export {
+  byStacking,
+  DEFAULT_STYLE,
+  DRAWING_COLORS,
+  DRAWING_SIZES,
+  parseElement,
+  type Box,
+  type DrawingColor,
+  type DrawingElement,
+  type DrawingSize,
+  type ElementFields,
+  type ElementStyle,
+  type ElementType,
+  type Point,
+} from './drawing/element';
+export { placesBehind, placesInFront } from './drawing/stacking';
+export {
+  drawElement,
+  FONT_SIZES,
+  LINE_HEIGHT,
+  LINE_WIDTHS,
+  pointsOnCanvas,
+  type Shape,
+} from './drawing/shapes';
 export { repairEmptyBlocks } from './empty-blocks';
 export { canOpen, SCHEMA_VERSION } from './schema-version';
 export {

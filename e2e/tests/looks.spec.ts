@@ -226,3 +226,76 @@ test('new tasks and reminders', async ({ page }) => {
   await page.getByRole('main').getByRole('button', { name: 'New reminder' }).click();
   await checkScreen(page, 'reminder-dialog', true);
 });
+
+test('drawings, as a page and in a note', async ({ page, browser }) => {
+  test.slow();
+  await signIn(page);
+  await page.getByRole('button', { name: 'New drawing in My notes' }).click();
+  await expect(titleField(page)).toBeFocused();
+  await page.keyboard.type('Website move');
+  await page.keyboard.press('Enter');
+  await checkScreen(page, 'drawing-empty');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await drawPlan(page);
+  const ben = await openForSomeoneElse(browser, page, 'Ben Roy');
+  await ben.mouse.move(900, 500);
+  await page.keyboard.press('ControlOrMeta+a');
+  await expect(page.getByRole('toolbar', { name: 'Selected' })).toBeVisible();
+  await checkScreen(page, 'drawing');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: /^Colour and thickness/ }).click();
+  await checkScreen(page, 'drawing-look', true);
+  await page.keyboard.press('Escape');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await writeNote(page, 'What points where', 'Visitors go to the old host until Friday.');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/drawing');
+  await page.keyboard.press('Enter');
+  await drawPlan(page);
+  await checkScreen(page, 'note-drawing-open');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.keyboard.type('After that, to the new one.');
+  await checkScreen(page, 'note-drawing');
+});
+
+/** Two boxes, an arrow between them, and a loop around the second. */
+async function drawPlan(page: Page): Promise<void> {
+  const canvas = page.getByRole('application', { name: 'Canvas' });
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error('There is no canvas.');
+  const [left, top] = [box.x + 120, box.y + 70];
+  const draw = async (key: string, ...points: [number, number][]) => {
+    await page.keyboard.press(key);
+    const [first = [0, 0], ...rest] = points;
+    await page.mouse.move(left + first[0], top + first[1]);
+    await page.mouse.down();
+    for (const [x, y] of rest) await page.mouse.move(left + x, top + y, { steps: 4 });
+    await page.mouse.up();
+  };
+  const label = async (text: string) => {
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(text);
+    await page.keyboard.press('Escape');
+  };
+  await draw('r', [0, 60], [130, 130]);
+  await label('Visitors');
+  await draw('r', [280, 60], [430, 130]);
+  await label('New host');
+  await page.getByRole('button', { name: /^Colour and thickness/ }).click();
+  await page.getByRole('menuitem', { name: 'Green' }).click();
+  await expect(canvas).toBeFocused();
+  await draw('a', [140, 95], [270, 95]);
+  const loop = Array.from({ length: 24 }, (_, step): [number, number] => {
+    const angle = (step / 22) * 2 * Math.PI;
+    return [355 + 115 * Math.cos(angle), 95 + 62 * Math.sin(angle)];
+  });
+  await draw('p', ...loop);
+  await draw('t', [300, 185]);
+  await page.keyboard.type('since Friday');
+  await page.keyboard.press('Escape');
+  await expect(canvas).toHaveAccessibleDescription(
+    'Drawing with 2 rectangles, 1 arrow, 1 line and 1 text. It says: Visitors, New host, since Friday.',
+  );
+}

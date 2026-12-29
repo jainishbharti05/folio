@@ -1,0 +1,243 @@
+.canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 1px 1px, var(--hair) 1px, transparent 1.5px);
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.canvas[data-tool] {
+  touch-action: none;
+}
+
+.canvas[data-tool='hand'] {
+  cursor: grab;
+}
+
+.canvas[data-tool='hand']:active {
+  cursor: grabbing;
+}
+
+.canvas:is([data-tool='rect'], [data-tool='arrow'], [data-tool='path'], [data-tool='erase']) {
+  cursor: crosshair;
+}
+
+.canvas[data-tool='text'] {
+  cursor: text;
+}
+
+.canvas:focus-visible {
+  outline: 2px solid var(--here);
+  outline-offset: -2px;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+[data-color] {
+  --line: var(--ink);
+}
+
+[data-color='red'] {
+  --line: var(--text-red);
+}
+
+[data-color='orange'] {
+  --line: var(--text-orange);
+}
+
+[data-color='gold'] {
+  --line: var(--text-gold);
+}
+
+[data-color='green'] {
+  --line: var(--text-green);
+}
+
+[data-color='pink'] {
+  --line: var(--text-pink);
+}
+
+[data-color='violet'] {
+  --line: var(--text-violet);
+}
+
+.element[data-leaving='true'] {
+  opacity: 0.25;
+}
+
+.line,
+.filled {
+  fill: none;
+  stroke: var(--line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The panel's own colour underneath, so what is behind a rectangle doesn't run through its text. */
+.filled {
+  fill: color-mix(in srgb, var(--line) 7%, var(--panel));
+}
+
+/* measure-text.ts uses the same font. */
+.text {
+  fill: var(--line);
+  font-family: var(--sans);
+  font-weight: 500;
+  white-space: pre;
+}
+
+.field {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  overflow: hidden;
+  resize: none;
+  background: none;
+  border: 0;
+  color: var(--line);
+  font-family: var(--sans);
+  font-weight: 500;
+  white-space: pre;
+  outline: none;
+  transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.field[data-label='true'] {
+  text-align: center;
+}
+
+.frame,
+.member,
+.handle {
+  fill: none;
+  stroke: var(--here);
+  stroke-width: 1.5;
+}
+
+.member {
+  opacity: 0.45;
+  stroke-width: 1;
+}
+
+.handle {
+  fill: var(--panel);
+}
+
+.handle:is([data-handle='nw'], [data-handle='se']) {
+  cursor: nwse-resize;
+}
+
+.handle:is([data-handle='ne'], [data-handle='sw']) {
+  cursor: nesw-resize;
+}
+
+.handle:is([data-handle='start'], [data-handle='end']) {
+  cursor: move;
+}
+
+.area {
+  fill: color-mix(in srgb, var(--here) 10%, transparent);
+  stroke: var(--here);
+}
+
+.pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--person);
+  pointer-events: none;
+  /* As long as the time between two messages, so they glide. */
+  transition: translate 0.06s linear;
+}
+
+.pointer svg {
+  display: block;
+  fill: currentcolor;
+  stroke: var(--panel);
+  stroke-width: 1.5;
+}
+
+.pointer span {
+  position: absolute;
+  top: 15px;
+  left: 13px;
+  padding: 1px 7px;
+  border-radius: 3px 9px 9px;
+  background: var(--person);
+  color: var(--on-person);
+  font: 600 11px/17px var(--sans);
+  white-space: nowrap;
+}
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 64px 40px;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.empty p {
+  font: 560 22px/28px var(--serif);
+  color: var(--ink);
+}
+
+.empty ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+}
+
+.empty kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 3px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  font: 600 12px/20px var(--sans);
+  text-align: center;
+}
+
+@media (pointer: coarse) {
+  .empty ul {
+    display: none;
+  }
+}
+
+.slow {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  translate: -50%;
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: var(--highlight-yellow);
+  color: var(--ink);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

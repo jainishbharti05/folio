@@ -1,6 +1,6 @@
 import { buildTree, type PageNode } from '@folio/sync-client';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, PenLine, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { usePages } from '../../data/NotesProvider';
 import { pageTitle } from '../../data/page-title';
@@ -18,6 +18,12 @@ export function NoteTree() {
     <nav aria-labelledby="my-notes" className={styles.section}>
       <div className={styles.heading}>
         <h2 id="my-notes">My notes</h2>
+        <IconButton
+          label="New drawing in My notes"
+          onPress={() => void createNote({ kind: 'drawing' })}
+        >
+          <PenLine size={16} aria-hidden />
+        </IconButton>
         <IconButton label="New note in My notes" onPress={() => void createNote()}>
           <Plus size={16} aria-hidden />
         </IconButton>

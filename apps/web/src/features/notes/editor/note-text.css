@@ -593,3 +593,52 @@
 .note-text > .unsent::after {
   opacity: 1;
 }
+
+.note-text .drawing {
+  position: relative;
+  height: 340px;
+  margin: 16px 0;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  isolation: isolate;
+}
+
+.note-text .drawing[data-active='true'] {
+  height: 440px;
+}
+
+.note-text .ProseMirror-selectednode .drawing {
+  box-shadow: inset 0 0 0 2px var(--here);
+}
+
+.drawing-open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: 12px;
+}
+
+.drawing-open:focus-visible {
+  outline-offset: -2px;
+}
+
+.drawing-open:hover {
+  background: var(--hover);
+}
+
+.drawing-done {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: var(--raise);
+  box-shadow: var(--float);
+  font: 600 var(--text-ui) var(--sans);
+}
+
+.drawing-done[data-hovered] {
+  background: color-mix(in srgb, var(--raise) 92%, var(--ink));
+}

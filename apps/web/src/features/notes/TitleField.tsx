@@ -8,9 +8,12 @@ interface TitleFieldProps {
   document: OpenDocument;
   /** Puts the cursor here when the note opens. */
   isNew: boolean;
+  /** Enter and the down arrow go on to what is below. */
+  onLeave: () => void;
+  isSmall?: boolean;
 }
 
-export function TitleField({ document, isNew }: TitleFieldProps) {
+export function TitleField({ document, isNew, onLeave, isSmall }: TitleFieldProps) {
   const text = getTitle(document.doc);
   const field = useRef<HTMLTextAreaElement>(null);
   const focusOnOpen = useRef(isNew);
@@ -49,18 +52,18 @@ export function TitleField({ document, isNew }: TitleFieldProps) {
     };
   };
 
-  const goToText = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  const leaveAtEnd = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     const { selectionEnd, value: current } = event.currentTarget;
     const leaving =
       event.key === 'Enter' || (event.key === 'ArrowDown' && selectionEnd === current.length);
     // While composing, Enter confirms the word in languages such as Japanese and Hindi.
     if (!leaving || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    window.document.getElementById('note-text')?.focus();
+    onLeave();
   };
 
   return (
-    <h1 className={styles.title} data-value={value}>
+    <h1 className={styles.title} data-value={value} data-small={isSmall}>
       <textarea
         ref={field}
         rows={1}
@@ -72,7 +75,7 @@ export function TitleField({ document, isNew }: TitleFieldProps) {
           updateText(text, event.currentTarget.value.replace(/\s*\n\s*/g, ' '));
         }}
         onSelect={(event) => rememberCaret(event.currentTarget)}
-        onKeyDown={goToText}
+        onKeyDown={leaveAtEnd}
       />
     </h1>
   );
