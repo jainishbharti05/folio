@@ -1,11 +1,15 @@
 import {
   accountSchema,
+  commandResultSchema,
+  pageListSchema,
   signInOptionsSchema,
   signInRedirectSchema,
   type Account,
   type SignInOptions,
   type SignInProvider,
+  SYNC_PATH,
 } from '@folio/protocol';
+import { SignedOut, type ServerApi } from '@folio/sync-client';
 
 /** The server could not be reached, or answered in a way the app does not understand. */
 export class ServerUnavailable extends Error {}
@@ -55,4 +59,21 @@ export async function signInAsDevelopmentUser(key: string): Promise<void> {
 
 export async function endSession(): Promise<void> {
   await send('/api/auth/sign-out', {});
+}
+
+async function sendSignedIn(path: string, body?: object): Promise<unknown> {
+  const response = await send(path, body);
+  if (response.status === 401) throw new SignedOut();
+  if (!response.ok) throw new ServerUnavailable(`The server answered ${response.status}.`);
+  return response.json();
+}
+
+export const syncApi: ServerApi = {
+  listPages: async () => pageListSchema.parse(await sendSignedIn('/api/pages')).pages,
+  sendCommand: async (command) =>
+    commandResultSchema.parse(await sendSignedIn('/api/page-commands', command)),
+};
+
+export function openSyncSocket(): WebSocket {
+  return new WebSocket(new URL(SYNC_PATH, window.location.href.replace(/^http/, 'ws')));
 }

@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** phase 1 of 4, in progress. You can write, format, nest, move and delete notes, and they stay on your device with or without a server. Notes do not sync between devices yet.
+**Status:** phase 1 of 4, in progress. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. Opening the app itself still needs a connection. Sharing with other people comes in phase 4.
 
 ## Run it
 
@@ -31,16 +31,17 @@ The tests use the Postgres from Docker Compose and create their own temporary da
 
 ## Layout
 
-| Folder                 | Contents                                                                |
-| ---------------------- | ----------------------------------------------------------------------- |
-| `apps/web`             | The app                                                                 |
-| `apps/server`          | HTTP API and sign-in                                                    |
-| `packages/protocol`    | Messages shared by the app and the server                               |
-| `packages/document`    | What a page is: title, text, cover, schema version                      |
-| `packages/sync-client` | Notes on the device: storage, page list, documents that save themselves |
-| `packages/db`          | Migrations and every SQL query                                          |
-| `e2e`                  | Browser tests                                                           |
-| `docs`                 | Architecture, decisions, design and the work plan                       |
+| Folder                 | Contents                                                                    |
+| ---------------------- | --------------------------------------------------------------------------- |
+| `apps/web`             | The app                                                                     |
+| `apps/server`          | HTTP API, sign-in and the sync server                                       |
+| `packages/protocol`    | Messages shared by the app and the server                                   |
+| `packages/document`    | What a page is: title, text, cover, schema version                          |
+| `packages/sync-client` | Notes on the device, and the engine that keeps them in step with the server |
+| `packages/db`          | Migrations and every SQL query                                              |
+| `tools/simulate`       | Several devices without a screen, against the real server                   |
+| `e2e`                  | Browser tests                                                               |
+| `docs`                 | Architecture, decisions, design and the work plan                           |
 
 Start with [docs/README.md](docs/README.md), or go straight to the [architecture](docs/ARCHITECTURE.md), the [decision records](docs/adr/README.md) or the [work plan](docs/work-plan.md).
 

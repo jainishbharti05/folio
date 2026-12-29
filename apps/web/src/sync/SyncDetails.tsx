@@ -1,0 +1,58 @@
+import type { ConnectionState } from '@folio/sync-client';
+import { Link } from '@tanstack/react-router';
+import { formatEdited } from '../data/format-date';
+import { useNotes, usePages } from '../data/NotesProvider';
+import { pageTitle } from '../data/page-title';
+import { useNow } from '../data/useNow';
+import { useSyncStatus } from '../data/useSyncStatus';
+import { Button } from '../design/Button';
+import styles from './SyncStatus.module.css';
+
+const SHOWN_NOTES = 5;
+
+const EXPLANATIONS: Record<ConnectionState, string> = {
+  connecting: 'Connecting. You can already write.',
+  online: 'Connected. Edits sync as you type.',
+  offline: 'No connection. You can keep writing, and it syncs when the connection is back.',
+  reconnecting: 'The connection dropped. Folio is trying again, and you can keep writing.',
+  'signed-out': 'Sign in again to sync. You can keep writing.',
+  'update-required': 'Reload Folio to get the new version. Your edits stay on this device.',
+};
+
+export function SyncDetails() {
+  const { sync } = useNotes();
+  const { connection, lastSyncedAt, unsentPages } = useSyncStatus();
+  const unsent = usePages().filter((page) => unsentPages.has(page.id));
+  const now = useNow();
+  const canRetry = connection === 'offline' || connection === 'reconnecting';
+
+  return (
+    <>
+      <p>{EXPLANATIONS[connection]}</p>
+      {lastSyncedAt !== null && (
+        <p className={styles.soft}>Last synced: {formatEdited(lastSyncedAt, now)}</p>
+      )}
+      {unsent.length > 0 && (
+        <section>
+          <h2>Only on this device</h2>
+          <ul>
+            {unsent.slice(0, SHOWN_NOTES).map((page) => (
+              <li key={page.id}>
+                <Link to="/notes/$pageId" params={{ pageId: page.id }}>
+                  {pageTitle(page)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {unsent.length > SHOWN_NOTES && (
+            <p className={styles.soft}>and {unsent.length - SHOWN_NOTES} more</p>
+          )}
+        </section>
+      )}
+      {canRetry && <Button onPress={() => sync.retryNow()}>Try now</Button>}
+      {connection === 'update-required' && (
+        <Button onPress={() => window.location.reload()}>Reload</Button>
+      )}
+    </>
+  );
+}

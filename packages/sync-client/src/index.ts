@@ -1,3 +1,4 @@
+export { listUnsentPages } from './document-rows';
 export { LocalStore } from './local-store';
 export { OpenDocument, type SaveState } from './open-document';
 export { PageList, type PageListTools } from './page-list';
@@ -9,4 +10,13 @@ export {
   type PageNode,
   type PagePosition,
 } from './page-tree';
-export type { Page, PageChange, PageCommand, PageKind, Role } from './schema';
+export type { Page, PageKind } from './schema';
+export { findUnsentBlocks } from './unsent-blocks';
+export { SignedOut, type ServerApi } from './sync/server-api';
+export {
+  SyncEngine,
+  type ConnectionState,
+  type PageState,
+  type SyncOptions,
+  type SyncStatus,
+} from './sync/sync-engine';

@@ -11,6 +11,7 @@ import { CalloutView } from './CalloutView';
 import { CodeBlockView } from './CodeBlockView';
 import { Keyboard } from './keyboard';
 import { SlashMenuExtension, SlashMenuStore } from './slash-menu';
+import { UnsentMarks, useUnsentMarks } from './unsent-marks';
 
 interface NoteEditorTools {
   /** Null if the note has content this version doesn't know. The document is left alone. */
@@ -41,6 +42,7 @@ export function useNoteEditor(
       // Shows what is selected while a menu or the link dialog has the focus.
       Selection,
       SlashMenuExtension.configure({ store: slashMenu }),
+      UnsentMarks,
       Keyboard.configure({ onLink, onToolbar }),
     ],
     // A second guard behind the version check: never delete blocks this version doesn't know.
@@ -61,6 +63,7 @@ export function useNoteEditor(
     },
   });
 
+  useUnsentMarks(unknownContent ? null : editor, document);
   return { editor: unknownContent ? null : editor, slashMenu };
 }
 

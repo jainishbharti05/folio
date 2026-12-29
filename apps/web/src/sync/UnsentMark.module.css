@@ -1,0 +1,9 @@
+.mark {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline: 6px;
+  border-radius: 50%;
+  background: var(--here);
+}

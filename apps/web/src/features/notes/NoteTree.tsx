@@ -8,6 +8,7 @@ import { useCreateNote } from '../../data/useCreateNote';
 import { IconButton } from '../../design/Button';
 import { Cover } from '../../design/Cover';
 import { NoteMenu } from './NoteMenu';
+import { UnsentMark } from '../../sync/UnsentMark';
 import styles from './NoteTree.module.css';
 
 export function NoteTree() {
@@ -62,6 +63,7 @@ function Row({ node: { page, children }, depth }: { node: PageNode; depth: numbe
         <Link to="/notes/$pageId" params={{ pageId: page.id }} className={styles.link}>
           <Cover cover={page.cover} className={styles.chip} />
           <span>{title}</span>
+          <UnsentMark pageId={page.id} />
         </Link>
         <div className={styles.menu}>
           <NoteMenu page={page} />

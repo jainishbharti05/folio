@@ -13,19 +13,19 @@ export function App() {
   if (session.state === 'checking') return null;
   if (session.state === 'signed-out') return <SignIn reachable={session.reachable} />;
   return (
-    <NotesProvider
-      account={session.account}
-      unavailable={
-        <FullPageMessage title="This browser won't let Folio store notes">
-          Private windows and some privacy settings block storage. Open Folio in a normal window, or
-          allow it to store data.
-        </FullPageMessage>
-      }
-    >
-      <NoticeProvider>
+    <NoticeProvider>
+      <NotesProvider
+        account={session.account}
+        unavailable={
+          <FullPageMessage title="This browser won't let Folio store notes">
+            Private windows and some privacy settings block storage. Open Folio in a normal window,
+            or allow it to store data.
+          </FullPageMessage>
+        }
+      >
         {session.expired && <SessionExpired />}
         <RouterProvider router={router} />
-      </NoticeProvider>
-    </NotesProvider>
+      </NotesProvider>
+    </NoticeProvider>
   );
 }

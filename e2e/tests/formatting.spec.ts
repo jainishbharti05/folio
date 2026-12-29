@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseLook, noteText, signIn, titleField, writeNote } from './steps';
+import { chooseLook, noteText, signIn, syncStatus, titleField, writeNote } from './steps';
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -62,7 +62,7 @@ test('formatting is still there after a reload', async ({ page }) => {
   await page.keyboard.type('Book early');
   await page.keyboard.press('ControlOrMeta+Shift+h');
   await page.keyboard.type(' or not');
-  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible();
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
   await page.reload();
   await expect(noteText(page).locator('aside[data-callout]')).toContainText('Book early or not');
   await expect(noteText(page).locator('mark')).toHaveText(' or not');
