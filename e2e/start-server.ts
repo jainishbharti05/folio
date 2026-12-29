@@ -1,3 +1,4 @@
+import { setPageRole } from '@folio/db';
 import { createTestDatabase } from '@folio/db/testing';
 import { createApp } from '@folio/server/app';
 import { createAuth } from '@folio/server/auth';
@@ -39,6 +40,15 @@ app.post<{ Body: { name: string } }>(
       asResponse: true,
     });
     return reply.header('set-cookie', response.headers.getSetCookie()).send({});
+  },
+);
+/** Sharing has no screen yet. */
+app.post<{ Body: { pageId: string; userId: string } }>(
+  '/api/test/share',
+  { config: { access: 'public' } },
+  async ({ body }) => {
+    await setPageRole(database.db, body.pageId, body.userId, 'editor');
+    return {};
   },
 );
 

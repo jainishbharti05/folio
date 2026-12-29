@@ -48,6 +48,32 @@
   --book-corners: 4px 12px 12px 4px;
 }
 
+/* What tells people apart. The text colours are easy to read on the panel, so the other way round
+   works too. */
+[data-person] {
+  --on-person: var(--panel);
+}
+
+[data-person='violet'] {
+  --person: var(--text-violet);
+}
+
+[data-person='pink'] {
+  --person: var(--text-pink);
+}
+
+[data-person='orange'] {
+  --person: var(--text-orange);
+}
+
+[data-person='green'] {
+  --person: var(--text-green);
+}
+
+[data-person='gold'] {
+  --person: var(--text-gold);
+}
+
 :root[data-theme='light'] {
   color-scheme: light;
 }

@@ -36,7 +36,7 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
     appOrigin: config.appOrigin,
     authenticate: async ({ headers }) => {
       const session = await auth.api.getSession({ headers: toWebHeaders(headers) });
-      return session?.user.id ?? null;
+      return session && { id: session.user.id, name: session.user.name };
     },
   });
   registerPageRoutes(app, { db, onListChange: (pageId) => sync.announceListChange(pageId) });

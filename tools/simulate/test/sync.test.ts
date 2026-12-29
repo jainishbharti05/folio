@@ -60,6 +60,28 @@ test('a note made on one device appears on another, and edits go both ways', asy
   expect(await listUnsentPages(laptop.store)).toEqual([]);
 });
 
+test('devices see who else has a note open, also after the server was gone', async () => {
+  const [phone, laptop] = [await openDevice(), await openDevice()];
+  const pageId = await createNote(phone);
+  const onPhone = await phone.open(pageId);
+  const onLaptop = await laptop.open(pageId);
+  const seeEachOther = () => {
+    expect(onPhone.others).toEqual(['Asha Rao']);
+    expect(onLaptop.others).toEqual(['Asha Rao']);
+  };
+  await eventually(seeEachOther);
+
+  await server.stop();
+  await eventually(() => expect([...onPhone.others, ...onLaptop.others]).toEqual([]));
+  await server.start();
+  phone.sync.retryNow();
+  laptop.sync.retryNow();
+  await eventually(seeEachOther);
+
+  await onLaptop.close();
+  await eventually(() => expect(onPhone.others).toEqual([]));
+});
+
 test('both write while the server is down, and end with the same note', async () => {
   const [phone, laptop] = [await openDevice(), await openDevice()];
   const pageId = await createNote(phone);

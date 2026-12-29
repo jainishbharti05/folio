@@ -2,6 +2,7 @@ import { SCHEMA_VERSION } from '@folio/document';
 import * as Y from 'yjs';
 import { loadUpdates, saveEdit, saveSummary } from './document-rows';
 import type { LocalStore } from './local-store';
+import { Presence } from './presence';
 
 /** `failed` means the last edits exist only in memory, for example because the disk is full. */
 export type SaveState = 'saved' | 'saving' | 'failed';
@@ -20,6 +21,8 @@ const FOLLOW_DELAY_MS = 300;
 export class OpenDocument {
   readonly pageId: string;
   readonly doc = new Y.Doc();
+  /** Who else has the page open. Only while the sync engine shares it. */
+  readonly presence = new Presence(this.doc);
   readonly #store: LocalStore;
   readonly #now: () => number;
   readonly #retryDelayMs: number;
@@ -84,6 +87,7 @@ export class OpenDocument {
     this.#closed = true;
     this.#stopListening();
     this.#listeners.clear();
+    this.presence.close();
     clearTimeout(this.#retryTimer);
     clearTimeout(this.#followTimer);
     while (this.#saving.size > 0 || this.#failed.length > 0) {

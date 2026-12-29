@@ -1,22 +1,14 @@
 import type { NewUpdate, StoredDocument } from '@folio/db';
 import { summarize, type PageSummary } from '@folio/document';
-import { LIMITS, type RejectReason, type ServerMessage } from '@folio/protocol';
+import { LIMITS, type Person, type RejectReason } from '@folio/protocol';
 import * as Y from 'yjs';
+import type { RoomMember } from './room-member';
+import { RoomPresence } from './room-presence';
 
 /** What a room needs from the database. */
 export interface RoomStorage {
   append: (pageId: string, updates: NewUpdate[], schemaVersion: number) => Promise<void>;
   saveSummary: (pageId: string, summary: PageSummary) => Promise<void>;
-}
-
-/** One connection with the page open. */
-export interface RoomMember {
-  readonly schemaVersion: number;
-  send: (message: ServerMessage) => void;
-  /** Storing an edit failed. The device still has it and sends it again when it reconnects. */
-  reconnect: () => void;
-  /** The page now has content this member's app doesn't know. It has left the room. */
-  leftBehind: (pageId: string) => void;
 }
 
 export interface Edit {
@@ -39,6 +31,7 @@ export class Room {
   readonly #storage: RoomStorage;
   readonly #doc = new Y.Doc();
   readonly #members = new Set<RoomMember>();
+  readonly #presence: RoomPresence;
   #schemaVersion: number;
   /** At least the size of the document. Measured again when it nears the limit. */
   #bytes = 0;
@@ -50,6 +43,7 @@ export class Room {
   constructor(pageId: string, stored: StoredDocument, storage: RoomStorage) {
     this.pageId = pageId;
     this.#storage = storage;
+    this.#presence = new RoomPresence(pageId, this.#members);
     this.#schemaVersion = stored.schemaVersion;
     this.#doc.transact(() => {
       for (const update of stored.updates) {
@@ -71,7 +65,13 @@ export class Room {
    * Joining and reading the state happen in one step, so no edit falls between them.
    * `known` is the state vector of what the device has.
    */
-  join(member: RoomMember, known: Uint8Array): { stateVector: Uint8Array; update: Uint8Array } {
+  join(
+    member: RoomMember,
+    known: Uint8Array,
+  ): {
+    stateVector: Uint8Array;
+    update: Uint8Array;
+  } {
     const state = {
       stateVector: Y.encodeStateVector(this.#doc),
       update: Y.encodeStateAsUpdate(this.#doc, known.length > 0 ? known : undefined),
@@ -82,6 +82,12 @@ export class Room {
 
   leave(member: RoomMember): void {
     this.#members.delete(member);
+    this.#presence.leave(member);
+  }
+
+  /** Shows the others what someone points at. */
+  show(member: RoomMember, person: Person, presence: Uint8Array): void {
+    this.#presence.show(member, person, presence);
   }
 
   /** The reason if the edit can't be taken. Otherwise an `ack` follows once it is stored. */
@@ -164,7 +170,7 @@ export class Room {
     this.#schemaVersion = needed;
     for (const member of this.#members) {
       if (member.schemaVersion >= needed) continue;
-      this.#members.delete(member);
+      this.leave(member);
       member.leftBehind(this.pageId);
     }
   }

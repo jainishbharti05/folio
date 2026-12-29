@@ -2,6 +2,7 @@ import { ChevronsUpDown, LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { useNotes } from '../data/NotesProvider';
+import { Avatar, initials } from '../design/Avatar';
 import { Menu, MenuItem } from '../design/Menu';
 import { saveTheme } from '../design/theme';
 import styles from './AccountMenu.module.css';
@@ -22,9 +23,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
             {...(compact && { 'aria-label': `${initials(name)}, account of ${name}` })}
             className={`${styles.trigger} ${compact ? styles.compact : ''}`}
           >
-            <span className={styles.initials} aria-hidden>
-              {initials(name)}
-            </span>
+            <Avatar name={name} />
             {!compact && (
               <>
                 <span className={styles.name}>{name}</span>
@@ -50,12 +49,4 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       <SignOutDialog isOpen={signingOut} onClose={() => setSigningOut(false)} />
     </>
   );
-}
-
-function initials(name: string): string {
-  const words = name.split(/\s+/).filter(Boolean);
-  return [words[0], words.length > 1 ? words.at(-1) : undefined]
-    .map((word) => word?.charAt(0) ?? '')
-    .join('')
-    .toUpperCase();
 }

@@ -1,14 +1,15 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { chooseAction, noteText, signIn, syncStatus, titleField, tree, writeNote } from './steps';
-
-/** Another browser of the same person, with nothing stored on it yet. */
-async function openSecondBrowser(browser: Browser, page: Page): Promise<Page> {
-  const { cookies } = await page.context().storageState();
-  const context = await browser.newContext({ storageState: { cookies, origins: [] } });
-  const second = await context.newPage();
-  await second.goto('/');
-  return second;
-}
+import { expect, test, type Page } from '@playwright/test';
+import {
+  chooseAction,
+  goToLineStart,
+  noteText,
+  openSecondBrowser,
+  signIn,
+  syncStatus,
+  titleField,
+  tree,
+  writeNote,
+} from './steps';
 
 const isSynced = (page: Page) => expect(syncStatus(page, 'Synced')).toBeVisible();
 
@@ -32,15 +33,7 @@ test('two browsers, one goes offline and comes back, and no edit is lost', async
   await expect(tree(page).getByRole('img', { name: 'Not synced yet' })).toBeVisible();
 
   await noteText(second).click();
-  // The editor puts its own cursor back up to 20 ms after the click. So this looks a little
-  // later than the key press, and presses again if the cursor moved away.
-  await expect
-    .poll(async () => {
-      await second.keyboard.press('Home');
-      await second.waitForTimeout(50);
-      return second.evaluate(() => getSelection()?.anchorOffset);
-    })
-    .toBe(0);
+  await goToLineStart(second);
   await second.keyboard.type('Cheap ');
   await titleField(second).fill('Trip to Hampi');
   await expect(noteText(page)).not.toContainText('Cheap');

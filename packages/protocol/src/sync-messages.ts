@@ -1,5 +1,6 @@
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
+import { MalformedMessage } from './malformed-message';
 
 /**
  * The messages of docs/sync-protocol.md. They are binary, because Yjs updates are.
@@ -8,9 +9,9 @@ import * as encoding from 'lib0/encoding';
 
 /**
  * Raise it when a message changes shape, here or in the page list. The server refuses versions
- * it can't talk to. Version 2 added task lists.
+ * it can't talk to. Version 2 added task lists, version 3 presence.
  */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 const ROLES = ['viewer', 'editor', 'owner'] as const;
 export type Role = (typeof ROLES)[number];
@@ -23,7 +24,9 @@ export type ClientMessage =
   /** `live` keeps the page open. `once` only asks for what this device is missing. */
   | { type: 'open'; pageId: string; mode: 'live' | 'once'; stateVector: Uint8Array }
   | { type: 'update'; pageId: string; seq: number; update: Uint8Array }
-  | { type: 'close'; pageId: string };
+  | { type: 'close'; pageId: string }
+  /** What this tab points at. Only for a page it has open, and never stored. */
+  | { type: 'presence'; pageId: string; presence: Uint8Array };
 
 export type ServerMessage =
   | { type: 'welcome' }
@@ -43,11 +46,9 @@ export type ServerMessage =
   | { type: 'role'; pageId: string; role: Role | null }
   | { type: 'list-changed' }
   /** For one page, or for the whole app if `pageId` is null. */
-  | { type: 'update-required'; pageId: string | null };
-
-export class MalformedMessage extends Error {
-  override name = 'MalformedMessage';
-}
+  | { type: 'update-required'; pageId: string | null }
+  /** Who else has the page open and what they point at. Only what changed since the last one. */
+  | { type: 'presence'; pageId: string; presence: Uint8Array };
 
 /** How to write and read each field. A message is its type number and then its fields. */
 interface Field<Value> {
@@ -112,6 +113,7 @@ const CLIENT_MESSAGES: Catalogue<ClientMessage> = {
   open: { pageId, mode: choice(['live', 'once']), stateVector: bytes },
   update: { pageId, seq: number, update: bytes },
   close: { pageId },
+  presence: { pageId, presence: bytes },
 };
 
 const SERVER_MESSAGES: Catalogue<ServerMessage> = {
@@ -123,6 +125,7 @@ const SERVER_MESSAGES: Catalogue<ServerMessage> = {
   role: { pageId, role: nullable(role) },
   'list-changed': {},
   'update-required': { pageId: nullable(pageId) },
+  presence: { pageId, presence: bytes },
 };
 
 type AnyFields = Record<string, Field<unknown>>;
