@@ -6,6 +6,7 @@ import { Button } from 'react-aria-components';
 import { DrawingBoard } from '../../../drawing/DrawingBoard';
 import { useOpenDrawing, type OpenDrawing } from '../../../drawing/useDrawingEditor';
 import type { NoteDrawings } from './block-data';
+import { goOnBelow } from './leave-block';
 
 interface NoteDrawingsTools {
   document: OpenDocument;
@@ -34,15 +35,10 @@ export function DrawingView({ node, editor, getPos }: NodeViewProps) {
     };
   }, [editor, isActive]);
 
-  const goOnBelow = () => {
+  const leave = () => {
     setIsActive(false);
     const position = getPos();
-    if (position === undefined) return;
-    const after = position + node.nodeSize;
-    // A note may end with a drawing. Then there has to be a line to go on writing in.
-    if (after >= editor.state.doc.content.size) {
-      editor.chain().insertContentAt(after, { type: 'paragraph' }).focus('end').run();
-    } else editor.commands.focus(after + 1);
+    if (position !== undefined) goOnBelow(editor, position + node.nodeSize);
   };
 
   return (
@@ -53,11 +49,11 @@ export function DrawingView({ node, editor, getPos }: NodeViewProps) {
           drawing={drawing}
           isActive={isActive}
           takesFocus
-          onLeave={goOnBelow}
+          onLeave={leave}
         />
       )}
       {isActive ? (
-        <Button className="drawing-done" onPress={goOnBelow}>
+        <Button className="drawing-done" onPress={leave}>
           Done
         </Button>
       ) : (

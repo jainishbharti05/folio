@@ -1,4 +1,4 @@
-import { findUnsentBlocks, type OpenDocument } from '@folio/sync-client';
+import { findUnsentBlocks, type ImageKey, type OpenDocument } from '@folio/sync-client';
 import { Extension, type Editor } from '@tiptap/core';
 import type { Node } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
@@ -42,10 +42,26 @@ function decorate(doc: Node, blocks: readonly number[]): DecorationSet {
   return DecorationSet.create(doc, decorations);
 }
 
+/** The text of a block may be on the server while its image is not. */
+function blocksWithImages(doc: Node, images: readonly ImageKey[]): number[] {
+  const ids = new Set(images.map(({ id }) => id));
+  const blocks: number[] = [];
+  if (ids.size === 0) return blocks;
+  doc.forEach((block, _offset, index) => {
+    const isImage = (node: Node) => ids.has(String(node.attrs['imageId']));
+    let hasImage = isImage(block);
+    block.descendants((node) => {
+      hasImage ||= isImage(node);
+    });
+    if (hasImage) blocks.push(index);
+  });
+  return blocks;
+}
+
 /** Marks the blocks that are only on this device, once that lasts long enough to matter. */
 export function useUnsentMarks(editor: Editor | null, { pageId, doc }: OpenDocument): void {
   const { store } = useNotes();
-  const { connection } = useSyncStatus();
+  const { connection, unsentImages } = useSyncStatus();
   const isLate = useLasting(useSyncProgress(pageId) === 'syncing', SHOW_SYNCING_AFTER_MS);
   const isShown = isLate || (connection !== 'online' && connection !== 'connecting');
 
@@ -58,7 +74,7 @@ export function useUnsentMarks(editor: Editor | null, { pageId, doc }: OpenDocum
     };
     const update = async () => {
       const blocks = await findUnsentBlocks(store, pageId, doc);
-      if (!left) show(blocks);
+      if (!left) show([...blocks, ...blocksWithImages(editor.state.doc, unsentImages)]);
     };
     // Only a hint. If reading fails, the status in the header still tells the truth.
     const updateSoon = () => {
@@ -75,5 +91,5 @@ export function useUnsentMarks(editor: Editor | null, { pageId, doc }: OpenDocum
       stopListening();
       show([]);
     };
-  }, [editor, isShown, store, pageId, doc]);
+  }, [editor, isShown, store, pageId, doc, unsentImages]);
 }

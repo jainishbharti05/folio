@@ -8,12 +8,15 @@ import type { Node } from '@tiptap/pm/model';
 import { ReactNodeViewRenderer, useEditor } from '@tiptap/react';
 import { useState } from 'react';
 import { useNotes } from '../../../data/NotesProvider';
+import { useNotice } from '../../../design/Notice';
 import { BlockData, NoteDrawings } from './block-data';
 import { CalloutView } from './CalloutView';
 import { CodeBlockView } from './CodeBlockView';
 import { DrawingView } from './DrawingView';
+import { ImageView } from './ImageView';
 import { Keyboard } from './keyboard';
 import { OtherCursors } from './other-cursors';
+import { ImageInput, NoteImages } from './note-images';
 import { SlashMenuExtension, SlashMenuStore } from './slash-menu';
 import { TableView } from './table-view';
 import { TaskEditor } from './tasks';
@@ -43,11 +46,22 @@ export function useNoteEditor(
     repairEmptyBlocks(getBody(document.doc));
     return getBody(document.doc);
   });
-  const { account } = useNotes();
+  const { account, images } = useNotes();
+  const showNotice = useNotice();
   const [tasks] = useState(
     () => new TaskEditor(document.doc, account.user.id, () => crypto.randomUUID()),
   );
   const [drawings] = useState(() => new NoteDrawings(document.doc));
+  const [noteImages] = useState(
+    () =>
+      new NoteImages({
+        images,
+        pageId: document.pageId,
+        addedBy: account.user.name,
+        newId: () => crypto.randomUUID(),
+        onProblem: (text) => showNotice({ text }),
+      }),
+  );
   const [slashMenu] = useState(() => new SlashMenuStore());
   const editor = useEditor({
     extensions: [
@@ -56,6 +70,9 @@ export function useNoteEditor(
         codeBlock: ReactNodeViewRenderer(CodeBlockView),
         // The canvas handles its own mouse and keys. Only the handle beside it is the editor's.
         drawing: ReactNodeViewRenderer(DrawingView, { stopEvent: () => true }),
+        image: ReactNodeViewRenderer(ImageView, {
+          stopEvent: ({ event }) => isInControl(event.target),
+        }),
         table: (props) => new TableView(props),
         task: ReactNodeViewRenderer(TaskView, { as: 'li' }),
       }),
@@ -66,6 +83,7 @@ export function useNoteEditor(
       Selection,
       SlashMenuExtension.configure({ store: slashMenu }),
       UnsentMarks,
+      ImageInput.configure({ noteImages }),
       BlockData.configure({ tasks, drawings }),
       Keyboard.configure({ onLink, onToolbar }),
     ],
@@ -89,6 +107,11 @@ export function useNoteEditor(
 
   useUnsentMarks(unknownContent ? null : editor, document);
   return { editor: unknownContent ? null : editor, slashMenu, tasks, drawings };
+}
+
+/** Clicking the image itself selects it. Its fields and buttons take care of themselves. */
+function isInControl(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('input, button, [role="slider"]') !== null;
 }
 
 function hint(node: Node): string {

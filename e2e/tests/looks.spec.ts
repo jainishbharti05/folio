@@ -1,13 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { PushDevice } from '../push-device';
+import { drawMarket } from './pictures';
 import {
   chooseLook,
   noteText,
   openForSomeoneElse,
+  openSecondBrowser,
   signIn,
   syncStatus,
   titleField,
+  tree,
   writeNote,
 } from './steps';
 
@@ -258,6 +261,36 @@ test('drawings, as a page and in a note', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'Done' }).click();
   await page.keyboard.type('After that, to the new one.');
   await checkScreen(page, 'note-drawing');
+});
+
+test('images, on this device and still on their way', async ({ page, browser }) => {
+  test.slow();
+  await signIn(page);
+  await writeNote(page, 'Saturday market', 'What the stall looked like at nine.');
+  await page.keyboard.press('Enter');
+  const choosing = page.waitForEvent('filechooser');
+  await page.keyboard.type('/image');
+  await page.keyboard.press('Enter');
+  const file = { name: 'market.png', mimeType: 'image/png', buffer: await drawMarket() };
+  await (await choosing).setFiles(file);
+  await expect(page.locator('.image img')).toBeVisible();
+  await page.keyboard.type('Tomatoes sold out before ten.');
+  await checkScreen(page, 'image');
+  await page.getByRole('textbox', { name: 'Caption' }).fill('The new awning');
+  await checkScreen(page, 'image-caption');
+  await page.getByRole('button', { name: 'Add alt text' }).click();
+  await page.getByLabel('What does the image show?').fill('A market stall under a striped awning');
+  await checkScreen(page, 'image-alt-text', true);
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  const other = await openSecondBrowser(browser, page);
+  await other.route('**/images/**', (route) =>
+    route.fulfill({ status: 404, json: { error: 'There is no such image.' } }),
+  );
+  await tree(other).getByRole('link', { name: 'Saturday market' }).click();
+  await expect(other.getByText('Waiting for your other device')).toBeVisible();
+  await checkScreen(other, 'image-waiting');
 });
 
 /** Two boxes, an arrow between them, and a loop around the second. */

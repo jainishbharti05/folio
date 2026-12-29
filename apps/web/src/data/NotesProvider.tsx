@@ -1,6 +1,7 @@
 import { randomCover } from '@folio/document';
 import type { Account, Workspace } from '@folio/protocol';
 import {
+  Images,
   openLocalStore,
   PageList,
   SyncEngine,
@@ -26,6 +27,7 @@ export interface Notes {
   list: PageList;
   tasks: TaskIndex;
   sync: SyncEngine;
+  images: Images;
 }
 
 const NotesContext = createContext<Notes | null>(null);
@@ -83,7 +85,8 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
       }
       close = release;
       sync.start();
-      setNotes({ store, list, tasks, sync });
+      const images = new Images(store, syncApi, () => Date.now());
+      setNotes({ store, list, tasks, sync, images });
     };
     open().catch(() => setNotes('unavailable'));
     return () => close();

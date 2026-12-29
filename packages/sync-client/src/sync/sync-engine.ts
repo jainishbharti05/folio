@@ -237,6 +237,7 @@ export class SyncEngine {
   readonly #onReady = (): void => {
     this.#isReady = true;
     this.#setConnection('online');
+    this.#options.store.publish({ type: 'images-arrived' });
     for (const [pageId, watched] of this.#watched) this.#openPage(pageId, watched);
     this.#catchUp();
   };

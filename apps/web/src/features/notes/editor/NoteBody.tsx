@@ -8,6 +8,7 @@ import { useNoteLook } from '../look/useNoteLook';
 import screen from '../NoteScreen.module.css';
 import { NoteUnavailable } from '../NoteUnavailable';
 import { BlockHandle } from './BlockHandle';
+import { ImagePageContext } from './ImageView';
 import { LinkDialog } from './LinkDialog';
 import './note-text.css';
 import { SelectionMenu } from './SelectionMenu';
@@ -66,7 +67,9 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
           />
           <TaskEditorContext value={tasks}>
             <NoteDrawingsContext value={noteDrawings}>
-              <EditorContent editor={editor} />
+              <ImagePageContext value={document.pageId}>
+                <EditorContent editor={editor} />
+              </ImagePageContext>
             </NoteDrawingsContext>
           </TaskEditorContext>
           <BlockHandle editor={editor} />

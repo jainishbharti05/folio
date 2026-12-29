@@ -394,6 +394,9 @@ importers:
       http_ece:
         specifier: 1.2.1
         version: 1.2.1
+      sharp:
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@24.19.5)
       web-push:
         specifier: ^4.0.0
         version: 4.0.0(supports-color@7.2.0)

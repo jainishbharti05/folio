@@ -41,7 +41,7 @@ interface ToolbarProps {
   children: ReactNode;
 }
 
-const INSERTED = new Set(['callout', 'toggle', 'code', 'table', 'drawing', 'divider']);
+const INSERTED = new Set(['callout', 'toggle', 'code', 'table', 'image', 'drawing', 'divider']);
 const INSERT = BLOCK_KINDS.filter(({ id }) => INSERTED.has(id));
 
 /** Everything the toolbar shows as pressed. Reading it in one place avoids needless redraws. */
