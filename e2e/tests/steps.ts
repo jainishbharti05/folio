@@ -12,7 +12,7 @@ export async function signIn(page: Page, name = 'Asha Rao'): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Write your first note' })).toBeVisible();
 }
 
-/** Cuts the server off. The app's own files still load; opening them offline comes in week 7. */
+/** Cuts the server off, while the browser still believes that it is online. */
 export async function loseServer(page: Page): Promise<void> {
   await page.context().route('**/api/**', (route) => route.abort('internetdisconnected'));
   await page.context().routeWebSocket('**/api/sync', (socket) => socket.close());

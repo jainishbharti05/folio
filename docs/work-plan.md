@@ -23,7 +23,7 @@ If time runs short inside the 12 weeks, cut in this order. Each keeps the phase'
 | **4** | Repository, Compose, migrations, sign-in. Design tokens, sidebar, note list. Local store. Basic editor. Create, nest, move and delete notes. No sync yet. | Turn on airplane mode after sign-in. Create notes, write, close and reopen the tab. Everything is there. |
 | **5** | All text tools and blocks except tasks, images and drawings. Toolbar, selection menu, `/` menu, handles, shortcuts, paste. Covers, icons, fonts. | Go through the list in [writing.md](writing.md), with mouse and with keyboard only. |
 | **6** | Sync server, sync client, acknowledgements, catch-up, sync status, role checks. | Two browsers, one note. Stop the server, type in both, start it. Both match and say "Synced". |
-| **7** | Service worker so the app opens offline. Compaction. Background sync. Version check. 50-client script. Accessibility and design pass. | `pnpm sim` prints its results. Reload while offline works. `pnpm sim --storage` shows size before and after. |
+| **7** | Service worker so the app opens offline. Compaction. Background sync. Version check. 50-client script. Accessibility and design pass. | `pnpm sim` prints its results. Reload while offline works (with `pnpm preview`). `pnpm sim --storage` shows size before and after. |
 
 **Done when:** two browsers edit one note, one goes offline, reloads, edits, rejoins, and nothing is lost.
 

@@ -14,6 +14,18 @@
   font: 650 17px/24px var(--sans);
 }
 
+/* Beside the list, the pane on the right shows it. */
+.status {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .status {
+    display: block;
+    margin-left: auto;
+  }
+}
+
 .group {
   padding: 0 10px 12px;
 }

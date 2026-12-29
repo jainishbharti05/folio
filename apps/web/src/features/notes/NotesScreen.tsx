@@ -2,6 +2,7 @@ import { Outlet, useParams } from '@tanstack/react-router';
 import { usePages } from '../../data/NotesProvider';
 import { useCreateNote } from '../../data/useCreateNote';
 import { Button } from '../../design/Button';
+import { SyncStatus } from '../../sync/SyncStatus';
 import { NoteList } from './NoteList';
 import styles from './NotesScreen.module.css';
 import { useNoteListVisible } from './useNoteListVisible';
@@ -23,6 +24,9 @@ export function NotesScreen() {
           <Outlet />
         ) : (
           <div className={styles.nothing}>
+            <div className={styles.status}>
+              <SyncStatus />
+            </div>
             <p>{hasNotes ? 'Pick a note, or start a new one.' : 'No notes yet.'}</p>
             <Button look="main" onPress={() => void createNote()}>
               New note

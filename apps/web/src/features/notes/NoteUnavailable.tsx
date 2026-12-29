@@ -1,4 +1,5 @@
 import { Button } from '../../design/Button';
+import { UpdateButton } from '../../update/UpdateButton';
 import styles from './NoteUnavailable.module.css';
 
 const MESSAGES = {
@@ -32,9 +33,10 @@ export function NoteUnavailable({ reason }: { reason: UnavailableReason }) {
     <div className={styles.message}>
       <h1>{title}</h1>
       <p>{text}</p>
-      {reason !== 'missing' && reason !== 'not-here' && (
+      {reason === 'newer-version' && <UpdateButton />}
+      {(reason === 'unreadable' || reason === 'not-loaded') && (
         <Button look="main" onPress={() => window.location.reload()}>
-          {reason === 'newer-version' ? 'Update now' : 'Try again'}
+          Try again
         </Button>
       )}
     </div>

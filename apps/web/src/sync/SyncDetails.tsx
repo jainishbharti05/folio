@@ -6,6 +6,7 @@ import { pageTitle } from '../data/page-title';
 import { useNow } from '../data/useNow';
 import { useSyncStatus } from '../data/useSyncStatus';
 import { Button } from '../design/Button';
+import { UpdateButton } from '../update/UpdateButton';
 import styles from './SyncStatus.module.css';
 
 const SHOWN_NOTES = 5;
@@ -16,7 +17,8 @@ const EXPLANATIONS: Record<ConnectionState, string> = {
   offline: 'No connection. You can keep writing, and it syncs when the connection is back.',
   reconnecting: 'The connection dropped. Folio is trying again, and you can keep writing.',
   'signed-out': 'Sign in again to sync. You can keep writing.',
-  'update-required': 'Reload Folio to get the new version. Your edits stay on this device.',
+  'update-required':
+    'Folio has a new version and needs it to sync. Your edits are safe on this device.',
 };
 
 export function SyncDetails() {
@@ -50,9 +52,7 @@ export function SyncDetails() {
         </section>
       )}
       {canRetry && <Button onPress={() => sync.retryNow()}>Try now</Button>}
-      {connection === 'update-required' && (
-        <Button onPress={() => window.location.reload()}>Reload</Button>
-      )}
+      {connection === 'update-required' && <UpdateButton />}
     </>
   );
 }
