@@ -2,7 +2,8 @@ import { createTestApp, listen } from '../test-server';
 import type { FromServer, ToServer } from './messages';
 
 /** The server alone in a process, so its CPU time and memory can be told from the clients'. */
-const app = createTestApp(process.argv[2] ?? '');
+const [databaseUrl = '', redisUrl = null] = process.argv.slice(2);
+const app = createTestApp(databaseUrl, { redisUrl });
 const tell = (message: FromServer) => process.send?.(message);
 
 process.on('message', (message: ToServer) => {

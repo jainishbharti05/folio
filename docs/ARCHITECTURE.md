@@ -133,4 +133,6 @@ Readers never touch the live document. See [publishing.md](publishing.md).
 | `postgres`, `objects` | yes | yes |
 | `redis` | no | yes |
 
+This is the setup for the last phase. Until then `postgres` and `redis` run in Compose, and the servers run with `pnpm dev` and `pnpm dev:second`.
+
 One origin means the session cookie works for HTTP and WebSocket with no cross-site rules.

@@ -12,6 +12,7 @@ const environmentSchema = z
     PORT: z.coerce.number().int().min(0).default(3000),
     APP_ORIGIN: z.url(),
     DATABASE_URL: z.string().min(1),
+    REDIS_URL: optionalText,
     AUTH_SECRET: z.string().min(32, 'needs at least 32 characters'),
     GOOGLE_CLIENT_ID: optionalText,
     GOOGLE_CLIENT_SECRET: optionalText,
@@ -64,6 +65,8 @@ export interface Config {
   port: number;
   appOrigin: string;
   databaseUrl: string;
+  /** Connects servers that run side by side. Null means that there is only one. */
+  redisUrl: string | null;
   authSecret: string;
   google: ProviderCredentials | null;
   github: ProviderCredentials | null;
@@ -89,6 +92,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
     port: env.PORT,
     appOrigin: new URL(env.APP_ORIGIN).origin,
     databaseUrl: env.DATABASE_URL,
+    redisUrl: env.REDIS_URL ?? null,
     authSecret: env.AUTH_SECRET,
     google: credentials(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
     github: credentials(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),

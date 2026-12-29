@@ -1,5 +1,5 @@
 import { decodePresence, encodePresence, MalformedMessage } from '@folio/protocol';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { RoomMember } from '../src/sync/room-member';
 import { RoomPresence } from '../src/sync/room-presence';
 
@@ -87,4 +87,70 @@ test('a tab that is back before its old connection ended stays', () => {
   room.leave(before.member);
   share();
   expect(ben.received).toEqual([[{ clientId: 1, clock: 5, state: { user: ASHA } }]]);
+});
+
+describe('with another server', () => {
+  let other: RoomPresence;
+  const there = new Set<RoomMember>();
+  const enterThere = () => {
+    const entered = enter();
+    members.delete(entered.member);
+    there.add(entered.member);
+    return entered;
+  };
+  beforeEach(() => {
+    there.clear();
+    // Each hears what the other tells, as over Redis.
+    room = new RoomPresence(PAGE, members, (news) => {
+      if (news.type === 'presence') other.hear(news.presence);
+    });
+    other = new RoomPresence(PAGE, there, (news) => {
+      if (news.type === 'presence') room.hear(news.presence);
+    });
+  });
+  const shareTwice = () => vi.advanceTimersByTime(100);
+
+  test('people see who is on the other one, and when they leave', () => {
+    const [asha, ben] = [enter(), enterThere()];
+    room.show(asha.member, ASHA, point(1, 1));
+    other.show(ben.member, BEN, point(2, 1));
+    shareTwice();
+    expect(asha.received.flat()).toContainEqual({ clientId: 2, clock: 1, state: { user: BEN } });
+    expect(ben.received.flat()).toContainEqual({ clientId: 1, clock: 1, state: { user: ASHA } });
+    asha.received.length = 0;
+    other.leave(ben.member);
+    shareTwice();
+    expect(asha.received).toEqual([[{ clientId: 2, clock: 1, state: null }]]);
+  });
+
+  test('a tab that reconnects to the other one stays there', () => {
+    const [asha, ben, benAgain] = [enter(), enter(), enterThere()];
+    room.show(asha.member, ASHA, point(1, 1));
+    room.show(ben.member, BEN, point(2, 1));
+    shareTwice();
+    other.show(benAgain.member, BEN, point(2, 2));
+    shareTwice();
+    room.leave(ben.member);
+    asha.received.length = 0;
+    shareTwice();
+    expect(asha.received).toEqual([]);
+  });
+
+  test('a server that stops without a word is forgotten, one that repeats itself is not', () => {
+    const [asha, ben] = [enter(), enterThere()];
+    room.show(asha.member, ASHA, point(1, 1));
+    other.show(ben.member, BEN, point(2, 1));
+    shareTwice();
+    asha.received.length = 0;
+    for (let round = 0; round < 4; round += 1) {
+      vi.advanceTimersByTime(10_000);
+      other.refresh();
+      room.refresh();
+    }
+    expect(asha.received).toEqual([]);
+    vi.advanceTimersByTime(26_000);
+    room.refresh();
+    shareTwice();
+    expect(asha.received).toEqual([[{ clientId: 2, clock: 1, state: null }]]);
+  });
 });

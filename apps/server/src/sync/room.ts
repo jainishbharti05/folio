@@ -1,13 +1,17 @@
-import type { NewUpdate, StoredDocument } from '@folio/db';
+import type { NewUpdate, StoredDocument, StoredPart } from '@folio/db';
 import { summarize, type PageSummary } from '@folio/document';
 import { LIMITS, type Person, type RejectReason } from '@folio/protocol';
 import * as Y from 'yjs';
 import type { RoomMember } from './room-member';
+import type { RoomNews } from './room-news';
 import { RoomPresence } from './room-presence';
 
 /** What a room needs from the database. */
 export interface RoomStorage {
-  append: (pageId: string, updates: NewUpdate[], schemaVersion: number) => Promise<void>;
+  /** What is missing next to `known`. Null if the page is gone. */
+  load: (pageId: string, known?: StoredPart) => Promise<StoredDocument | null>;
+  /** Returns the ids of the new rows. */
+  append: (pageId: string, updates: NewUpdate[], schemaVersion: number) => Promise<string[]>;
   saveSummary: (pageId: string, summary: PageSummary) => Promise<void>;
 }
 
@@ -24,7 +28,7 @@ const SUMMARY_DELAY_MS = 1_000;
 
 /**
  * One page in memory while people have it open. Nobody sees an edit, and its author is not
- * told it is safe, before Postgres has it.
+ * told it is safe, before Postgres has it. Another server can have a room for the same page.
  */
 export class Room {
   readonly pageId: string;
@@ -32,6 +36,10 @@ export class Room {
   readonly #doc = new Y.Doc();
   readonly #members = new Set<RoomMember>();
   readonly #presence: RoomPresence;
+  readonly #tellServers: (news: RoomNews) => void;
+  /** The rows in Postgres that are in the document. */
+  readonly #rowIds: Set<string>;
+  #generation: string;
   #schemaVersion: number;
   /** At least the size of the document. Measured again when it nears the limit. */
   #bytes = 0;
@@ -40,11 +48,19 @@ export class Room {
   #batchTimer: NodeJS.Timeout | undefined;
   #summaryTimer: NodeJS.Timeout | undefined;
 
-  constructor(pageId: string, stored: StoredDocument, storage: RoomStorage) {
+  constructor(
+    pageId: string,
+    stored: StoredDocument,
+    storage: RoomStorage,
+    tellServers: (news: RoomNews) => void = () => undefined,
+  ) {
     this.pageId = pageId;
     this.#storage = storage;
-    this.#presence = new RoomPresence(pageId, this.#members);
+    this.#tellServers = tellServers;
+    this.#presence = new RoomPresence(pageId, this.#members, tellServers);
     this.#schemaVersion = stored.schemaVersion;
+    this.#rowIds = new Set(stored.rowIds);
+    this.#generation = stored.generation;
     this.#doc.transact(() => {
       for (const update of stored.updates) {
         Y.applyUpdate(this.#doc, update);
@@ -101,6 +117,46 @@ export class Room {
     return null;
   }
 
+  /** Another server has this page open too. */
+  hear(news: RoomNews): void {
+    switch (news.type) {
+      case 'update':
+        if (news.rowIds.every((id) => this.#rowIds.has(id))) return;
+        for (const id of news.rowIds) this.#rowIds.add(id);
+        this.#raiseSchemaVersion(news.schemaVersion);
+        this.#takeStored([news.update]);
+        return;
+      case 'presence':
+        this.#presence.hear(news.presence);
+        return;
+      case 'who':
+        this.#presence.introduce();
+    }
+  }
+
+  /**
+   * News between servers can get lost. This compares what is here with what is stored, by the
+   * ids of the rows. Not by the highest id: a lower one can be committed later.
+   * Returns how many updates were missing.
+   */
+  async catchUp(): Promise<number> {
+    this.#presence.refresh();
+    const known = { generation: this.#generation, rowIds: [...this.#rowIds] };
+    const missing = await this.#storage.load(this.pageId, known);
+    if (!missing) return 0;
+    const { generation, rowIds, schemaVersion, updates } = missing;
+    this.#generation = generation;
+    // Rows that were compacted since. Ids that came in while this was loading stay.
+    const stored = new Set(rowIds);
+    for (const id of known.rowIds) if (!stored.has(id)) this.#rowIds.delete(id);
+    for (const id of rowIds) this.#rowIds.add(id);
+    this.#raiseSchemaVersion(schemaVersion);
+    const hasNews = this.#takeStored(updates);
+    // The other server wrote its summary without what was stored here, and the other way round.
+    if (hasNews) this.#saveSummarySoon();
+    return hasNews ? updates.length : 0;
+  }
+
   /** Waits until everything that arrived is stored. */
   async settle(): Promise<void> {
     clearTimeout(this.#batchTimer);
@@ -135,20 +191,41 @@ export class Room {
 
   async #storeBatch(batch: Edit[]): Promise<void> {
     const needed = Math.max(...batch.map((edit) => edit.member.schemaVersion));
+    let rowIds: string[];
     try {
-      await this.#storage.append(this.pageId, batch, needed);
+      rowIds = await this.#storage.append(this.pageId, batch, needed);
     } catch {
       // The storage logs it. Nobody was told that these edits are safe.
       for (const { member } of batch) member.reconnect();
       return;
     }
+    for (const id of rowIds) this.#rowIds.add(id);
     this.#raiseSchemaVersion(needed);
-    this.#share(batch);
-    this.#summaryTimer ??= setTimeout(() => void this.#saveSummary(), SUMMARY_DELAY_MS);
+    const update = this.#share(batch);
+    if (update) this.#tellServers({ type: 'update', rowIds, schemaVersion: needed, update });
+    this.#saveSummarySoon();
+  }
+
+  /** Puts in what another server stored, and passes on what is new. False if nothing is. */
+  #takeStored(updates: readonly Uint8Array[]): boolean {
+    const { pageId } = this;
+    let hasNews = false;
+    const passOn = (update: Uint8Array) => {
+      hasNews = true;
+      this.#bytes += update.length;
+      for (const member of this.#members) member.send({ type: 'update', pageId, update });
+    };
+    // Yjs reports only what changed the document, which for a snapshot is usually nothing.
+    this.#doc.on('update', passOn);
+    this.#doc.transact(() => {
+      for (const update of updates) Y.applyUpdate(this.#doc, update);
+    });
+    this.#doc.off('update', passOn);
+    return hasNews;
   }
 
   /** Everyone gets one message with all that is new to them, however many people typed. */
-  #share(batch: Edit[]): void {
+  #share(batch: Edit[]): Uint8Array | null {
     this.#doc.transact(() => {
       for (const { update } of batch) Y.applyUpdate(this.#doc, update);
     });
@@ -163,6 +240,7 @@ export class Room {
         : all;
       if (news) member.send({ type: 'update', pageId, update: news });
     }
+    return all;
   }
 
   #raiseSchemaVersion(needed: number): void {
@@ -173,6 +251,10 @@ export class Room {
       this.leave(member);
       member.leftBehind(this.pageId);
     }
+  }
+
+  #saveSummarySoon(): void {
+    this.#summaryTimer ??= setTimeout(() => void this.#saveSummary(), SUMMARY_DELAY_MS);
   }
 
   async #saveSummary(): Promise<void> {

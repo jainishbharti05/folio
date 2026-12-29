@@ -18,7 +18,7 @@ Postgres is never mocked. The bugs worth finding are in transactions and locks.
 
 - **Property test:** three devices with the real sync code against the real server. Random typing, ticking, lost connections and server restarts. Afterwards all devices and the database are equal. A failure prints the shortest list of steps that still fails.
 - **Compaction race:** edits run while compaction runs in a loop. Nothing is lost. The test includes a transaction held open with a lower id, the case that broke the simple version.
-- **Two servers:** Redis is stopped and started during edits.
+- **Two servers:** Redis is cut off and comes back during edits, and the page is compacted meanwhile. Edits, lists and who is here cross over.
 
 ## Offline
 
@@ -67,6 +67,22 @@ Tests choose due dates around the present moment, so they do not wait, and "now"
 | Edit to every connected client, p95 | under 250 ms | 153 ms |
 | All equal after the last edit or reconnect | under 2 s | 67 ms |
 | Edits lost | 0 | 0 |
+
+### With two servers
+
+`pnpm sim --servers 2 --redis-outage 15`
+
+The clients take turns, so 25 are on each server. The servers reach Redis through a small relay inside the script. For 15 s in the middle of the run the relay breaks the connections and refuses new ones, which looks to the servers like Redis stopping.
+
+| Measure | Redis there | Redis gone for 15 of 40 s |
+| --- | --- | --- |
+| Edit to every connected client, median | 36 ms | 54 ms |
+| Same, p95 | 122 ms | 7.2 s |
+| Slowest | 314 ms | 9.5 s |
+| All equal after the last edit or reconnect | 82 ms | 75 ms |
+| Edits lost | 0 of 11,011 | 0 of 7,426 |
+
+The run was repeated with Redis itself stopped for 8 s and started again: 0 of 5,661 edits lost, slowest 9.2 s, all equal.
 
 The [README](../README.md#does-it-hold-up) has all numbers and names the machine. "Connected" leaves out edits whose author or reader was offline in between, because then the wait is intended. Those edits still count as lost if they never arrive.
 

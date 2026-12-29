@@ -18,5 +18,19 @@ services:
       timeout: 3s
       retries: 20
 
+  # Only with two servers: docker compose --profile scale up -d --wait
+  redis:
+    image: redis:8-alpine
+    profiles: [scale]
+    # Edits are in Postgres. Redis only passes them on, so it stores nothing.
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    ports:
+      - '127.0.0.1:6379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
 volumes:
   postgres-data:

@@ -9,6 +9,8 @@ import { toWebHeaders } from './api/web-http';
 import { createAuth } from './auth';
 import type { Config } from './config';
 import { createPushSender } from './push/push-sender';
+import { ONE_SERVER } from './sync/bus';
+import { createRedisBus } from './sync/redis-bus';
 import { SyncServer } from './sync/sync-server';
 
 export function createApp(config: Config, options: FastifyServerOptions = {}): FastifyInstance {
@@ -34,6 +36,7 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
     app,
     db,
     appOrigin: config.appOrigin,
+    bus: config.redisUrl ? createRedisBus(config.redisUrl, app.log) : ONE_SERVER,
     authenticate: async ({ headers }) => {
       const session = await auth.api.getSession({ headers: toWebHeaders(headers) });
       return session && { id: session.user.id, name: session.user.name };

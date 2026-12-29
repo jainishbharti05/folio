@@ -4,17 +4,20 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import * as Y from 'yjs';
 import { Room, type RoomStorage } from '../src/sync/room';
 import type { RoomMember } from '../src/sync/room-member';
+import type { RoomNews } from '../src/sync/room-news';
 
 const PAGE = '3f0c1f6e-3c1e-4b7a-9d3a-0a2c5b1f7e10';
-const EMPTY = { schemaVersion: 1, updates: [] };
+const EMPTY = { schemaVersion: 1, generation: '0', rowIds: [], updates: [] };
 
 let storage: {
+  load: ReturnType<typeof vi.fn<RoomStorage['load']>>;
   append: ReturnType<typeof vi.fn<RoomStorage['append']>>;
   saveSummary: RoomStorage['saveSummary'];
 };
 beforeEach(() => {
   storage = {
-    append: vi.fn<RoomStorage['append']>().mockResolvedValue(undefined),
+    load: vi.fn<RoomStorage['load']>().mockResolvedValue(null),
+    append: vi.fn<RoomStorage['append']>().mockResolvedValue(['1']),
     saveSummary: () => Promise.resolve(),
   };
 });
@@ -45,7 +48,7 @@ const edit = (member: RoomMember, seq: number, update: Uint8Array) => ({
 const nothing = new Uint8Array();
 
 test('an edit is stored before anyone hears of it', async () => {
-  const { promise, resolve: finishStoring } = Promise.withResolvers<undefined>();
+  const { promise, resolve: finishStoring } = Promise.withResolvers<string[]>();
   storage.append.mockReturnValue(promise);
   const room = new Room(PAGE, EMPTY, storage);
   const [author, reader] = [createMember(), createMember()];
@@ -58,7 +61,7 @@ test('an edit is stored before anyone hears of it', async () => {
   expect(author.received).toEqual([]);
   expect(reader.received).toEqual([]);
 
-  finishStoring(undefined);
+  finishStoring(['1']);
   await room.settle();
   expect(author.received).toEqual([{ type: 'ack', pageId: PAGE, seq: 1 }]);
   expect(reader.received).toEqual([{ type: 'update', pageId: PAGE, update }]);
@@ -82,7 +85,7 @@ test('edits of several people at once reach everyone in one message, without the
 });
 
 test('someone who joins while an edit is being stored still gets it', async () => {
-  const { promise, resolve: finishStoring } = Promise.withResolvers<undefined>();
+  const { promise, resolve: finishStoring } = Promise.withResolvers<string[]>();
   storage.append.mockReturnValue(promise);
   const room = new Room(PAGE, EMPTY, storage);
   const [author, late] = [createMember(), createMember()];
@@ -92,7 +95,7 @@ test('someone who joins while an edit is being stored still gets it', async () =
 
   const doc = new Y.Doc();
   Y.applyUpdate(doc, room.join(late, nothing).update);
-  finishStoring(undefined);
+  finishStoring(['1']);
   await room.settle();
   for (const message of late.received) {
     if (message.type === 'update') Y.applyUpdate(doc, message.update);
@@ -140,4 +143,39 @@ test('an edit from a newer app leaves older ones behind', async () => {
 test('bytes that are not a Yjs update are refused', () => {
   const room = new Room(PAGE, EMPTY, storage);
   expect(room.submit(edit(createMember(), 1, Uint8Array.from([9, 9, 9])))).toBe('invalid');
+});
+
+test('what another server stored is taken in once, and passed on once', async () => {
+  const told: RoomNews[] = [];
+  const room = new Room(PAGE, EMPTY, storage, (news) => told.push(news));
+  const [reader, update] = [createMember(), write('from there')];
+  room.join(reader, nothing);
+  room.hear({ type: 'update', rowIds: ['7'], schemaVersion: 1, update });
+  room.hear({ type: 'update', rowIds: ['7'], schemaVersion: 1, update });
+  storage.load.mockResolvedValue({ ...EMPTY, rowIds: ['7'], updates: [] });
+  expect(await room.catchUp()).toBe(0);
+  expect(storage.load).toHaveBeenCalledWith(PAGE, { generation: '0', rowIds: ['7'] });
+  expect(reader.received).toEqual([{ type: 'update', pageId: PAGE, update }]);
+  expect(told).toEqual([]);
+});
+
+test('catching up on a compacted page sends only what is new', async () => {
+  const room = new Room(PAGE, EMPTY, storage);
+  const reader = createMember();
+  room.join(reader, nothing);
+  const known = write('known');
+  room.hear({ type: 'update', rowIds: ['7'], schemaVersion: 1, update: known });
+  reader.received.length = 0;
+
+  const compacted = { schemaVersion: 1, generation: '1', rowIds: [] };
+  storage.load.mockResolvedValueOnce({ ...compacted, updates: [known] });
+  expect(await room.catchUp()).toBe(0);
+  expect(reader.received).toEqual([]);
+
+  const missed = write('missed');
+  const all = Y.mergeUpdates([known, missed]);
+  storage.load.mockResolvedValueOnce({ ...compacted, generation: '2', updates: [all] });
+  expect(await room.catchUp()).toBe(1);
+  expect(reader.received).toHaveLength(1);
+  expect(storage.load).toHaveBeenLastCalledWith(PAGE, { generation: '1', rowIds: [] });
 });

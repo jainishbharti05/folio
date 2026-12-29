@@ -12,13 +12,17 @@ import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
+import type { Bus } from './bus';
 import { CLOSE, Connection } from './connection';
+import type { RoomStorage } from './room';
 import { Rooms } from './rooms';
 
 export interface SyncServerOptions {
   app: FastifyInstance;
   db: Database;
   appOrigin: string;
+  /** To the other servers, if there are any. */
+  bus: Bus;
   /** The signed-in person, or null. */
   authenticate: (request: IncomingMessage) => Promise<Person | null>;
 }
@@ -27,6 +31,10 @@ export interface SyncServerOptions {
 const MAX_WAITING_BYTES = 8 * 1024 * 1024;
 const MESSAGE_OVERHEAD_BYTES = 1024;
 const HEARTBEAT_MS = 30_000;
+/** How late an edit can be when the news of it was lost between servers. */
+const CATCH_UP_MS = 10_000;
+/** The channel for changes in lists. A message is the id of the page. */
+const LISTS = 'lists';
 
 interface Client {
   connection: Connection;
@@ -46,16 +54,17 @@ export class SyncServer {
     maxPayload: LIMITS.updateBytes + MESSAGE_OVERHEAD_BYTES,
   });
   readonly #heartbeat: NodeJS.Timeout;
+  readonly #catchUpTimer: NodeJS.Timeout | undefined;
 
   constructor(options: SyncServerOptions) {
-    const { app, db } = options;
+    const { app, db, bus } = options;
     this.#options = options;
     this.#log = app.log;
-    this.#rooms = new Rooms({
-      load: (pageId) => loadDocument(db, pageId),
+    const storage: RoomStorage = {
+      load: (pageId, known) => loadDocument(db, pageId, known),
       append: async (pageId, updates, schemaVersion) => {
         try {
-          await appendUpdates(db, pageId, updates, schemaVersion);
+          return await appendUpdates(db, pageId, updates, schemaVersion);
         } catch (error) {
           this.#log.error({ err: error, pageId }, 'Edits could not be stored');
           throw error;
@@ -65,14 +74,51 @@ export class SyncServer {
         await saveSummary(db, pageId, summary);
         await this.announceListChange(pageId);
       },
-    });
+    };
+    this.#rooms = new Rooms(storage, bus);
     app.server.on('upgrade', (request, socket, head) => void this.#upgrade(request, socket, head));
     app.addHook('preClose', () => this.#close());
     this.#heartbeat = setInterval(() => void this.#checkEveryone(), HEARTBEAT_MS);
+    if (bus.hasOthers) {
+      this.#listenToServers();
+      this.#catchUpTimer = setInterval(() => void this.#catchUp(), CATCH_UP_MS);
+    }
   }
 
   /** Tells everyone who has the page in their list, and checks what they may still do. */
   async announceListChange(pageId: string): Promise<void> {
+    this.#options.bus.publish(LISTS, Buffer.from(pageId));
+    await this.#announceHere(pageId);
+  }
+
+  #listenToServers(): void {
+    const { bus } = this.#options;
+    void bus.subscribe(LISTS, (message) => {
+      this.#announceHere(Buffer.from(message).toString()).catch((error: unknown) =>
+        this.#log.warn({ err: error }, 'A list change could not be passed on'),
+      );
+    });
+    bus.onReturn(() => {
+      void this.#catchUp();
+      this.#refreshLists();
+    });
+  }
+
+  async #catchUp(): Promise<void> {
+    try {
+      const updates = await this.#rooms.catchUp();
+      if (updates > 0) this.#log.info({ updates }, 'Got edits that other servers had stored');
+    } catch (error) {
+      this.#log.warn({ err: error }, 'Could not look for edits from other servers');
+    }
+  }
+
+  /** News of lists may be lost, so every device asks for its list again. */
+  #refreshLists(): void {
+    for (const { connection } of this.#clients) connection.send({ type: 'list-changed' });
+  }
+
+  async #announceHere(pageId: string): Promise<void> {
     const people = new Set(await listPeopleWithAccess(this.#options.db, pageId));
     await Promise.all(
       [...this.#clients]
@@ -143,6 +189,7 @@ export class SyncServer {
 
   /** Finds dead sockets, ended sessions, and role changes whose news was lost. */
   async #checkEveryone(): Promise<void> {
+    if (!this.#options.bus.isConnected()) this.#refreshLists();
     await Promise.all(
       [...this.#clients].map(async (client) => {
         if (!client.answered) {
@@ -164,6 +211,7 @@ export class SyncServer {
 
   async #close(): Promise<void> {
     clearInterval(this.#heartbeat);
+    clearInterval(this.#catchUpTimer);
     for (const { socket, connection } of this.#clients) {
       connection.dispose();
       socket.close(CLOSE.goingAway, 'The server is restarting');
@@ -171,6 +219,7 @@ export class SyncServer {
     await this.#rooms.close();
     for (const { socket } of this.#clients) socket.terminate();
     this.#sockets.close();
+    this.#options.bus.close();
   }
 }
 

@@ -36,6 +36,7 @@ beforeAll(async () => {
     port: 0,
     appOrigin: ORIGIN,
     databaseUrl: database.url,
+    redisUrl: null,
     authSecret: 'test-secret-'.repeat(4),
     google: null,
     github: null,

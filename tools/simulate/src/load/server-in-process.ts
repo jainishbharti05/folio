@@ -12,8 +12,11 @@ export class ServerInProcess extends ServerClient {
     this.#child = child;
   }
 
-  static async start(databaseUrl: string): Promise<ServerInProcess> {
-    const child = fork(fileURLToPath(new URL('server-process.ts', import.meta.url)), [databaseUrl]);
+  static async start(databaseUrl: string, redisUrl: string | null): Promise<ServerInProcess> {
+    const child = fork(fileURLToPath(new URL('server-process.ts', import.meta.url)), [
+      databaseUrl,
+      ...(redisUrl ? [redisUrl] : []),
+    ]);
     const message = await nextMessage(child);
     if (message.type !== 'listening') throw new Error('The server did not start.');
     return new ServerInProcess(child, message.port);

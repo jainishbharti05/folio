@@ -37,6 +37,6 @@ const offlineApp = VitePWA({
 
 export default defineConfig({
   plugins: [react(), offlineApp],
-  server: { port: 8080, strictPort: true, proxy },
+  server: { port: Number(process.env['WEB_PORT'] ?? 8080), strictPort: true, proxy },
   preview: { port: 8080, strictPort: true, proxy, allowedHosts },
 });

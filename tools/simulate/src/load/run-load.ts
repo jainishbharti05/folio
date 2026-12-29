@@ -4,6 +4,7 @@ import { Worker } from 'node:worker_threads';
 import { compactPages } from '@folio/server/worker';
 import type { TestDatabase } from '@folio/db/testing';
 import { pino } from 'pino';
+import { Relay } from '../relay';
 import { measureDelivery, mergeActivity, percentile } from './delivery';
 import { digest } from './digest';
 import type { Activity, ClientsJob, FromClients, ToClients } from './messages';
@@ -20,17 +21,26 @@ export interface LoadOptions {
   seconds: number;
   /** Share of clients, from 0 to 1, that lose their connection from time to time. */
   offline: number;
+  servers: number;
+  /** Seconds in the middle of the run without Redis. */
+  redisOutage: number;
+  redisUrl: string;
 }
 
-export async function runLoad(database: TestDatabase, options: LoadOptions) {
-  const server = await ServerInProcess.start(database.url);
+export async function runLoad(database: TestDatabase, { redisUrl, ...options }: LoadOptions) {
+  const redis = options.servers > 1 ? await Relay.to(redisUrl) : null;
+  const servers = await Promise.all(
+    numbers(options.servers).map(() => ServerInProcess.start(database.url, redis?.url ?? null)),
+  );
+  const [server] = servers;
+  if (!server) throw new Error('There has to be a server.');
   const { pageId, people } = await createSharedPage(server, database);
   const threadCount = Math.min(THREADS, options.clients);
   const threads = Array.from(
     { length: threadCount },
     (_, thread) =>
       new Clients({
-        port: server.getPort(),
+        ports: servers.map((each) => each.getPort()),
         pageId,
         people,
         clients: numbers(options.clients).filter((client) => client % threadCount === thread),
@@ -41,16 +51,19 @@ export async function runLoad(database: TestDatabase, options: LoadOptions) {
   await Promise.all(threads.map((thread) => thread.waitFor('ready')));
 
   const stopCompacting = compactRegularly(database);
-  const before = await server.getUsage();
+  const before = await Promise.all(servers.map((each) => each.getUsage()));
+  const outage = redis && takeAway(redis, options);
   await Promise.all(threads.map((thread) => thread.ask({ type: 'type' }, 'stopped')));
-  const after = await server.getUsage();
+  await outage;
+  const after = await Promise.all(servers.map((each) => each.getUsage()));
   const digests = await waitUntilEqual(threads);
   await stopCompacting();
   const parts = await Promise.all(
     threads.map((thread) => thread.ask({ type: 'finish' }, 'activity')),
   );
   const stored = digest(await readStoredPage(database, pageId));
-  await server.stop();
+  await Promise.all(servers.map((each) => each.stop()));
+  redis?.close();
 
   const activity = mergeActivity(parts.map((part) => part.activity));
   return {
@@ -58,11 +71,22 @@ export async function runLoad(database: TestDatabase, options: LoadOptions) {
     ...summarizeActivity(activity),
     allClientsEqual: new Set(digests).size === 1,
     serverCopyEqual: digests[0] === stored,
-    server: {
-      cpuPercentOfOneCore: round(((after.cpuSeconds - before.cpuSeconds) / options.seconds) * 100),
-      peakMemoryMb: Math.round(after.peakMemoryMb),
-    },
+    usage: after.map(({ cpuSeconds, peakMemoryMb }, index) => ({
+      cpuPercentOfOneCore: round(
+        ((cpuSeconds - (before[index]?.cpuSeconds ?? 0)) / options.seconds) * 100,
+      ),
+      peakMemoryMb: Math.round(peakMemoryMb),
+    })),
   };
+}
+
+/** Without Redis for a while, in the middle of the run. */
+async function takeAway(redis: Relay, { seconds, redisOutage }: Omit<LoadOptions, 'redisUrl'>) {
+  if (redisOutage === 0) return;
+  await wait(((seconds - redisOutage) / 2) * 1000);
+  redis.cut();
+  await wait(redisOutage * 1000);
+  redis.restore();
 }
 
 function summarizeActivity(activity: Activity) {

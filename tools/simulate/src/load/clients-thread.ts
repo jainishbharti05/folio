@@ -5,13 +5,15 @@ import { MeteredServerClient } from './metered-server-client';
 import { SimulatedClient } from './simulated-client';
 
 const job = workerData as ClientsJob;
-const server = new MeteredServerClient(() => job.port);
+const servers = job.ports.map((port) => new MeteredServerClient(() => port));
 const tell = (message: FromClients) => parentPort?.postMessage(message);
 
 const clients = await Promise.all(
   job.clients.map((client) => {
-    const person = job.people[client % job.people.length];
-    if (!person) throw new Error('Nobody is there to type.');
+    const server = servers[client % servers.length];
+    // Both people are on every server.
+    const person = job.people[Math.floor(client / servers.length) % job.people.length];
+    if (!server || !person) throw new Error('Nobody is there to type.');
     return SimulatedClient.join(server, person, job.pageId, client);
   }),
 );
@@ -47,8 +49,8 @@ async function handle(message: ToClients): Promise<void> {
           receipts: clients.flatMap(({ receipts }) => receipts),
           offline: clients.flatMap(({ offline }) => offline),
           threadLoads: [load],
-          bytesReceived: server.bytesReceived,
-          bytesSent: server.bytesSent,
+          bytesReceived: servers.reduce((sum, server) => sum + server.bytesReceived, 0),
+          bytesSent: servers.reduce((sum, server) => sum + server.bytesSent, 0),
         },
       });
       await Promise.all(clients.map((client) => client.leave()));

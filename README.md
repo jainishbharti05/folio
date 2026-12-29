@@ -29,6 +29,19 @@ pnpm share http://localhost:8080/notes/the-id-of-the-note
 
 The note appears in Ben's list. Open it in both windows, side by side, and each sees the other's cursor. The same works for a drawing: move a shape in one window and watch it move in the other.
 
+### Run two servers
+
+Two servers on one database pass edits to each other through Redis. You need this only to see it work.
+
+```sh
+docker compose --profile scale up -d --wait
+export REDIS_URL=redis://localhost:6379
+pnpm dev          # http://localhost:8080
+pnpm dev:second   # in another terminal, with the same export: http://localhost:8082
+```
+
+Open the same note at both addresses and type. Now run `docker compose stop redis`: edits still arrive, at most 10 seconds later. After `docker compose start redis` they are instant again.
+
 ### See it open offline
 
 `pnpm dev` loads the app from the server every time. To see it open without a connection, stop `pnpm dev` and run the built app:
@@ -65,9 +78,10 @@ pnpm check   # formatting, lint, module boundaries, types and tests
 pnpm --filter @folio/e2e exec playwright install chromium webkit   # once
 pnpm e2e     # the app in real browsers
 pnpm sim     # 50 devices on one page
+pnpm sim --servers 2 --redis-outage 15   # the same on two servers, a while without Redis
 ```
 
-The tests use the Postgres from Docker Compose and create their own temporary databases.
+The tests use the Postgres and Redis from Docker Compose (`docker compose --profile scale up -d --wait`) and create their own temporary databases.
 
 ## Does it hold up?
 
@@ -81,6 +95,8 @@ The tests use the Postgres from Docker Compose and create their own temporary da
 | Edit to every connected device, 95th percentile  | 153 ms   | 250 ms |
 | All equal after the last edit or reconnect       | 67 ms    | 2 s    |
 | Server CPU, share of one core                    | 24%      |        |
+
+With two servers, the 95th percentile is 122 ms and nothing is lost either. With Redis gone for 15 seconds of the run, the slowest edit takes 9.5 seconds to reach everyone, and still none is lost.
 
 `pnpm sim --storage` types a 5,000-word page, one stored edit per keystroke, and compacts it.
 

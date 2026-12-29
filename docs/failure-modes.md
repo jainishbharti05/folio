@@ -10,8 +10,8 @@ Detection is by structured logs and a `/metrics` endpoint on each process. The C
 | **Server deployed** | Same, shorter | Stops accepting, closes sockets with a "restart" code, clients reconnect at random times | Release log |
 | **Postgres down** | "Syncing", with marks on blocks. Typing works. | No acknowledgement and no broadcast without a commit. The server closes rooms after 10 s of failures. | `db_errors`, `/ready` fails |
 | **Postgres slow** | "Syncing" stays longer | Updates are grouped into larger transactions. Queue limit per room, then sockets close. | `ack_latency` p95 over 500 ms |
-| **Redis down** (two servers) | Others' edits come up to 10 s late, some cursors vanish | Servers read missing rows from Postgres | `bus_disconnected`, `catchup_rows` above 0 |
-| **Redis loses a message** | Up to 10 s late | Same check | `catchup_rows` |
+| **Redis down** (two servers) | Others' edits come up to 10 s late, some cursors vanish | Servers read missing rows from Postgres | Log: "Redis is gone", "Got edits that other servers had stored" |
+| **Redis loses a message** | Up to 10 s late | Same check | Log: "Got edits that other servers had stored" |
 | **Worker down** | Reminders late. Tasks still right on the device. | Work waits in Postgres and is done on restart, late reminders are marked | Age of the oldest `page_changes` row and of the oldest due reminder |
 | **Worker dies while sending** | Perhaps a second sound | Lease ends after 60 s, sent again with the same tag | `deliveries_retried` |
 | **Push service down** | Reminder late, or only in the app | Retries for about an hour, then `failed` | `push_failed` by status |
