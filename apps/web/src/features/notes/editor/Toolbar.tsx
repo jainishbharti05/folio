@@ -25,9 +25,10 @@ import { Button, Separator, Toolbar as AriaToolbar } from 'react-aria-components
 import { Menu, MenuItem } from '../../../design/Menu';
 import { currentBlock } from './block-actions';
 import { BlockActionItems } from './BlockActionItems';
-import { BLOCK_KINDS, currentKind, findKind } from './blocks';
+import { BLOCK_KINDS, currentKind, findKind, TURN_INTO } from './blocks';
 import { HighlightItems, TextColorItems } from './ColorItems';
 import { KindItems } from './KindItems';
+import { TableItems } from './TableItems';
 import { MenuTool, PlainTool, Tool } from './Tool';
 import styles from './Toolbar.module.css';
 import { useKeyboardHeight } from './useKeyboardHeight';
@@ -40,8 +41,7 @@ interface ToolbarProps {
   children: ReactNode;
 }
 
-const INSERTED = new Set(['callout', 'toggle', 'code', 'divider']);
-const TURN_INTO = BLOCK_KINDS.filter(({ id }) => id !== 'divider');
+const INSERTED = new Set(['callout', 'toggle', 'code', 'table', 'divider']);
 const INSERT = BLOCK_KINDS.filter(({ id }) => INSERTED.has(id));
 
 /** Everything the toolbar shows as pressed. Reading it in one place avoids needless redraws. */
@@ -59,6 +59,8 @@ function readFormat({ editor }: { editor: Editor }) {
     taskList: editor.isActive('taskList'),
     align: readAlignment(editor),
     inCodeBlock: editor.isActive('codeBlock'),
+    /** A cell holds text only, so there the first menu is for the table. */
+    inTable: editor.isActive('table'),
   };
 }
 
@@ -89,7 +91,7 @@ export function Toolbar({ editor, toolbarRef, onLink, children }: ToolbarProps) 
     >
       <AriaToolbar aria-label="Formatting" className={styles.toolbar ?? ''}>
         <Menu
-          label="Turn into"
+          label={format.inTable ? 'Table' : 'Turn into'}
           trigger={
             <Button
               className={styles.kind ?? ''}
@@ -100,7 +102,11 @@ export function Toolbar({ editor, toolbarRef, onLink, children }: ToolbarProps) 
             </Button>
           }
         >
-          <KindItems editor={editor} kinds={TURN_INTO} />
+          {format.inTable ? (
+            <TableItems editor={editor} />
+          ) : (
+            <KindItems editor={editor} kinds={TURN_INTO} />
+          )}
         </Menu>
         <Separator orientation="vertical" className={styles.line ?? ''} />
         <Tool
@@ -162,18 +168,21 @@ export function Toolbar({ editor, toolbarRef, onLink, children }: ToolbarProps) 
           name="Bulleted list"
           Icon={List}
           isOn={format.bulletList}
+          isDisabled={format.inTable}
           onPress={() => command().toggleBulletList().run()}
         />
         <Tool
           name="Numbered list"
           Icon={ListOrdered}
           isOn={format.orderedList}
+          isDisabled={format.inTable}
           onPress={() => command().toggleOrderedList().run()}
         />
         <Tool
           name="Task"
           Icon={ListTodo}
           isOn={format.taskList}
+          isDisabled={format.inTable}
           onPress={() => command().toggleTaskList().run()}
         />
         <Menu
@@ -209,7 +218,10 @@ export function Toolbar({ editor, toolbarRef, onLink, children }: ToolbarProps) 
           onPress={() => command().unsetAllMarks().unsetTextAlign().run()}
         />
         <Separator orientation="vertical" className={styles.line ?? ''} />
-        <Menu label="Insert" trigger={<MenuTool name="Insert" Icon={Plus} />}>
+        <Menu
+          label="Insert"
+          trigger={<MenuTool name="Insert" Icon={Plus} isDisabled={format.inTable} />}
+        >
           <KindItems editor={editor} kinds={INSERT} />
         </Menu>
         <Menu label="This block" trigger={<MenuTool name="This block" Icon={Ellipsis} />}>

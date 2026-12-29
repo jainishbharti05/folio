@@ -6,6 +6,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { Callout } from './callout';
 import { highlighter } from './code-languages';
 import { ColoredText, Highlight } from './marks';
+import { Table, TABLE_PARTS } from './table';
 import { Task, TaskList } from './task';
 
 /** Blocks that an app may draw with its own controls. The stored content stays the same. */
@@ -43,6 +44,8 @@ export function contentExtensions(views: BlockViews = {}): Extensions {
     }),
     DetailsSummary,
     DetailsContent,
+    Table,
+    ...TABLE_PARTS,
     withView(CodeBlockLowlight, views.codeBlock).configure({
       lowlight: highlighter,
       defaultLanguage: 'plaintext',

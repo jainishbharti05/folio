@@ -91,9 +91,19 @@ test('a note with every kind of formatting', async ({ page }) => {
   await page.keyboard.press('Escape');
   await checkScreen(page, 'formatting');
 
-  await noteText(page).getByText('The old host').click();
-  await page.keyboard.press('End');
-  await page.keyboard.type(' /');
+  await writeNote(page, 'Trains');
+  await insert('/table', 'Train');
+  for (const text of ['Leaves', 'Arrives', 'Hampi Express', '22:00', '07:35 the next morning']) {
+    await page.keyboard.press('Tab');
+    await page.keyboard.type(text);
+  }
+  await checkScreen(page, 'table');
+  await formatting.getByRole('button', { name: 'Block type: Table' }).click();
+  await checkScreen(page, 'table-menu', true);
+  await page.keyboard.press('Escape');
+
+  await writeNote(page, 'Ideas');
+  await page.keyboard.type('/');
   await expect(page.getByRole('listbox', { name: 'Insert a block' })).toBeVisible();
   await checkScreen(page, 'slash-menu', true);
 });

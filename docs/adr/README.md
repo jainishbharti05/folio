@@ -18,3 +18,4 @@
 | 14 | [Better Auth with session cookies](0014-session-cookies.md) | Refines your decision |
 | 15 | [Team workspaces next to personal ones](0015-team-workspaces.md) | Follows your later message |
 | 16 | [Tasks without a note live in one hidden page per workspace](0016-tasks-without-a-note.md) | Follows your later message |
+| 17 | [Tables keep their gaps until someone changes their shape](0017-tables-keep-their-gaps.md) | Follows your later message |

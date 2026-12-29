@@ -33,6 +33,7 @@ All three work offline. Search was not in your list or the brief, so it is not p
 | Callout with icon and colour | `/callout` | ours |
 | Toggle, text that folds away | `/toggle` | `details` |
 | Code with colours and a copy button | ```` ``` ```` | `code-block-lowlight` |
+| Table of text, with rows, columns and a header row | `/table` | ours, on `extension-table` |
 | Divider | `---` | StarterKit |
 | Image with caption, alt text and width | paste, drop, `/image` | ours, on `image` |
 | Drawing | `/drawing` | ours |
@@ -60,10 +61,16 @@ These are stored in the note, so everyone sees the same. Whether a toggle is ope
 
 Colours are stored by name, such as `highlight: yellow`, not as a code. Each theme then uses a shade with enough contrast.
 
+## Tables
+
+Added on 30 December 2026, at Jainish's request. A new table is 3 by 3 with a header row. `Tab` goes to the next cell, and at the last one adds a row. With the cursor in a table, the first menu of the toolbar adds and deletes rows and columns. Wide tables scroll sideways by themselves on a phone.
+
+Cells hold text with its formatting and links. Lists, tasks and other blocks stay outside, and pasted ones become lines of text. Column widths follow the text and can't be dragged. When two people change a table at once, see [ADR 17](adr/0017-tables-keep-their-gaps.md).
+
 ## Moving a block
 
 Yjs has no "move", so moving a block deletes it and inserts a copy. Words that someone else types in that block before they receive the move can be lost or land in the block next to it. Edits anywhere else are safe.
 
 ## Left out
 
-Tables and databases, comments and version history stay cut, as in your brief. Also not planned: templates, tags, mentions, embeds such as video, maths, columns, free choice of font or colour.
+Databases, formulas and sorting in tables, comments and version history stay cut, as in your brief. Also not planned: templates, tags, mentions, embeds such as video, maths, columns, free choice of font or colour.

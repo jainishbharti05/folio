@@ -60,7 +60,9 @@ export const SlashMenuExtension = Extension.create<{ store: SlashMenuStore }>({
         // On a phone the menu is most of the width, so it can't always start at the cursor.
         floatingUi: { middleware: [shift({ padding: 8 })] },
         items: ({ query }) => searchKinds(query),
-        allow: ({ editor }) => !editor.isActive('codeBlock') && !editor.isActive('detailsSummary'),
+        // Places that hold text only.
+        allow: ({ editor }) =>
+          !['codeBlock', 'detailsSummary', 'table'].some((name) => editor.isActive(name)),
         command: ({ editor, range, props: kind }) => {
           applyKind(kind, editor, editor.chain().focus().deleteRange(range));
         },
