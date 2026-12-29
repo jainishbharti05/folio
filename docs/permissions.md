@@ -1,0 +1,73 @@
+# Permissions
+
+## Workspaces, notes and roles
+
+- **My notes** is your personal workspace. It has one member, you.
+- **A team workspace** has members. Every member can open every note in it. Notes you want to keep private belong in My notes.
+- **A single note** can also be shared with someone, from My notes or from a team. They see that note only, under Shared with me. Its subnotes are not included.
+
+You have one role per note: the stronger of your workspace role and your role on that note. One database function, `effective_role`, answers this. So a team viewer can be made editor of one note. Taking rights away for a single note inside a team is not possible, and the dialog says so.
+
+| Action | Viewer | Editor | Owner |
+| --- | --- | --- | --- |
+| Read, see who is here, show own cursor | yes | yes | yes |
+| Change text, tasks, drawings, images, cover | no | yes | yes |
+| Be assigned a task | no | yes | yes |
+| Create, move and delete notes in the workspace | no | team editors | team owners |
+| Share a note, change roles, remove people | no | no | yes |
+| Publish, republish, unpublish | no | no | yes |
+| Rename the team, invite members | no | no | team owners |
+| Delete the team | no | no | team owners, after typing its name |
+
+"Team editor" means the role in the workspace. Someone who is only an editor of one shared note cannot move or delete it.
+
+**Moving a note** from My notes to a team, or back, needs a connection. You must own the note and be able to create notes in the destination. The dialog lists who will gain and who will lose access. Subnotes move with it.
+
+The tables, `effective_role` and the server checks are built in phase 1. Phases 1 to 3 have no sharing screens, so a development command adds a second person for tests. Phase 4 adds the screens.
+
+## Where each check happens
+
+| Entry point | Check |
+| --- | --- |
+| WebSocket upgrade | Valid session, allowed `Origin` |
+| `OPEN` | Any role on the page. No access and no such page give the same answer. |
+| Every `UPDATE` | Role is editor or owner, from the role cached on the connection |
+| Every `AWARENESS` | Any role. Name and user id are replaced by the server's. |
+| HTTP routes | One guard, `requireRole(page or workspace, role)`. A test lists all routes and fails if one has neither a guard nor an explicit "public" mark. |
+| Image download | Any role on the image's page |
+| Page lists | Only workspaces and notes you can open. A guest never learns the names of other notes in the team. |
+| Worker | Rechecks that a reminder's user can still see the page before sending |
+| Client UI | Hides what you cannot do. This is a courtesy, not a check. |
+
+**Role changes take effect at once.** The server works out the new role for each open page of that person, updates the cached roles and sends `ROLE`. With two servers the change also goes over Redis. As a backstop, cached roles are reread from Postgres every 30 s. So the worst case after a lost message is 30 s of old access.
+
+**Viewers who send edits** get `REJECT(role)`. The brief says "drop the update". Dropping it silently would leave the viewer's device showing text nobody else has.
+
+## Losing access with unsent edits
+
+You edited offline. Meanwhile an owner made you a viewer, or removed you from the note or team. On reconnect:
+
+1. The server refuses the update.
+2. A refused edit cannot be taken out of a Yjs document. So the client sets its whole local copy aside and fetches a clean one if you are still a viewer.
+3. The app shows: "Your access to *Launch notes* changed while you were offline. Your 3 edited blocks weren't added." The buttons are **Save as my own note** and **Discard**.
+4. Saving makes a new note in My notes with new ids. Images are uploaded again from the device. Images that are not on the device are listed as missing.
+
+If you were removed and had nothing unsent, the notes and their local copies are deleted the next time the app connects. A server cannot erase a device that stays offline, and the README will say so.
+
+When someone leaves a team, their notes in it stay. Tasks assigned to them stay, marked "no longer in the team", so an owner can reassign them.
+
+## Invite links
+
+- Form: `/invite/<token>`, for one note or one team. The token is 32 random bytes. The database stores only its SHA-256 hash, so a database leak does not leak working links.
+- Role is viewer or editor. To make someone an owner, promote them after they join. A leaked link then can never give away ownership.
+- Valid for 7 days, for any number of people, until revoked.
+- The page shows who invited you, the name of the note or team, and the role, with a sign-in button and an **Accept** button. Opening the link does not join you on its own, so a link preview bot cannot use it.
+- Accepting adds the signed-in account. **That access is permanent**: it does not end when the link expires or is revoked. An owner can remove the person.
+- Accepting a second link never lowers a role.
+- Attempts are limited to 20 a minute per IP address.
+
+## Sign-in
+
+Better Auth with Google and GitHub. If a person uses both, they are joined into one account only when both providers say the email is verified. Better Auth 1.7 requires that by default; I read this in its source.
+
+You need to create the two OAuth apps, both free, and put the ids and secrets in `.env`. Tests and first runs use a **development sign-in** with fixed users. The server refuses to start if it is enabled together with `NODE_ENV=production`.

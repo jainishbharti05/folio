@@ -1,0 +1,65 @@
+# Notes and formatting
+
+Notes, team notes, shared notes and blog posts use one editor with the same tools. Every block and mark below also renders on a public post.
+
+## Finding notes
+
+- **Home:** recent notes, tasks due today, next reminders.
+- **Notes:** a list with title, first lines, team, date and cover, next to the open note. Filters: All, Mine, Shared. Pinned notes first.
+- **Sidebar:** My notes, each team, and Shared with me, with notes nested as you arrange them.
+
+All three work offline. Search was not in your list or the brief, so it is not planned.
+
+## Text tools
+
+| Tool | Shortcut or typing | Extension |
+| --- | --- | --- |
+| Bold, italic, underline, strikethrough | `Ctrl/Cmd` + `B`, `I`, `U`, `Shift` + `S` | StarterKit |
+| Highlight, 5 colours | `Ctrl/Cmd` + `Shift` + `H` | `highlight` |
+| Text colour, 6 colours | Toolbar | `color`, `text-style` |
+| Link | `Ctrl/Cmd` + `K`, or paste a link on selected text | StarterKit |
+| Inline code | `` `text` `` | StarterKit |
+| Clear formatting | Toolbar | ours |
+
+## Blocks
+
+| Block | Typing | Extension |
+| --- | --- | --- |
+| Text | | StarterKit |
+| Heading 1, 2, 3 | `#`, `##`, `###` | StarterKit |
+| Bulleted and numbered list, nested with Tab | `-`, `1.` | StarterKit |
+| Task with date, reminder and person | `[]` | ours, on `extension-list` |
+| Quote | `>` | StarterKit |
+| Callout with icon and colour | `/callout` | ours |
+| Toggle, text that folds away | `/toggle` | `details` |
+| Code with colours and a copy button | ```` ``` ```` | `code-block-lowlight` |
+| Divider | `---` | StarterKit |
+| Image with caption, alt text and width | paste, drop, `/image` | ours, on `image` |
+| Drawing | `/drawing` | ours |
+| Alignment for text and headings: left, centre, right | Toolbar | `text-align` |
+
+All extensions are MIT on npm, checked on 29 December 2026. None comes from Tiptap's paid platform.
+
+## Five ways to reach a tool
+
+1. **Toolbar** at the top of the note, always visible. On phones it sits above the keyboard and scrolls sideways.
+2. **Selection menu**, next to selected text, with the most used tools.
+3. **`/` menu** for blocks. Typing filters it.
+4. **Handle** beside a block: drag to move, click to turn into another block, duplicate, colour or delete.
+5. **Shortcuts and Markdown typing**, as in the tables.
+
+Pasting from Google Docs, Word and web pages keeps headings, lists, links, bold and images, and drops fonts and sizes.
+
+## The look of a note
+
+- **Cover:** a pattern drawn by the app from a pattern, a palette and a number. It needs no image service and no download, works offline and takes a few bytes. An image can be used instead.
+- **Icon** from the Lucide set.
+- **Font:** Sans, Serif or Mono, for the whole note. **Text size:** normal or small. **Width:** normal or wide.
+
+These are stored in the note, so everyone sees the same.
+
+Colours are stored by name, such as `highlight: yellow`, not as a code. Each theme then uses a shade with enough contrast.
+
+## Left out
+
+Tables and databases, comments and version history stay cut, as in your brief. Also not planned: templates, tags, mentions, embeds such as video, maths, columns, free choice of font or colour.

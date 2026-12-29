@@ -1,0 +1,120 @@
+# Sync protocol
+
+One WebSocket per tab carries every open page. Messages are binary, written with `lib0`. Document payloads use the encodings from `y-protocols` (sync and awareness). The envelope around them is ours, because the standard protocol has no page id, acknowledgement, refusal or schema version.
+
+## Messages
+
+| From client | Fields | Meaning |
+| --- | --- | --- |
+| `HELLO` | protocol version, app schema version | First message |
+| `OPEN` | page, mode (`live` or `once`), state vector | Join a room, or fetch changes once |
+| `UPDATE` | page, seq, Yjs update | An edit |
+| `AWARENESS` | page, cursor or selection | Presence |
+| `CLOSE` | page | Leave the room |
+
+| From server | Fields | Meaning |
+| --- | --- | --- |
+| `WELCOME` | server time | Connection accepted |
+| `STATE` | page, role, server state vector, missing changes | Answer to `OPEN` |
+| `UPDATE` | page, Yjs update | Someone else's edit |
+| `ACK` | page, seq | Everything up to `seq` is committed in Postgres |
+| `REJECT` | page, seq, reason | Refused. Reasons: `role`, `too-large`, `invalid`, `rate`, `schema` |
+| `ROLE` | page or workspace, role or none | Access changed |
+| `LIST` | workspace | The page list changed, fetch it again |
+| `AWARENESS` | page, states | Presence, combined per room |
+| `UPDATE_REQUIRED` | page or whole app | This app version cannot open it |
+
+## Connecting
+
+1. The browser sends its session cookie with the upgrade request. The server checks the session and the `Origin` header, and answers 401 or 403 before upgrading if either is wrong.
+2. The client sends `HELLO`. An unsupported protocol version gets `UPDATE_REQUIRED`.
+3. For each open page, the client sends `OPEN`. The server checks access and schema version, then answers `STATE`.
+4. The server closes the socket when the session expires or is revoked. It checks open sessions every minute.
+
+The brief says "token checked at the handshake". I use the `HttpOnly` session cookie as that token. Browsers cannot set headers on a WebSocket, and a token in the URL ends up in logs.
+
+## Catching up after being offline
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as Server
+  C->>C: load the page from IndexedDB, show it
+  C->>S: OPEN(page, my state vector)
+  S-->>C: STATE(role, server state vector, changes I am missing)
+  C->>C: apply, store
+  alt localSeq > ackedSeq, or the server is behind
+    C->>S: UPDATE(localSeq, changes the server is missing)
+    S-->>C: ACK(localSeq)
+  end
+```
+
+- The state vector alone cannot answer "do I have unsent changes?", because it does not cover deletions. The stored `localSeq` and `ackedSeq` answer it.
+- Changes made while the catch-up is running get a higher `localSeq` and go out as normal updates.
+- Sending the same update twice is safe, so a lost `ACK` only costs a repeat.
+- Reconnect waits 1 s, doubling to 30 s with random spread. It retries at once when the browser reports it is online or the tab gets focus.
+
+**Pages that are not open.** Every page you can open, from your own notes, teams and shared notes, is stored on the device. On connect, on focus and every 60 s, the client asks for a list of head tags (snapshot generation, number of updates, highest id). It fetches pages whose tag changed with `OPEN(once)`. The server answers from Postgres without creating a room, so 500 stored pages do not mean 500 documents in server memory.
+
+## Rooms
+
+A room is one page's Yjs document in memory on one server, plus its connections.
+
+- **Open:** the first connection loads snapshot and updates in one `REPEATABLE READ` transaction. Others wait for the same load.
+- **Edit:** decode, check role, commit, apply, acknowledge, broadcast. Updates that arrive within 20 ms share one transaction.
+- **Close:** 30 s after the last connection leaves. Nothing needs saving, because every update is already committed.
+
+**Limits:** 1 MB per live update, 10 MB per catch-up, 20 MB per document, 100 messages a second per connection. A connection with more than 8 MB waiting to be sent is closed and catches up when it reconnects.
+
+## Compaction
+
+Runs in the worker when a page has 200 or more updates, or its oldest update is over 10 minutes old and there are at least 20.
+
+In one transaction:
+
+1. Take the page's advisory lock, `pg_advisory_xact_lock`.
+2. Read the snapshot and all visible updates. **Remember the ids read.**
+3. Merge them into a new Yjs document and encode it. Yjs drops deleted text here.
+4. Load the result into a second document and compare it with the first. If they differ, stop and raise an alert.
+5. Replace the snapshot and raise `generation`.
+6. Delete **only the remembered ids**.
+
+**What if it runs while people are editing?** Nothing visible happens.
+
+| At the same time | Result |
+| --- | --- |
+| A live room | Unaffected. It uses its document in memory. |
+| An edit commits during the merge | Its id was not read, so it is not deleted. The next run includes it. |
+| A room loads | It sees the database before or after the compaction, never between. |
+| A second worker compacts the same page | It waits for the lock, then finds nothing to do. |
+| A client returns after a month | Catch-up compares state vectors, not log positions, so deleted log rows do not matter. |
+
+The obvious version, `DELETE WHERE id <= highest_read`, loses edits. I reproduced it on Postgres 16.
+
+**Cost:** history between snapshots is gone. That matches the brief, which cuts version history.
+
+## Two server instances
+
+Redis is the fast path. Postgres is the truth.
+
+- After a commit, the server publishes the update and its row id to the channel `page:<id>`. Other servers with that room apply it and pass it on. Presence uses the same channel and is never stored.
+- Redis pub/sub does not redeliver. If a server misses a message, its users would silently see an old page. So every 10 s, and after any Redis reconnect, a server with an active room compares the ids it has applied with the rows in Postgres. It applies missing rows, or the snapshot if `generation` changed.
+- If Redis is down, edits still arrive, at most about 10 s late. Presence stops crossing servers.
+- With one server, an in-memory implementation of the same interface replaces Redis.
+
+Sticky routing stays out until the load test shows that rooms on both servers cost too much.
+
+## Schema versions
+
+- The app has a number, `SCHEMA_VERSION`. Each page row has the version it needs.
+- **Before binding the editor**, the client compares them. If the page needs a newer app, it shows the update-required screen, including offline.
+- The server makes the same check on `OPEN` and `UPDATE`.
+- Tiptap's `enableContentCheck` is on as a second guard. If it fires, the page is closed and shown as update-required.
+- Adding an optional field needs no new version. A new block type does.
+- Edits made offline by an old app are kept. After the app updates, it sends them. If a version ever changes existing content, the worker runs the change once and it must be safe to repeat.
+
+## Presence
+
+- Sent only while a page is open. Cursors are limited to 20 a second, and the server combines all changes in a room into one message every 50 ms.
+- The server sets the name, colour and user id. A client cannot pose as someone else.
+- Never stored. A state disappears 30 s after its last message.
