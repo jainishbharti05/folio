@@ -54,6 +54,56 @@
   color: var(--ink-soft);
 }
 
+.note-text [data-type='taskList'],
+.note-text [data-type='taskList'] ul[data-type='taskList'] {
+  padding-left: 0;
+  list-style: none;
+}
+
+.note-text .task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 6px;
+  margin: 0 0 2px -4px;
+}
+
+/* The first line shares its row with the date. What is nested below gets the full width. */
+.task-text,
+.task-text > div {
+  display: contents;
+}
+
+.task-text > div > * {
+  grid-column: 2 / -1;
+  margin: 0 0 4px;
+}
+
+.task-text > div > :first-child {
+  grid-area: 1 / 2;
+}
+
+.task-due {
+  grid-area: 1 / 3;
+}
+
+.task[data-done] > .task-text > div > p:first-child {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+/* An empty date button only shows where it is likely to be used. */
+@media (hover: hover) {
+  .task-due [data-empty] {
+    opacity: 0;
+  }
+
+  .task:hover > .task-due [data-empty],
+  .task:focus-within > .task-due [data-empty],
+  .task-due [data-empty][aria-expanded='true'] {
+    opacity: 1;
+  }
+}
+
 .note-text a {
   color: var(--green);
   text-decoration: underline;

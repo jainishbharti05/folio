@@ -8,7 +8,7 @@ The usual way is to store a task's date as an attribute of its block. I tested t
 
 ## Decision
 
-The block holds text and a `taskId`. Its fields are in a `tasks` map in the same document. The due date is a small map: a change removes the entries it can see and adds one. Two entries mean a conflict, shown to everyone until someone chooses.
+The block holds text and a `taskId`. Its fields are in a `tasks` map in the same document. Each due date is an entry with its own random id: a change removes the entries it can see and adds one. The entry with the lowest id is in use on every device. Two entries mean a conflict, shown to everyone until someone chooses.
 
 ## Alternatives
 
@@ -19,5 +19,6 @@ The block holds text and a `taskId`. Its fields are in a `tasks` map in the same
 ## Consequences
 
 - Pasting must make a new id and copy the fields. Undo must cover the map too.
+- The map is flat, with keys such as `<taskId>/due/<entryId>`. A nested map per task lost one of two dates when both devices had to create it.
 - This is a pattern on Yjs types, not a CRDT of our own.
 - `by` in an entry is written by the client, so an editor could put another name there. It is only used in the message.

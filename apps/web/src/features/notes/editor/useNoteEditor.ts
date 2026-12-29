@@ -7,16 +7,20 @@ import { Placeholder, Selection } from '@tiptap/extensions';
 import type { Node } from '@tiptap/pm/model';
 import { ReactNodeViewRenderer, useEditor } from '@tiptap/react';
 import { useState } from 'react';
+import { useNotes } from '../../../data/NotesProvider';
 import { CalloutView } from './CalloutView';
 import { CodeBlockView } from './CodeBlockView';
 import { Keyboard } from './keyboard';
 import { SlashMenuExtension, SlashMenuStore } from './slash-menu';
+import { TaskEditor, Tasks } from './tasks';
+import { TaskView } from './TaskView';
 import { UnsentMarks, useUnsentMarks } from './unsent-marks';
 
 interface NoteEditorTools {
   /** Null if the note has content this version doesn't know. The document is left alone. */
   editor: Editor | null;
   slashMenu: SlashMenuStore;
+  tasks: TaskEditor;
 }
 
 interface NoteEditorOptions {
@@ -30,12 +34,17 @@ export function useNoteEditor(
   { onLink, onToolbar }: NoteEditorOptions,
 ): NoteEditorTools {
   const [unknownContent, setUnknownContent] = useState(false);
+  const { account } = useNotes();
+  const [tasks] = useState(
+    () => new TaskEditor(document.doc, account.user.id, () => crypto.randomUUID()),
+  );
   const [slashMenu] = useState(() => new SlashMenuStore());
   const editor = useEditor({
     extensions: [
       ...contentExtensions({
         callout: ReactNodeViewRenderer(CalloutView),
         codeBlock: ReactNodeViewRenderer(CodeBlockView),
+        task: ReactNodeViewRenderer(TaskView, { as: 'li' }),
       }),
       Collaboration.configure({ fragment: getBody(document.doc) }),
       Placeholder.configure({ placeholder: ({ node }) => hint(node), includeChildren: true }),
@@ -43,6 +52,7 @@ export function useNoteEditor(
       Selection,
       SlashMenuExtension.configure({ store: slashMenu }),
       UnsentMarks,
+      Tasks.configure({ tasks }),
       Keyboard.configure({ onLink, onToolbar }),
     ],
     // A second guard behind the version check: never delete blocks this version doesn't know.
@@ -64,7 +74,7 @@ export function useNoteEditor(
   });
 
   useUnsentMarks(unknownContent ? null : editor, document);
-  return { editor: unknownContent ? null : editor, slashMenu };
+  return { editor: unknownContent ? null : editor, slashMenu, tasks };
 }
 
 function hint(node: Node): string {

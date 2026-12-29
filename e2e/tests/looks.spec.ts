@@ -97,6 +97,20 @@ test('a note with every kind of formatting', async ({ page }) => {
   await checkScreen(page, 'slash-menu', true);
 });
 
+test('tasks and the date picker', async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  await writeNote(page, 'Website move', '[] Copy the patient forms across');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Lower the DNS time before Friday, so the switch is quick for everyone');
+  await page.keyboard.press('ControlOrMeta+.');
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await checkScreen(page, 'due-picker', true);
+  await page.keyboard.press('Escape');
+  await checkScreen(page, 'tasks-in-note');
+});
+
 test('the sync states', async ({ page }) => {
   test.slow();
   await signIn(page);

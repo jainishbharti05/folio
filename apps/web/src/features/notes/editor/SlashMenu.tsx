@@ -45,7 +45,14 @@ function Choices({ state, store }: { state: SlashMenuState; store: SlashMenuStor
     );
   }
   return (
-    <div id={LIST_ID} role="listbox" aria-label="Insert a block" className={styles.menu}>
+    <div
+      id={LIST_ID}
+      role="listbox"
+      aria-label="Insert a block"
+      className={styles.menu}
+      // The arrow keys work from the text. This lets a screen reader move to the list as well.
+      tabIndex={0}
+    >
       {state.kinds.map((kind, index) => (
         <div
           key={kind.id}

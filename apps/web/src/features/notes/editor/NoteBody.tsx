@@ -12,6 +12,7 @@ import { LinkDialog } from './LinkDialog';
 import './note-text.css';
 import { SelectionMenu } from './SelectionMenu';
 import { SlashMenu } from './SlashMenu';
+import { TaskEditorContext } from './TaskView';
 import { TitleField } from './TitleField';
 import { Toolbar } from './Toolbar';
 import { useNoteEditor } from './useNoteEditor';
@@ -28,7 +29,7 @@ export default function NoteBody({ page, document }: NoteBodyProps) {
   const toolbar = useRef<HTMLDivElement>(null);
   const openLink = useCallback(() => setLinking(true), []);
   const focusToolbar = useCallback(() => toolbar.current?.querySelector('button')?.focus(), []);
-  const { editor, slashMenu } = useNoteEditor(document, {
+  const { editor, slashMenu, tasks } = useNoteEditor(document, {
     onLink: openLink,
     onToolbar: focusToolbar,
   });
@@ -49,7 +50,9 @@ export default function NoteBody({ page, document }: NoteBodyProps) {
         >
           {look.icon && <NoteIconBadge icon={look.icon} />}
           <TitleField document={document} isNew={page.title === '' && page.preview === ''} />
-          <EditorContent editor={editor} />
+          <TaskEditorContext value={tasks}>
+            <EditorContent editor={editor} />
+          </TaskEditorContext>
           <BlockHandle editor={editor} />
         </article>
       </div>

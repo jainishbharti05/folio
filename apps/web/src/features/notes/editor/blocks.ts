@@ -6,6 +6,7 @@ import {
   List,
   ListCollapse,
   ListOrdered,
+  ListTodo,
   MessageSquareText,
   Minus,
   Pilcrow,
@@ -46,10 +47,14 @@ const TEXT: BlockKind = {
   Icon: Pilcrow,
   keywords: 'paragraph plain',
   isActive: (editor) =>
-    editor.isActive('paragraph') && !editor.isActive('listItem') && !editor.isActive('blockquote'),
+    editor.isActive('paragraph') &&
+    !editor.isActive('listItem') &&
+    !editor.isActive('taskItem') &&
+    !editor.isActive('blockquote'),
   apply: (chain, editor) => {
     if (editor.isActive('bulletList')) return chain.toggleBulletList();
     if (editor.isActive('orderedList')) return chain.toggleOrderedList();
+    if (editor.isActive('taskList')) return chain.toggleTaskList();
     if (editor.isActive('blockquote')) return chain.unsetBlockquote();
     return chain.setParagraph();
   },
@@ -77,6 +82,15 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
     keywords: 'numbers ordered steps',
     isActive: (editor) => editor.isActive('orderedList'),
     apply: (chain) => chain.toggleOrderedList(),
+  },
+  {
+    id: 'task',
+    name: 'Task',
+    Icon: ListTodo,
+    typing: '[]',
+    keywords: 'todo checkbox checklist due reminder',
+    isActive: (editor) => editor.isActive('taskList'),
+    apply: (chain) => chain.toggleTaskList(),
   },
   {
     id: 'quote',

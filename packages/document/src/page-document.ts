@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import type { Cover } from './look/cover/cover';
 import { changeLook, readLook } from './look/note-look';
+import { plainText } from './plain-text';
 
 /** Names of the shared types inside every page. Changing one breaks stored pages. */
 const TITLE = 'title';
@@ -63,10 +64,4 @@ function readPreview(body: Y.XmlFragment): string {
     if (preview.length >= PREVIEW_LENGTH) break;
   }
   return preview.slice(0, PREVIEW_LENGTH).trimEnd();
-}
-
-/** `toString()` would include formatting as tags, so this reads the text itself. */
-function plainText(text: Y.XmlText): string {
-  const runs = text.toDelta() as { insert: unknown }[];
-  return runs.map((run) => (typeof run.insert === 'string' ? run.insert : ' ')).join('');
 }

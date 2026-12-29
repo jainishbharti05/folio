@@ -2,6 +2,8 @@ import type { Editor } from '@tiptap/core';
 import type { Node, ResolvedPos } from '@tiptap/pm/model';
 import { TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 
+const LISTS = new Set(['bulletList', 'orderedList', 'taskList']);
+const LIST_ITEMS = new Set(['listItem', 'taskItem']);
 /** Blocks inside these can be moved one by one. */
 const HOLDERS = new Set(['doc', 'callout', 'blockquote', 'detailsContent']);
 
@@ -14,9 +16,9 @@ export interface FoundBlock {
 export function blockAround($pos: ResolvedPos): FoundBlock | null {
   for (let depth = $pos.depth; depth > 0; depth -= 1) {
     const node = $pos.node(depth);
-    const isList = node.type.name === 'bulletList' || node.type.name === 'orderedList';
+    const isList = LISTS.has(node.type.name);
     const inHolder = HOLDERS.has($pos.node(depth - 1).type.name);
-    if (node.type.name === 'listItem' || (inHolder && !isList)) {
+    if (LIST_ITEMS.has(node.type.name) || (inHolder && !isList)) {
       return { node, pos: $pos.before(depth) };
     }
   }
