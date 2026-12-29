@@ -117,7 +117,6 @@ test('any day can be picked, and Enter adds the task', async ({ page }) => {
   await page.getByRole('button', { name: 'Next month' }).click();
   await page.getByRole('gridcell').getByText('20', { exact: true }).click();
   await expect(dialog.getByRole('button', { name: /20/ })).toBeVisible();
-  await dialog.getByRole('radio', { name: 'None' }).click();
   await dialog.getByLabel('What needs doing?').fill('Renew the passport');
   await page.keyboard.press('Enter');
   await expect(
@@ -125,4 +124,49 @@ test('any day can be picked, and Enter adds the task', async ({ page }) => {
   ).toBeVisible();
   await openSection(page, /Reminders/);
   await expect(main(page).getByText(/^No reminders\./)).toBeVisible();
+});
+
+test('a new task starts without a date, a time or a reminder', async ({ page }) => {
+  await openSection(page, /Tasks/);
+  await main(page).getByRole('button', { name: 'New task' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New task' });
+  const choice = (name: string) => dialog.getByRole('radio', { name, exact: true });
+  for (const name of ['No date', 'No time', 'None']) await expect(choice(name)).toBeChecked();
+
+  await choice('Tomorrow').click();
+  await expect(choice('No time')).toBeChecked();
+  await expect(choice('None')).toBeChecked();
+  await expect(dialog.getByText(/^Reminds you/)).toBeHidden();
+
+  // A reminder needs a moment to come, so choosing one also sets a date and a time.
+  await choice('No date').click();
+  await choice('1 day before').click();
+  await expect(choice('No date')).not.toBeChecked();
+  await expect(choice('No time')).not.toBeChecked();
+  await expect(dialog.getByText(/^Reminds you (today|tomorrow) at/)).toBeVisible();
+  await choice('No date').click();
+  for (const name of ['No date', 'No time', 'None']) await expect(choice(name)).toBeChecked();
+});
+
+test('a message goes away by itself, also after the mouse was on it, or with its button', async ({
+  page,
+}) => {
+  const remove = async (text: string) => {
+    await main(page).getByRole('button', { name: text, exact: true }).click();
+    await page.getByRole('button', { name: 'Delete' }).click();
+  };
+  const undo = page.getByRole('button', { name: 'Undo' });
+  await openSection(page, /Tasks/);
+  await addTask(page, 'Buy stamps');
+  await addTask(page, 'Call Ben');
+
+  await remove('Buy stamps');
+  await undo.hover();
+  await page.mouse.move(5, 5);
+  await expect(undo).toBeHidden({ timeout: 10_000 });
+
+  await remove('Call Ben');
+  await expect(undo).toBeVisible();
+  await page.getByRole('button', { name: 'Close this message' }).click();
+  await expect(undo).toBeHidden();
 });

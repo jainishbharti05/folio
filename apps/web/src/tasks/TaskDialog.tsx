@@ -22,7 +22,7 @@ const WORDS = {
 const NO_DATE: TaskFields = {
   done: false,
   assignee: null,
-  remind: 'at-due',
+  remind: 'none',
   due: null,
   otherDues: [],
 };

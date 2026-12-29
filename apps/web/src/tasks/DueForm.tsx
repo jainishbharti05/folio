@@ -8,12 +8,13 @@ import choiceStyles from '../design/Choices.module.css';
 import { quickDays, reminderTime, REMINDER_NAMES } from './due-choice';
 import { DueConflict } from './DueConflict';
 import styles from './DueForm.module.css';
-import { DueTimeField } from './DueTimeField';
+import { DueTimeField, TimeInput } from './DueTimeField';
 import { MonthCalendar } from './MonthCalendar';
 import { useDueChoice, type DueChange } from './useDueChoice';
 
 const NO_DATE = 'none';
-const REMINDS = Object.keys(REMINDER_NAMES) as Remind[];
+const NO_TIME = 'none';
+const REMINDS: readonly Remind[] = ['at-due', '1h', '1d'];
 
 interface DueFormProps {
   task: TaskFields;
@@ -23,18 +24,24 @@ interface DueFormProps {
   onChange: (change: DueChange) => void;
 }
 
-/** Date, time and reminder with every option in sight. `DuePicker` is the small one for lists. */
+/** Date, time and reminder, which all start empty unless required, with every option in sight. `DuePicker` is the small one for lists. */
 export function DueForm({ task, viewer, isRequired, onChange }: DueFormProps) {
-  const { choice, isTooLate, choose, removeDate } = useDueChoice(task, viewer, onChange);
+  const { choice, isTooLate, choose, removeDate } = useDueChoice(
+    task,
+    viewer,
+    onChange,
+    isRequired ? 'at-due' : 'none',
+  );
   const id = useId();
   const days = quickDays(viewer)
     .map(({ name, day }) => ({ id: day, name }))
     // On a Sunday, next week starts tomorrow.
     .filter(({ id: day }, index, all) => all.findIndex((other) => other.id === day) === index);
   const day = choice?.day ?? null;
+  const time = choice?.time ?? null;
   const isOtherDay = day !== null && !days.some((quick) => quick.id === day);
   const arrives = reminderTime(task);
-  const reminds = REMINDS.filter((remind) => !isRequired || remind !== 'none');
+  const reminds: readonly Remind[] = isRequired ? REMINDS : ['none', ...REMINDS];
 
   return (
     <div className={styles.form}>
@@ -73,19 +80,31 @@ export function DueForm({ task, viewer, isRequired, onChange }: DueFormProps) {
           </Popover>
         </DialogTrigger>
       </Row>
-      {choice && (
-        <>
-          <DueTimeField time={choice.time} onChange={(time) => choose({ time })} />
-          <Row id={`${id}-reminder`} name="Reminder">
-            <Choices
-              labelledBy={`${id}-reminder`}
-              options={reminds.map((remind) => ({ id: remind, name: REMINDER_NAMES[remind] }))}
-              value={isRequired && isTooLate ? null : choice.remind}
-              onChange={(remind) => choose({ remind })}
-            />
-          </Row>
-        </>
+      {isRequired ? (
+        <DueTimeField time={time} onChange={(next) => choose({ time: next })} />
+      ) : (
+        <Row id={`${id}-time`} name="Time">
+          <Choices
+            labelledBy={`${id}-time`}
+            options={[{ id: NO_TIME, name: 'No time' }]}
+            value={time === null ? NO_TIME : null}
+            onChange={() => choose({ time: null })}
+          />
+          <TimeInput
+            labelledBy={`${id}-time`}
+            time={time}
+            onChange={(next) => choose({ time: next })}
+          />
+        </Row>
       )}
+      <Row id={`${id}-reminder`} name="Reminder">
+        <Choices
+          labelledBy={`${id}-reminder`}
+          options={reminds.map((remind) => ({ id: remind, name: REMINDER_NAMES[remind] }))}
+          value={isRequired && isTooLate ? null : (choice?.remind ?? 'none')}
+          onChange={(remind) => choose({ remind })}
+        />
+      </Row>
       <p className={styles.result} role="status">
         {arrives !== null && (
           <>

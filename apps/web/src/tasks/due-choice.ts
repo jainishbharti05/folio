@@ -32,9 +32,14 @@ export function toStored(
 
 const HALF_AN_HOUR_MS = 30 * 60 * 1000;
 
-/** What a new reminder starts with: a full hour that is not too close. */
-export function suggestReminder({ now, zone }: { now: number; zone: string }): Due {
-  const soon = { at: now + HALF_AN_HOUR_MS, zone, allDay: false };
+/** What a new reminder starts with: a full hour, so that the reminder itself is not too close. */
+export function suggestReminder(
+  { now, zone }: { now: number; zone: string },
+  remind: Remind = 'at-due',
+): Due {
+  const first = { at: now + HALF_AN_HOUR_MS, zone, allDay: false };
+  const comesBefore = first.at - (remindAt(first, remind) ?? first.at);
+  const soon = { ...first, at: first.at + comesBefore };
   const hour = createDue({ day: dueDay(soon), time: `${dueTime(soon).slice(0, 2)}:00`, zone });
   return hour.at < soon.at ? { ...hour, at: hour.at + 2 * HALF_AN_HOUR_MS } : hour;
 }
