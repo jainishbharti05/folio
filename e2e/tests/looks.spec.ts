@@ -97,6 +97,7 @@ test('a note with every kind of formatting', async ({ page }) => {
     await page.keyboard.press('Tab');
     await page.keyboard.type(text);
   }
+  await noteText(page).locator('table').hover();
   await checkScreen(page, 'table');
   await formatting.getByRole('button', { name: 'Block type: Table' }).click();
   await checkScreen(page, 'table-menu', true);

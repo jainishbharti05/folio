@@ -12,6 +12,7 @@ import { CalloutView } from './CalloutView';
 import { CodeBlockView } from './CodeBlockView';
 import { Keyboard } from './keyboard';
 import { SlashMenuExtension, SlashMenuStore } from './slash-menu';
+import { TableView } from './table-view';
 import { TaskEditor, Tasks } from './tasks';
 import { TaskView } from './TaskView';
 import { UnsentMarks, useUnsentMarks } from './unsent-marks';
@@ -48,6 +49,7 @@ export function useNoteEditor(
       ...contentExtensions({
         callout: ReactNodeViewRenderer(CalloutView),
         codeBlock: ReactNodeViewRenderer(CodeBlockView),
+        table: (props) => new TableView(props),
         task: ReactNodeViewRenderer(TaskView, { as: 'li' }),
       }),
       Collaboration.configure({ fragment: body }),
