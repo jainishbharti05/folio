@@ -5,7 +5,7 @@ import { usePages } from '../../data/NotesProvider';
 import { useSharedPresence } from '../../presence/usePresence';
 import { useSyncStatus } from '../../data/useSyncStatus';
 import { Cover } from '../../design/Cover';
-import { NoteBody } from './load-editor';
+import { DrawingBody, NoteBody } from './load-editor';
 import { NoteHeader } from './NoteHeader';
 import styles from './NoteScreen.module.css';
 import { NoteUnavailable } from './NoteUnavailable';
@@ -33,10 +33,10 @@ function OpenNote({ page, taskId }: { page: Page; taskId: string | undefined }) 
     <div className={styles.note}>
       <NoteHeader page={page} document={ready} />
       <Suspense fallback={<Opening page={page} />}>
-        {ready ? (
+        {!ready && <Opening page={page} />}
+        {ready && page.kind === 'drawing' && <DrawingBody page={page} document={ready} />}
+        {ready && page.kind !== 'drawing' && (
           <NoteBody page={page} document={ready} taskId={taskId} />
-        ) : (
-          <Opening page={page} />
         )}
       </Suspense>
     </div>
@@ -45,6 +45,7 @@ function OpenNote({ page, taskId }: { page: Page; taskId: string | undefined }) 
 
 /** The same places as the open note, so nothing jumps when it arrives. */
 function Opening({ page }: { page: Page }) {
+  if (page.kind === 'drawing') return <div className={styles.body} />;
   return (
     <div className={styles.body}>
       <div className={styles.toolbarSpace} />

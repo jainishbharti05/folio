@@ -4,13 +4,13 @@
   top: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   height: 52px;
   padding: 0 10px 0 20px;
   background: var(--list);
 }
 
 .header h1 {
+  margin-right: auto;
   font: 650 17px/24px var(--sans);
 }
 
@@ -22,7 +22,6 @@
 @media (max-width: 860px) {
   .status {
     display: block;
-    margin-left: auto;
   }
 }
 

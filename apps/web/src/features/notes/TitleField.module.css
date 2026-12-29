@@ -42,3 +42,9 @@
     line-height: 38px;
   }
 }
+
+/* On top of a drawing, which gets the room. */
+.title[data-small='true'] {
+  font-size: 22px;
+  line-height: 28px;
+}

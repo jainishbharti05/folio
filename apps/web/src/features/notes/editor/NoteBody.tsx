@@ -1,6 +1,6 @@
 import type { OpenDocument, Page } from '@folio/sync-client';
 import { EditorContent } from '@tiptap/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Cover } from '../../../design/Cover';
 import { LookMenu } from '../look/LookMenu';
 import { NoteIconBadge } from '../look/NoteIconBadge';
@@ -13,8 +13,9 @@ import './note-text.css';
 import { SelectionMenu } from './SelectionMenu';
 import { SlashMenu } from './SlashMenu';
 import { goToTask } from './tasks';
+import { NoteDrawingsContext } from './DrawingView';
 import { TaskEditorContext } from './TaskView';
-import { TitleField } from './TitleField';
+import { TitleField } from '../TitleField';
 import { Toolbar } from './Toolbar';
 import { useNoteEditor } from './useNoteEditor';
 
@@ -32,10 +33,12 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
   const toolbar = useRef<HTMLDivElement>(null);
   const openLink = useCallback(() => setLinking(true), []);
   const focusToolbar = useCallback(() => toolbar.current?.querySelector('button')?.focus(), []);
-  const { editor, slashMenu, tasks } = useNoteEditor(document, {
+  const { editor, slashMenu, tasks, drawings } = useNoteEditor(document, {
     onLink: openLink,
     onToolbar: focusToolbar,
   });
+
+  const noteDrawings = useMemo(() => ({ document, drawings }), [document, drawings]);
 
   useEffect(() => {
     if (editor && taskId) goToTask(editor, taskId);
@@ -56,9 +59,15 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
           data-width={look.width}
         >
           {look.icon && <NoteIconBadge icon={look.icon} />}
-          <TitleField document={document} isNew={page.title === '' && page.preview === ''} />
+          <TitleField
+            document={document}
+            isNew={page.title === '' && page.preview === ''}
+            onLeave={() => editor.commands.focus('start')}
+          />
           <TaskEditorContext value={tasks}>
-            <EditorContent editor={editor} />
+            <NoteDrawingsContext value={noteDrawings}>
+              <EditorContent editor={editor} />
+            </NoteDrawingsContext>
           </TaskEditorContext>
           <BlockHandle editor={editor} />
         </article>

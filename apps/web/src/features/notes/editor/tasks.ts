@@ -1,8 +1,5 @@
-import { changeTask, copyTask, createTask, getTasks, setDue } from '@folio/document';
-import { fixTaskIds, readNewTasks } from '@folio/document/content';
-import { Extension, type Editor } from '@tiptap/core';
-import { Plugin } from '@tiptap/pm/state';
-import { isChangeOrigin } from '@tiptap/extension-collaboration';
+import { changeTask, copyTask, createTask, setDue } from '@folio/document';
+import type { Editor } from '@tiptap/core';
 import { ySyncPluginKey, yUndoPluginKey } from '@tiptap/y-tiptap';
 import type * as Y from 'yjs';
 import type { DueChange } from '../../../tasks/useDueChoice';
@@ -46,33 +43,6 @@ export class TaskEditor {
   }
 }
 
-export const Tasks = Extension.create<{ tasks: TaskEditor }>({
-  name: 'folioTasks',
-
-  onCreate() {
-    undoManagerOf(this.editor)?.addToScope(getTasks(this.options.tasks.doc));
-  },
-
-  onTransaction({ appendedTransactions }) {
-    for (const { id, copyOf } of appendedTransactions.flatMap(readNewTasks)) {
-      this.options.tasks.add(id, copyOf);
-    }
-  },
-
-  addProseMirrorPlugins() {
-    const { newId } = this.options.tasks;
-    return [
-      new Plugin({
-        appendTransaction: (transactions, before, after) => {
-          // Other people's tasks get their ids where they are made.
-          const isLocal = transactions.some((tr) => tr.docChanged && !isChangeOrigin(tr));
-          return isLocal ? fixTaskIds(transactions, before, after, newId) : null;
-        },
-      }),
-    ];
-  },
-});
-
 /** Puts the cursor at the end of a task's text. Nothing happens if the task is gone. */
 export function goToTask(editor: Editor, taskId: string): void {
   editor.state.doc.descendants((node, pos) => {
@@ -89,7 +59,7 @@ export function goToTask(editor: Editor, taskId: string): void {
   });
 }
 
-function undoManagerOf({ state }: Editor): Y.UndoManager | undefined {
+export function undoManagerOf({ state }: Editor): Y.UndoManager | undefined {
   const undo = yUndoPluginKey.getState(state) as { undoManager: Y.UndoManager } | undefined;
   return undo?.undoManager;
 }

@@ -1,0 +1,134 @@
+/* Only the bars take the mouse, so the canvas around them can be drawn on. */
+.bottom,
+.side {
+  position: absolute;
+  display: flex;
+  pointer-events: none;
+}
+
+.bottom {
+  right: 8px;
+  bottom: 14px;
+  left: 8px;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.side {
+  top: 0;
+  right: 12px;
+  bottom: 0;
+  align-items: center;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow: var(--float);
+  pointer-events: auto;
+}
+
+.column {
+  flex-direction: column;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--ink-soft);
+}
+
+.tool[data-hovered],
+.tool[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.tool[data-selected] {
+  background: var(--green);
+  color: var(--on-green);
+}
+
+.tool[data-disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.percent {
+  height: 26px;
+  font: 600 11px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--hair);
+}
+
+.rule {
+  width: 20px;
+  height: 1px;
+  margin: 4px 0;
+  border: 0;
+  background: var(--hair);
+}
+
+/* A short stroke in the colour and thickness it stands for. */
+.look {
+  width: 18px;
+  height: 3px;
+  border-radius: 9px;
+  background: var(--line);
+}
+
+.look[data-size='small'] {
+  height: 2px;
+}
+
+.look[data-size='large'] {
+  height: 7px;
+}
+
+@media (pointer: coarse) {
+  .tool {
+    width: 44px;
+    height: 44px;
+  }
+
+  .percent {
+    height: 32px;
+  }
+}
+
+/* Two fingers move and zoom here, so what is left fits across a phone. */
+@media (max-width: 700px) {
+  .tool[data-tool='hand'],
+  .percent,
+  .tool[aria-label^='Zoom'] {
+    display: none;
+  }
+
+  .line {
+    margin: 0;
+  }
+
+  .bar {
+    gap: 0;
+  }
+
+  .side {
+    right: 8px;
+  }
+}

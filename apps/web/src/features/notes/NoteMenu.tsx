@@ -1,5 +1,5 @@
 import type { Page } from '@folio/sync-client';
-import { ArrowDown, ArrowUp, Ellipsis, FilePlus, FolderInput, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Ellipsis, FilePlus, FolderInput, PenLine, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { pageTitle } from '../../data/page-title';
 import { useCreateNote } from '../../data/useCreateNote';
@@ -24,8 +24,17 @@ export function NoteMenu({ page }: { page: Page }) {
           </IconButton>
         }
       >
-        <MenuItem icon={<FilePlus size={18} />} onAction={() => void createNote(page.id)}>
+        <MenuItem
+          icon={<FilePlus size={18} />}
+          onAction={() => void createNote({ parentId: page.id })}
+        >
           New note inside
+        </MenuItem>
+        <MenuItem
+          icon={<PenLine size={18} />}
+          onAction={() => void createNote({ parentId: page.id, kind: 'drawing' })}
+        >
+          New drawing inside
         </MenuItem>
         <MenuItem
           icon={<ArrowUp size={18} />}

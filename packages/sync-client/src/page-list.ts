@@ -8,7 +8,7 @@ import {
   withDescendants,
   type PagePosition,
 } from './page-tree';
-import type { Page } from './schema';
+import type { Page, PageKind } from './schema';
 
 export interface PageListTools {
   newId: () => string;
@@ -19,6 +19,8 @@ export interface PageListTools {
 export interface NewPage {
   workspaceId: string;
   position: PagePosition;
+  /** A note, unless it is given. */
+  kind?: Exclude<PageKind, 'tasks'>;
 }
 
 /** What to write: the rows that change, the news for the server, and a new page's first state. */
@@ -63,7 +65,7 @@ export class PageList {
     return () => this.#listeners.delete(listener);
   };
 
-  async create({ workspaceId, position }: NewPage): Promise<string> {
+  async create({ workspaceId, position, kind = 'text' }: NewPage): Promise<string> {
     const pageId = this.#tools.newId();
     const now = this.#tools.now();
     const cover = this.#tools.newCover();
@@ -72,7 +74,7 @@ export class PageList {
       const placement = {
         workspaceId,
         parentId: position.parentId,
-        kind: 'text',
+        kind,
         sortKey: sortKeyAfter(siblings(pages, workspaceId, position.parentId), position.afterId),
         schemaVersion: SCHEMA_VERSION,
       } as const;

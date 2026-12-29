@@ -45,26 +45,26 @@ The cost is real: a week more, and a plainer tool. The gain is that merging, sto
 
 ## Drawing model
 
-`Y.Map<elementId, Y.Map>` with these keys, each replaced as a whole:
+One flat map for all drawings of a page ([ADR 18](adr/0018-drawing-elements-in-a-flat-map.md)). An element has these fields, each replaced as a whole:
 
 | Key | Value |
 | --- | --- |
 | `type` | `rect`, `arrow`, `path`, `text` |
 | `box` | `{ x, y, w, h }`, so position and size never mix from two people |
-| `points` | For arrows and freehand |
-| `style` | Colour (a token name, so it works in both themes), stroke width |
-| `text` | A string. The last writer wins if two people edit one label at once. |
+| `points` | For arrows and freehand, as parts of the box, so moving and resizing change only the box |
+| `style` | Colour (a token name, so it works in both themes) and size, which is the thickness of lines and the size of text |
+| `text` | A text, or the label of a rectangle. The last writer wins if two people edit one label at once. |
 | `z` | Fractional index for stacking |
 
 - A stroke in progress is shown to others through presence. It is written to the document once, when the pen lifts, and simplified first. Otherwise a stroke would be hundreds of updates.
 - Dragging works the same way: live through presence, one write at the end.
 - If one person deletes a shape while another moves it, it is deleted. Undo brings it back.
-- Rendering is SVG with React. I expect this to be fine to about 1,000 elements and will measure it. The app warns at 2,000.
+- Rendering is SVG with React. With 2,048 elements, dragging one and moving the canvas both stay at 60 frames a second in Chromium without a window (cloud machine, 30 December 2026). A real screen has more to paint. The app warns at 2,000.
 
-**Tools:** select, rectangle, arrow, freehand, text, erase, pan, zoom. Select one or several, move, resize, recolour, duplicate, change order, undo.
+**Tools:** select, rectangle, arrow, freehand, text, erase, pan, zoom. Select one or several, move, resize, recolour, duplicate, bring to front, send to back, undo.
 
 **Not included:** arrows attached to shapes, rotation, groups, images on the canvas, more shapes.
 
-**Keyboard and screen readers:** Tab moves between elements in stacking order, arrow keys move the selected one, Enter edits its text. Each drawing has a text description, also used as its alt text when published.
+**Keyboard and screen readers:** Tab moves between elements in stacking order and then on to the tools. Arrow keys move the selected one, Enter edits its text. With a tool picked, Enter puts a new rectangle, arrow or text in the middle. Each drawing has a text description, also used as its alt text when published.
 
-**Phones:** pan, zoom and freehand. Resizing and multi-select need a wider screen.
+**Phones:** all tools work with a finger. One finger on an empty place moves the canvas, two fingers zoom. Selecting an area needs a mouse.

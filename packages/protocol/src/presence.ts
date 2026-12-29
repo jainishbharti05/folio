@@ -21,6 +21,15 @@ const textPositionSchema = z.object({
 export const pointingSchema = z.object({
   /** The cursor or selection in the text, while the text has the focus. */
   cursor: z.object({ anchor: textPositionSchema, head: textPositionSchema }).nullish(),
+  /** The mouse in a drawing, and what is being drawn or moved right now. */
+  drawing: z
+    .object({
+      id: z.string().max(100),
+      at: z.object({ x: z.number(), y: z.number() }).nullish(),
+      /** Elements, or the fields that change. Whoever shows them checks them. */
+      changes: z.array(z.record(z.string(), z.unknown())).max(200).optional(),
+    })
+    .nullish(),
 });
 export type Pointing = z.infer<typeof pointingSchema>;
 

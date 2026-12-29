@@ -9,6 +9,7 @@ import {
   ListTodo,
   MessageSquareText,
   Minus,
+  PenLine,
   Pilcrow,
   SquareCode,
   Table2,
@@ -137,6 +138,14 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
     apply: (chain) => chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
   },
   {
+    id: 'drawing',
+    name: 'Drawing',
+    Icon: PenLine,
+    keywords: 'sketch canvas diagram shapes whiteboard',
+    isActive: (editor) => editor.isActive('drawing'),
+    apply: (chain) => chain.insertDrawing(),
+  },
+  {
     id: 'divider',
     name: 'Divider',
     Icon: Minus,
@@ -147,8 +156,9 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
   },
 ];
 
-/** Kinds that text can turn into. The others are only inserted. */
-export const TURN_INTO = BLOCK_KINDS.filter(({ id }) => id !== 'divider' && id !== 'table');
+/** Kinds that are only inserted. Text can turn into the others. */
+const ONLY_INSERTED = new Set(['divider', 'drawing', 'table']);
+export const TURN_INTO = BLOCK_KINDS.filter(({ id }) => !ONLY_INSERTED.has(id));
 
 /** The most specific kind at the cursor, for the label in the toolbar. */
 export function currentKind(editor: Editor): BlockKind {
