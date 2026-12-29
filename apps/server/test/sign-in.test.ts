@@ -25,6 +25,7 @@ beforeAll(async () => {
     google: { clientId: 'google-id', clientSecret: 'google-secret' },
     github: null,
     developmentSignIn: true,
+    push: null,
   };
   app = createApp(config);
   await app.ready();

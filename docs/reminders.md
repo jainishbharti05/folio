@@ -20,8 +20,8 @@ A due date is part of the page document. No separate request creates a reminder,
 
 1. The server commits the update and a `page_changes` row together.
 2. The worker picks the page up within about a second. It takes the page's advisory lock, reads the document from Postgres, and rewrites that page's `tasks` rows.
-3. It upserts `reminders`. If the time or person changed, `generation` goes up and the status returns to `scheduled`. If nothing changed, the row is untouched, so editing the task's text never sends a reminder again.
-4. If `fire_at` has passed, by the **database** clock: under 24 hours, schedule it now with `is_late`. Otherwise mark it `missed`, which the UI shows as overdue.
+3. It upserts `reminders`. If the time or person changed, or the reminder had been called off, `generation` goes up and the status returns to `scheduled`. If nothing changed, the row is untouched, so editing the task's text never sends a reminder again.
+4. If `fire_at` has passed, by the **database** clock: under 24 hours, schedule it now. Otherwise mark it `missed`, which the UI shows as overdue. A reminder that was called off and comes back after its time is `missed` too.
 
 ## Scheduler
 
@@ -47,7 +47,7 @@ UPDATE reminders r SET status = 'dispatched' FROM due WHERE r.id = due.id;
 
 **Loop 2: send.** Claim deliveries that are ready, set them to `sending` with a 60 s lease, and commit. Then call the push service outside any transaction, so a slow push service does not hold database locks. Then record the result.
 
-Just before sending, check that the reminder still has this generation, the task is not done and the user still has access. Otherwise mark it `skipped`.
+Just before sending, check that the reminder still has this generation, the task is not done and the user still has access. Otherwise mark it `skipped`. Whether it is late ("Was due at 15:00") is also decided here, by the database clock.
 
 | Push service answer | Action |
 | --- | --- |
@@ -55,6 +55,8 @@ Just before sending, check that the reminder still has this generation, the task
 | 404 or 410 | Delete the subscription. The browser unsubscribed. |
 | 429 or 5xx, or no answer | Retry after 30 s, 2 min, 10 min, 1 h, then `failed`. Follow `Retry-After` if given. |
 | Other 4xx | `failed`, logged as an error. It means a bug or bad keys. |
+
+The server only calls addresses of the known push services (Google, Mozilla, Apple, Microsoft), over HTTPS, and follows no redirects. The address comes from the browser, so without this check anyone could make the server call any host.
 
 ## How duplicates are avoided with two workers
 

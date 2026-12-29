@@ -21,22 +21,22 @@ export async function loadDocument(db: Database, pageId: string): Promise<Stored
         .where('deleted_at', 'is', null)
         .executeTakeFirst();
       if (!page) return null;
-      const snapshot = await trx
-        .selectFrom('page_snapshots')
-        .select('state')
-        .where('page_id', '=', pageId)
-        .executeTakeFirst();
-      const rows = await trx
-        .selectFrom('page_updates')
-        .select('update')
-        .where('page_id', '=', pageId)
-        .orderBy('id')
-        .execute();
       return {
         schemaVersion: page.schema_version,
-        updates: [...(snapshot ? [snapshot.state] : []), ...rows.map((row) => row.update)],
+        updates: await readStoredUpdates(trx, pageId),
       };
     });
+}
+
+/** One statement, so it sees the page before or after a compaction on its own. */
+export async function readStoredUpdates(db: Database, pageId: string): Promise<Uint8Array[]> {
+  const { rows } = await sql<{ update: Buffer }>`
+    SELECT state AS update, 0 AS id FROM page_snapshots WHERE page_id = ${pageId}
+    UNION ALL
+    SELECT update, id FROM page_updates WHERE page_id = ${pageId}
+    ORDER BY id
+  `.execute(db);
+  return rows.map((row) => row.update);
 }
 
 export interface NewUpdate {
@@ -46,7 +46,8 @@ export interface NewUpdate {
 
 /**
  * Stores edits of one page, all or none. `schemaVersion` is the newest app version among
- * their authors, because their edits may contain blocks that older versions don't know.
+ * their authors, because their edits may contain blocks that older versions don't know. The
+ * worker finds the page through `page_changes` and refreshes what is derived from it.
  */
 export async function appendUpdates(
   db: Database,
@@ -71,6 +72,7 @@ export async function appendUpdates(
       .where('id', '=', pageId)
       .where('schema_version', '<', schemaVersion)
       .execute();
+    await trx.insertInto('page_changes').values({ page_id: pageId }).execute();
   });
 }
 

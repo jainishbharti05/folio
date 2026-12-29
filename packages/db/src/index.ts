@@ -18,3 +18,18 @@ export {
   type CompactionPolicy,
   type CompactionResult,
 } from './compaction';
+export {
+  listChangedPages,
+  projectTasks,
+  type ReadTasks,
+  type TaskDue,
+  type TaskRow,
+} from './task-projection';
+export {
+  claimDeliveries,
+  dispatchDueReminders,
+  finishDelivery,
+  type ClaimedDelivery,
+  type DeliveryOutcome,
+  type ReminderMessage,
+} from './reminders';

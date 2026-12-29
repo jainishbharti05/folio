@@ -27,3 +27,13 @@ test('turns a provider on only when both its values are set', () => {
   expect(config.google).toBeNull();
   expect(config.github).toEqual({ clientId: 'id', clientSecret: 'secret' });
 });
+
+test('refuses a stand-in push service in production', () => {
+  const environment = { ...valid, NODE_ENV: 'production', DEV_PUSH_SERVICE: 'http://localhost:1' };
+  expect(() => loadConfig(environment)).toThrow('DEV_PUSH_SERVICE');
+});
+
+test('reminders need all three push settings', () => {
+  expect(loadConfig(valid).push).toBeNull();
+  expect(() => loadConfig({ ...valid, VAPID_PRIVATE_KEY: 'x' })).toThrow('VAPID_SUBJECT');
+});

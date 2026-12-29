@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { setTimeout as wait } from 'node:timers/promises';
 import { Worker } from 'node:worker_threads';
-import { compactPages } from '@folio/server/compaction';
+import { compactPages } from '@folio/server/worker';
 import type { TestDatabase } from '@folio/db/testing';
 import { pino } from 'pino';
 import { measureDelivery, mergeActivity, percentile } from './delivery';

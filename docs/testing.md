@@ -43,7 +43,7 @@ Playwright's offline switch and a server stop, because they fail differently.
 
 ## Reminders
 
-The scheduler takes its clock as a parameter, so tests do not wait.
+Tests choose due dates around the present moment, so they do not wait, and "now" is always the clock of the database.
 
 - Two workers, 1,000 due reminders, two devices: 2,000 deliveries, one attempt each.
 - A worker killed between sending and marking: sent twice with the same tag.

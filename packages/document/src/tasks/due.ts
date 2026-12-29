@@ -19,8 +19,11 @@ export interface Due {
   allDay: boolean;
 }
 
+/** The end of the year 9999. Later dates break formats and databases alike. */
+const LAST_INSTANT = 253_402_300_799_999;
+
 export const dueSchema: z.ZodType<Due> = z.object({
-  at: z.int(),
+  at: z.int().min(0).max(LAST_INSTANT),
   zone: z.string().refine(isTimeZone),
   allDay: z.boolean(),
 });
