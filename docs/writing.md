@@ -15,8 +15,8 @@ All three work offline. Search was not in your list or the brief, so it is not p
 | Tool | Shortcut or typing | Extension |
 | --- | --- | --- |
 | Bold, italic, underline, strikethrough | `Ctrl/Cmd` + `B`, `I`, `U`, `Shift` + `S` | StarterKit |
-| Highlight, 5 colours | `Ctrl/Cmd` + `Shift` + `H` | `highlight` |
-| Text colour, 6 colours | Toolbar | `color`, `text-style` |
+| Highlight, 5 colours | `Ctrl/Cmd` + `Shift` + `H` | ours, stores a colour name |
+| Text colour, 6 colours | Toolbar | ours, stores a colour name |
 | Link | `Ctrl/Cmd` + `K`, or paste a link on selected text | StarterKit |
 | Inline code | `` `text` `` | StarterKit |
 | Clear formatting | Toolbar | ours |
@@ -45,7 +45,7 @@ All extensions are MIT on npm, checked on 29 December 2026. None comes from Tipt
 1. **Toolbar** at the top of the note, always visible. On phones it sits above the keyboard and scrolls sideways.
 2. **Selection menu**, next to selected text, with the most used tools.
 3. **`/` menu** for blocks. Typing filters it.
-4. **Handle** beside a block: drag to move, click to turn into another block, duplicate, colour or delete.
+4. **Handle** beside a block: drag to move, click to turn into another block, duplicate, colour or delete. It needs a mouse. The "This block" menu in the toolbar and `Alt` + up / down do the same for fingers and keyboards.
 5. **Shortcuts and Markdown typing**, as in the tables.
 
 Pasting from Google Docs, Word and web pages keeps headings, lists, links, bold and images, and drops fonts and sizes.
@@ -56,9 +56,13 @@ Pasting from Google Docs, Word and web pages keeps headings, lists, links, bold 
 - **Icon** from the Lucide set.
 - **Font:** Sans, Serif or Mono, for the whole note. **Text size:** normal or small. **Width:** normal or wide.
 
-These are stored in the note, so everyone sees the same.
+These are stored in the note, so everyone sees the same. Whether a toggle is open is not stored: each reader folds their own.
 
 Colours are stored by name, such as `highlight: yellow`, not as a code. Each theme then uses a shade with enough contrast.
+
+## Moving a block
+
+Yjs has no "move", so moving a block deletes it and inserts a copy. Words that someone else types in that block before they receive the move can be lost or land in the block next to it. Edits anywhere else are safe.
 
 ## Left out
 

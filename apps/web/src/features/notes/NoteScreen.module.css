@@ -4,7 +4,19 @@
   height: 100%;
 }
 
+.body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.toolbarSpace {
+  height: 44px;
+  box-shadow: 0 1px var(--hair);
+}
+
 .scroll {
+  position: relative;
   overflow: auto;
 }
 
@@ -17,6 +29,10 @@
   max-width: 760px;
   margin: 0 auto;
   padding: 36px 48px 40vh;
+}
+
+.page[data-width='wide'] {
+  max-width: 1100px;
 }
 
 .loading {
@@ -54,7 +70,22 @@
   }
 }
 
+@media (pointer: coarse) {
+  .toolbarSpace {
+    height: 52px;
+  }
+}
+
 @media (max-width: 700px) {
+  /* The toolbar moves to the bottom. */
+  .body {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .toolbarSpace {
+    order: 1;
+  }
+
   .cover {
     height: 120px;
   }

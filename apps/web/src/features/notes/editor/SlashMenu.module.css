@@ -1,0 +1,47 @@
+.menu {
+  width: 250px;
+  max-height: min(400px, 46dvh);
+  padding: 6px;
+  overflow: auto;
+  background: var(--raise);
+  box-shadow: var(--float);
+  border-radius: 14px;
+}
+
+.none {
+  padding: 12px 16px;
+  color: var(--ink-soft);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.option span {
+  flex: 1;
+}
+
+.option svg,
+.option kbd {
+  color: var(--ink-soft);
+}
+
+.option kbd {
+  font: 12px/16px var(--mono);
+}
+
+.option[aria-selected='true'] {
+  background: var(--selected);
+}
+
+@media (pointer: coarse) {
+  .option {
+    min-height: 44px;
+  }
+}

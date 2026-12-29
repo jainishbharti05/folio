@@ -1,4 +1,4 @@
-import { summarize, type PageSummary } from '@folio/document';
+import { SCHEMA_VERSION, summarize, type PageSummary } from '@folio/document';
 import * as Y from 'yjs';
 import type { LocalStore } from './local-store';
 
@@ -152,7 +152,10 @@ async function saveUpdate(store: LocalStore, pageId: string, update: Uint8Array)
   await Promise.all([added, transaction.done]);
 }
 
-/** Copies the title, first words and cover to the page list. */
+/**
+ * Copies the title, first words and cover to the page list. The edit may have used blocks that
+ * older versions don't know, so from now on the page needs this version.
+ */
 async function saveSummary(
   store: LocalStore,
   pageId: string,
@@ -161,7 +164,10 @@ async function saveSummary(
 ): Promise<void> {
   const transaction = store.db.transaction('pages', 'readwrite');
   const page = await transaction.store.get(pageId);
-  if (page) await transaction.store.put({ ...page, ...summary, updatedAt: editedAt });
+  if (page) {
+    const schemaVersion = Math.max(page.schemaVersion, SCHEMA_VERSION);
+    await transaction.store.put({ ...page, ...summary, schemaVersion, updatedAt: editedAt });
+  }
   await transaction.done;
   store.publish({ type: 'pages-changed' });
 }
@@ -174,7 +180,10 @@ async function repairSummary(
 ): Promise<void> {
   const page = await store.db.get('pages', pageId);
   if (!page) return;
-  const current = page.title === summary.title && page.preview === summary.preview;
+  const current =
+    page.title === summary.title &&
+    page.preview === summary.preview &&
+    JSON.stringify(page.cover) === JSON.stringify(summary.cover);
   if (!current) await saveSummary(store, pageId, summary, page.updatedAt);
 }
 

@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { Home } from '../features/home/Home';
 import { NoteScreen } from '../features/notes/NoteScreen';
+import { NoteUnavailable } from '../features/notes/NoteUnavailable';
 import { NotesScreen } from '../features/notes/NotesScreen';
 import { FullPageMessage } from './FullPageMessage';
 import { Shell } from './Shell';
@@ -23,6 +24,7 @@ const notes = createRoute({
 const note = createRoute({
   getParentRoute: () => notes,
   path: '$pageId',
+  errorComponent: () => <NoteUnavailable reason="not-loaded" />,
   component: function OpenNote() {
     const { pageId } = note.useParams();
     // A new key per note gives each one a fresh editor.

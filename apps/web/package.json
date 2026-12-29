@@ -9,6 +9,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@floating-ui/dom": "^1.8.1",
     "@folio/document": "workspace:*",
     "@folio/protocol": "workspace:*",
     "@folio/sync-client": "workspace:*",
@@ -17,9 +18,13 @@
     "@tanstack/react-router": "^1.172.1",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extension-collaboration": "^3.35.3",
+    "@tiptap/extension-drag-handle": "^3.35.3",
+    "@tiptap/extension-drag-handle-react": "^3.35.3",
+    "@tiptap/extension-node-range": "^3.35.3",
     "@tiptap/extensions": "^3.35.3",
     "@tiptap/pm": "^3.35.3",
     "@tiptap/react": "^3.35.3",
+    "@tiptap/suggestion": "^3.35.3",
     "@tiptap/y-tiptap": "^3.3.3",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",

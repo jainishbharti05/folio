@@ -40,3 +40,10 @@ export async function chooseAction(page: Page, title: string, action: string): P
     .click();
   await page.getByRole('menuitem', { name: action }).click();
 }
+
+/** Clicks what a person sees. The radio button itself is hidden behind it. */
+export async function chooseLook(page: Page, name: string): Promise<void> {
+  const radio = page.getByRole('radio', { name, exact: true });
+  await page.locator('label').filter({ has: radio }).click();
+  await expect(radio).toBeChecked();
+}

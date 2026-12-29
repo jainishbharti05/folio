@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import * as Y from 'yjs';
 import {
+  changeLook,
   COVER_PALETTES,
   COVER_PATTERNS,
   createPageState,
@@ -9,7 +10,7 @@ import {
   getPlainText,
   getTitle,
   randomCover,
-  readCover,
+  readLook,
   renderCover,
   summarize,
   updateText,
@@ -49,11 +50,32 @@ describe('summary', () => {
     getBody(doc).insert(0, [paragraph('word '.repeat(500))]);
     expect(summarize(doc).preview.length).toBeLessThanOrEqual(160);
   });
+});
 
-  test('uses the default cover when the stored one makes no sense', () => {
+describe('look', () => {
+  test('a damaged choice falls back and leaves the others alone', () => {
     const doc = new Y.Doc();
+    changeLook(doc, { font: 'serif', icon: 'map' });
     doc.getMap('look').set('cover', { pattern: 'wave', palette: 99, seed: '<script>' });
-    expect(readCover(doc)).toEqual(DEFAULT_COVER);
+    doc.getMap('look').set('width', 'enormous');
+    expect(readLook(doc)).toEqual({
+      cover: DEFAULT_COVER,
+      icon: 'map',
+      font: 'serif',
+      textSize: 'normal',
+      width: 'normal',
+    });
+  });
+
+  test('two people changing different choices both succeed', () => {
+    const asha = new Y.Doc();
+    const ben = new Y.Doc();
+    changeLook(asha, { font: 'mono' });
+    changeLook(ben, { width: 'wide' });
+    Y.applyUpdate(asha, Y.encodeStateAsUpdate(ben));
+    Y.applyUpdate(ben, Y.encodeStateAsUpdate(asha));
+    expect(readLook(asha)).toMatchObject({ font: 'mono', width: 'wide' });
+    expect(readLook(ben)).toEqual(readLook(asha));
   });
 });
 

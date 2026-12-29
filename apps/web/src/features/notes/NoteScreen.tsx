@@ -1,9 +1,9 @@
 import { canOpen } from '@folio/document';
 import { OpenDocument, type Page } from '@folio/sync-client';
+import { Suspense } from 'react';
 import { usePages } from '../../data/NotesProvider';
 import { Cover } from '../../design/Cover';
-import { NoteEditor } from './editor/NoteEditor';
-import { TitleField } from './editor/TitleField';
+import { NoteBody } from './load-editor';
 import { NoteHeader } from './NoteHeader';
 import styles from './NoteScreen.module.css';
 import { NoteUnavailable } from './NoteUnavailable';
@@ -27,18 +27,23 @@ function OpenNote({ page }: { page: Page }) {
   return (
     <div className={styles.note}>
       <NoteHeader page={page} document={ready} />
+      <Suspense fallback={<Opening page={page} />}>
+        {ready ? <NoteBody page={page} document={ready} /> : <Opening page={page} />}
+      </Suspense>
+    </div>
+  );
+}
+
+/** The same places as the open note, so nothing jumps when it arrives. */
+function Opening({ page }: { page: Page }) {
+  return (
+    <div className={styles.body}>
+      <div className={styles.toolbarSpace} />
       <div className={styles.scroll}>
         <Cover cover={page.cover} shape="wide" className={styles.cover} />
-        <article className={styles.page}>
-          {ready ? (
-            <>
-              <TitleField document={ready} isNew={page.title === '' && page.preview === ''} />
-              <NoteEditor document={ready} />
-            </>
-          ) : (
-            <Loading />
-          )}
-        </article>
+        <div className={styles.page}>
+          <Loading />
+        </div>
       </div>
     </div>
   );

@@ -1,0 +1,141 @@
+.trigger {
+  flex: none;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-weight: 550;
+  color: var(--ink-soft);
+}
+
+.trigger[data-hovered],
+.trigger[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.trigger:focus-visible {
+  outline-offset: -2px;
+}
+
+.popover {
+  width: min(348px, 100vw - 24px);
+  max-height: 76dvh;
+  overflow: auto;
+  background: var(--raise);
+  box-shadow: var(--float);
+  border-radius: 14px;
+}
+
+.dialog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  outline: none;
+}
+
+.choice {
+  display: grid;
+  gap: 6px;
+}
+
+.choice > :first-child {
+  font: 550 var(--text-small) var(--sans);
+  color: var(--ink-soft);
+}
+
+.patterns,
+.words {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.swatches {
+  display: flex;
+  gap: 1px;
+}
+
+.icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 2px;
+}
+
+.option {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.option[data-hovered] {
+  background: var(--hover);
+}
+
+.option[data-selected] {
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+
+.option[data-focus-visible] {
+  outline: 2px solid var(--here);
+  outline-offset: 2px;
+}
+
+.words .option:not([data-selected]) {
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+/* The gap keeps the ring visible around a picture. */
+.patterns .option,
+.swatches .option {
+  padding: 4px;
+}
+
+.pattern {
+  width: 100%;
+  height: 48px;
+  border-radius: 5px;
+}
+
+.swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+}
+
+.serif {
+  font-family: var(--serif);
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+@media (pointer: coarse) {
+  .trigger,
+  .option {
+    min-height: 44px;
+  }
+
+  .trigger {
+    min-width: 44px;
+  }
+
+  .icons {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+}

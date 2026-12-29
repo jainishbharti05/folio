@@ -1,0 +1,9 @@
+.menu {
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--raise);
+  box-shadow: var(--float);
+  border-radius: 11px;
+}

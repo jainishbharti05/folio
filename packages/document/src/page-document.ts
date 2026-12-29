@@ -1,9 +1,9 @@
 import * as Y from 'yjs';
-import { coverSchema, DEFAULT_COVER, type Cover } from './cover/cover';
+import type { Cover } from './look/cover/cover';
+import { changeLook, readLook } from './look/note-look';
 
 /** Names of the shared types inside every page. Changing one breaks stored pages. */
 const TITLE = 'title';
-const LOOK = 'look';
 const BODY = 'body';
 
 const PREVIEW_LENGTH = 160;
@@ -16,23 +16,13 @@ export function getBody(doc: Y.Doc): Y.XmlFragment {
   return doc.getXmlFragment(BODY);
 }
 
-/** Falls back to the default cover if the stored one is missing or damaged. */
-export function readCover(doc: Y.Doc): Cover {
-  const parsed = coverSchema.safeParse(doc.getMap(LOOK).get('cover'));
-  return parsed.success ? parsed.data : DEFAULT_COVER;
-}
-
-export function setCover(doc: Y.Doc, cover: Cover): void {
-  doc.getMap(LOOK).set('cover', cover);
-}
-
 /**
  * The first state of a new page. The empty paragraph matters: without it, undoing the very
  * first edit leaves no blocks at all, which the editor treats as content it cannot read.
  */
 export function createPageState(cover: Cover): Uint8Array {
   const doc = new Y.Doc();
-  setCover(doc, cover);
+  changeLook(doc, { cover });
   getBody(doc).insert(0, [new Y.XmlElement('paragraph')]);
   const state = Y.encodeStateAsUpdate(doc);
   doc.destroy();
@@ -50,7 +40,7 @@ export function summarize(doc: Y.Doc): PageSummary {
   return {
     title: getTitle(doc).toJSON().trim(),
     preview: readPreview(getBody(doc)),
-    cover: readCover(doc),
+    cover: readLook(doc).cover,
   };
 }
 

@@ -1,0 +1,81 @@
+import { getBody } from '@folio/document';
+import { contentExtensions } from '@folio/document/content';
+import type { OpenDocument } from '@folio/sync-client';
+import type { Editor } from '@tiptap/core';
+import Collaboration from '@tiptap/extension-collaboration';
+import { Placeholder, Selection } from '@tiptap/extensions';
+import type { Node } from '@tiptap/pm/model';
+import { ReactNodeViewRenderer, useEditor } from '@tiptap/react';
+import { useState } from 'react';
+import { CalloutView } from './CalloutView';
+import { CodeBlockView } from './CodeBlockView';
+import { Keyboard } from './keyboard';
+import { SlashMenuExtension, SlashMenuStore } from './slash-menu';
+
+interface NoteEditorTools {
+  /** Null if the note has content this version doesn't know. The document is left alone. */
+  editor: Editor | null;
+  slashMenu: SlashMenuStore;
+}
+
+interface NoteEditorOptions {
+  onLink: () => void;
+  onToolbar: () => void;
+}
+
+/** Edits go to the Yjs document at once. Saving happens behind it and never holds up typing. */
+export function useNoteEditor(
+  document: OpenDocument,
+  { onLink, onToolbar }: NoteEditorOptions,
+): NoteEditorTools {
+  const [unknownContent, setUnknownContent] = useState(false);
+  const [slashMenu] = useState(() => new SlashMenuStore());
+  const editor = useEditor({
+    extensions: [
+      ...contentExtensions({
+        callout: ReactNodeViewRenderer(CalloutView),
+        codeBlock: ReactNodeViewRenderer(CodeBlockView),
+      }),
+      Collaboration.configure({ fragment: getBody(document.doc) }),
+      Placeholder.configure({ placeholder: ({ node }) => hint(node), includeChildren: true }),
+      // Shows what is selected while a menu or the link dialog has the focus.
+      Selection,
+      SlashMenuExtension.configure({ store: slashMenu }),
+      Keyboard.configure({ onLink, onToolbar }),
+    ],
+    // A second guard behind the version check: never delete blocks this version doesn't know.
+    enableContentCheck: true,
+    onContentError: ({ disableCollaboration }) => {
+      disableCollaboration();
+      setUnknownContent(true);
+    },
+    editorProps: {
+      attributes: {
+        id: 'note-text',
+        class: 'note-text',
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': 'Note text',
+      },
+      handleClick: (_view, _pos, event) => openLinkInNewTab(event),
+    },
+  });
+
+  return { editor: unknownContent ? null : editor, slashMenu };
+}
+
+function hint(node: Node): string {
+  if (node.type.name === 'heading') return `Heading ${String(node.attrs['level'])}`;
+  if (node.type.name === 'detailsSummary') return 'Toggle title';
+  if (node.type.name === 'paragraph') return 'Write, or press / to add something';
+  return '';
+}
+
+/** A plain click puts the cursor in the link, so opening it takes Ctrl or Cmd. */
+function openLinkInNewTab(event: MouseEvent): boolean {
+  if (!event.ctrlKey && !event.metaKey) return false;
+  const link = event.target instanceof Element ? event.target.closest('a') : null;
+  if (!link) return false;
+  window.open(link.href, '_blank', 'noopener,noreferrer');
+  return true;
+}
