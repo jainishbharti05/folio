@@ -137,15 +137,25 @@ export class Room {
       return;
     }
     this.#raiseSchemaVersion(needed);
-    for (const edit of batch) this.#share(edit);
+    this.#share(batch);
     this.#summaryTimer ??= setTimeout(() => void this.#saveSummary(), SUMMARY_DELAY_MS);
   }
 
-  #share({ member: author, seq, update }: Edit): void {
-    Y.applyUpdate(this.#doc, update);
-    author.send({ type: 'ack', pageId: this.pageId, seq });
+  /** Everyone gets one message with all that is new to them, however many people typed. */
+  #share(batch: Edit[]): void {
+    this.#doc.transact(() => {
+      for (const { update } of batch) Y.applyUpdate(this.#doc, update);
+    });
+    for (const { member, seq } of batch) member.send({ type: 'ack', pageId: this.pageId, seq });
+
+    const { pageId } = this;
+    const authors = new Set(batch.map(({ member }) => member));
+    const all = mergeUpdates(batch);
     for (const member of this.#members) {
-      if (member !== author) member.send({ type: 'update', pageId: this.pageId, update });
+      const news = authors.has(member)
+        ? mergeUpdates(batch.filter((edit) => edit.member !== member))
+        : all;
+      if (news) member.send({ type: 'update', pageId, update: news });
     }
   }
 
@@ -165,6 +175,12 @@ export class Room {
     // Only a copy for lists. If this fails, the next edit writes it again.
     await this.#storage.saveSummary(this.pageId, summarize(this.#doc)).catch(() => undefined);
   }
+}
+
+function mergeUpdates(batch: Edit[]): Uint8Array | null {
+  const [first] = batch;
+  if (!first) return null;
+  return batch.length === 1 ? first.update : Y.mergeUpdates(batch.map(({ update }) => update));
 }
 
 function isReadable(update: Uint8Array): boolean {

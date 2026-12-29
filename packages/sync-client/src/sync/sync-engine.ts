@@ -1,9 +1,10 @@
 import { canOpen } from '@folio/document';
 import type { ServerMessage } from '@folio/protocol';
-import { listUnsentPages, saveReceived } from '../document-rows';
+import { listUnsentPages } from '../document-rows';
 import type { LocalStore, StoreEvent } from '../local-store';
 import { Connection } from './connection';
 import { PageSync, readStateVector, saveMissing, type StateMessage } from './page-sync';
+import { ReceivedEdits } from './received-edits';
 import { SignedOut, type ServerApi } from './server-api';
 import {
   applyServerList,
@@ -62,6 +63,7 @@ interface Watched {
 /** Keeps this device and the server in step, for as long as the tab is open. */
 export class SyncEngine {
   readonly #options: SyncOptions;
+  readonly #received: ReceivedEdits;
   readonly #listeners = new Set<() => void>();
   readonly #watched = new Map<string, Watched>();
   readonly #answers = new Map<string, (answer: StateMessage | null) => void>();
@@ -84,6 +86,7 @@ export class SyncEngine {
 
   constructor(options: SyncOptions) {
     this.#options = options;
+    this.#received = new ReceivedEdits(options.store);
   }
 
   start(): void {
@@ -220,7 +223,7 @@ export class SyncEngine {
         this.#watched.get(message.pageId)?.sync?.join();
         return;
       case 'update':
-        await saveReceived(store, message.pageId, message.update);
+        await this.#received.add(message.pageId, message.update);
         return;
       case 'ack':
         await this.#watched.get(message.pageId)?.sync?.confirmed(message.seq);

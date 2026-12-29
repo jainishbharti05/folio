@@ -6,7 +6,8 @@
   "exports": {
     "./app": "./src/app.ts",
     "./auth": "./src/auth.ts",
-    "./config": "./src/config.ts"
+    "./config": "./src/config.ts",
+    "./compaction": "./src/worker/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

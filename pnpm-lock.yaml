@@ -463,12 +463,21 @@ importers:
       fake-indexeddb:
         specifier: ^6.2.9
         version: 6.2.9
+      kysely:
+        specifier: ^0.29.10
+        version: 0.29.10
+      pino:
+        specifier: ^10.4.0
+        version: 10.4.0
       ws:
         specifier: ^8.23.4
         version: 8.23.4
       yjs:
         specifier: ^13.6.33
         version: 13.6.33
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/ws':
         specifier: ^8.18.2

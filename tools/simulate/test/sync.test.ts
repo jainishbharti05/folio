@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { listUnsentPages } from '@folio/sync-client';
-import { Device, TestServer, type Person } from '../src/device';
+import { Device } from '../src/device';
+import type { Person } from '../src/server-client';
+import { TestServer } from '../src/test-server';
 
 const TOP = { parentId: null, afterId: null };
 /** Real connections, storage and waiting for retries take longer than a unit test. */

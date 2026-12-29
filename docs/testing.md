@@ -56,21 +56,25 @@ The scheduler takes its clock as a parameter, so tests do not wait.
 
 `pnpm sim --clients 50 --seconds 60 --offline 0.2`
 
-1. Starts 50 clients in Node using the real client sync code with in-memory storage. They run in 4 worker threads, so the script itself is not the bottleneck.
-2. Each types about 4 characters a second into one page, with some deletes, formatting and task changes. 20% go offline for random periods.
-3. Each edit has an id. The script records when each client first has it, giving the time from edit to everyone.
-4. All stop. It measures the time until all 50 are equal.
-5. It prints and saves JSON: p50, p95 and p99 edit-to-everyone time for connected clients, time to settle, server memory and CPU, bytes in and out, and the result of the equality check.
+1. Starts the server in its own process and 50 clients in 4 worker threads. The clients use the real sync code, with a stand-in for IndexedDB that keeps everything in memory. Compaction runs beside them, as the worker does.
+2. Each client types about 4 characters a second into one page, with some deletions, bold text and ticked tasks. 20% of them go offline again and again, for 2 to 8 seconds.
+3. An edit is known by its Yjs author and clock. Every client notes when it has each edit **stored and shown**. Deletions have no clock, so each client ends with a letter: having that letter proves that everything before it arrived too.
+4. All stop, and the script compares the clients until they are equal. Equal means the same content, the same edits and the same deletions. It then compares them with what is in Postgres.
+5. It prints the result and saves it as JSON in `tools/simulate/results/`. A lost edit or a difference makes the run fail.
 
-| Measure, on your Mac | Target |
-| --- | --- |
-| Edit to every connected client, p95 | under 250 ms |
-| All equal after the last edit or reconnect | under 2 s |
-| Edits lost | 0 |
+| Measure | Target | Measured |
+| --- | --- | --- |
+| Edit to every connected client, p95 | under 250 ms | 153 ms |
+| All equal after the last edit or reconnect | under 2 s | 67 ms |
+| Edits lost | 0 | 0 |
 
-The targets are my estimates. The README reports what is measured, with the machine named. If a target is missed, it says so.
+The [README](../README.md#does-it-hold-up) has all numbers and names the machine. "Connected" leaves out edits whose author or reader was offline in between, because then the wait is intended. Those edits still count as lost if they never arrive.
 
-**Storage:** the same script with `--storage` types a 5,000-word page, and reports rows and bytes in Postgres before and after compaction, page load time before and after, and client database size.
+**What the first run found:** p95 was 633 ms. The server was at 26% of a core, but every edit went to every device as a message and a disk write of its own. Now the server sends what it stored together as one message, and a device merges what arrives while it is writing. The devices do about a quarter of the work they did.
+
+Look at `clientThreadsBusyPercent` before trusting a slow result. Near 100% the script is the bottleneck, not the app.
+
+**Storage:** `--storage` types a 5,000-word page with one stored edit per keystroke, which is the worst case. It reports rows, bytes and load times before and after compaction. Bytes are the edits themselves, without what Postgres adds per row.
 
 ## Continuous checks
 
