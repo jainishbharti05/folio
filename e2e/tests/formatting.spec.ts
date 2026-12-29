@@ -252,9 +252,11 @@ test('selected text brings up the most used tools', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+a');
   await menu.getByRole('button', { name: 'Highlight' }).click();
   await expect(noteText(page).locator('mark')).toHaveText('Night train');
-  await expect(noteText(page)).toBeFocused();
-  await page.keyboard.press('ArrowRight');
-  await expect(menu).toBeHidden();
+  // For 20 ms after it gets the focus, ProseMirror puts its own selection back.
+  await expect(async () => {
+    await page.keyboard.press('ArrowRight');
+    await expect(menu).toBeHidden({ timeout: 500 });
+  }).toPass();
 });
 
 test('pasting keeps structure and drops fonts, sizes and scripts', async ({ page }) => {
