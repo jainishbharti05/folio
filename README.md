@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** phase 1 of 4, in progress. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. Opening the app itself still needs a connection. Sharing with other people comes in phase 4.
+**Status:** phase 1 of 4, in progress. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Sharing with other people comes in phase 4.
 
 ## Run it
 
@@ -18,6 +18,16 @@ pnpm dev
 ```
 
 Open http://localhost:8080 and continue as Asha or Ben, two test accounts that need no setup.
+
+### See it open offline
+
+`pnpm dev` loads the app from the server every time. To see it open without a connection, stop `pnpm dev` and run the built app:
+
+```sh
+pnpm preview
+```
+
+Open http://localhost:8081, write something, then stop `pnpm preview` and reload the page. It has a port of its own, so the copy that stays in your browser never gets in the way of `pnpm dev`.
 
 ## Check it
 

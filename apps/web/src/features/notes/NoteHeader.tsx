@@ -31,7 +31,7 @@ export function NoteHeader({ page, document }: NoteHeaderProps) {
         <span aria-hidden>/</span>
         <strong>{pageTitle(page)}</strong>
       </div>
-      {document && <SyncStatus document={document} />}
+      <SyncStatus {...(document && { document })} />
       <NoteMenu page={page} />
     </header>
   );

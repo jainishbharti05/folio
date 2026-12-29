@@ -16,7 +16,7 @@ Postgres is never mocked. The bugs worth finding are in transactions and locks.
 
 "Same state" means the same content **and** nothing pending: compare the document as JSON, the state vectors, and the bytes of a canonical re-encoding. State vectors alone are not enough, because they miss deletions.
 
-- **Property test:** 2 to 5 clients, random inserts, deletes, task changes and shape moves. A fake network delays, repeats, reorders and drops. After it heals, all are equal. A failure prints a seed to replay.
+- **Property test:** three devices with the real sync code against the real server. Random typing, ticking, lost connections and server restarts. Afterwards all devices and the database are equal. A failure prints the shortest list of steps that still fails.
 - **Compaction race:** edits run while compaction runs in a loop. Nothing is lost. The test includes a transaction held open with a lower id, the case that broke the simple version.
 - **Two servers:** Redis is stopped and started during edits.
 

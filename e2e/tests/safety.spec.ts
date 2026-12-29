@@ -33,7 +33,12 @@ test('a note from a newer version asks for an update and is left alone', async (
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Update Folio to open this note' })).toBeVisible();
 
+  await page.context().setOffline(true);
+  await page.getByRole('button', { name: 'Update now' }).click();
+  await expect(page.getByText('Connect to the internet to update.')).toBeVisible();
+
   await setSchemaVersion(page, 1);
+  await page.context().setOffline(false);
   await page.reload();
   await expect(noteText(page)).toHaveText('Night train');
 });

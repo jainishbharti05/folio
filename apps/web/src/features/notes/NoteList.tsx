@@ -8,6 +8,7 @@ import { useCreateNote } from '../../data/useCreateNote';
 import { useNow } from '../../data/useNow';
 import { IconButton } from '../../design/Button';
 import { Cover } from '../../design/Cover';
+import { SyncStatus } from '../../sync/SyncStatus';
 import { UnsentMark } from '../../sync/UnsentMark';
 import styles from './NoteList.module.css';
 
@@ -22,6 +23,9 @@ export function NoteList() {
     <>
       <header className={styles.header}>
         <h1>Notes</h1>
+        <div className={styles.status}>
+          <SyncStatus />
+        </div>
         <IconButton label="New note" onPress={() => void createNote()}>
           <Plus size={18} aria-hidden />
         </IconButton>

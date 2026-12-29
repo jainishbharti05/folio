@@ -6,6 +6,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { applyTheme, readTheme } from './design/theme';
+import { keepAppOnDevice } from './update/app-version';
 
 applyTheme(readTheme());
 
@@ -16,3 +17,6 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
+// If this fails, the app works as long as there is a connection, and the next start tries again.
+keepAppOnDevice().catch(() => undefined);

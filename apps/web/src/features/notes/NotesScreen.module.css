@@ -25,6 +25,7 @@
 }
 
 .nothing {
+  position: relative;
   display: grid;
   place-content: center;
   justify-items: center;
@@ -32,6 +33,12 @@
   height: 100%;
   font: var(--text-row);
   color: var(--ink-soft);
+}
+
+.status {
+  position: absolute;
+  top: 10px;
+  right: 12px;
 }
 
 @media (max-width: 1080px) {

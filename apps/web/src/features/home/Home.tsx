@@ -6,6 +6,8 @@ import { useCreateNote } from '../../data/useCreateNote';
 import { useNow } from '../../data/useNow';
 import { Button } from '../../design/Button';
 import { Cover } from '../../design/Cover';
+import { SyncStatus } from '../../sync/SyncStatus';
+import { UnsentMark } from '../../sync/UnsentMark';
 import styles from './Home.module.css';
 
 const RECENT_COUNT = 8;
@@ -23,7 +25,12 @@ export function Home() {
 
   return (
     <div className={styles.screen}>
-      <h1>{today}</h1>
+      <header className={styles.header}>
+        <h1>{today}</h1>
+        <div className={styles.status}>
+          <SyncStatus />
+        </div>
+      </header>
       {recent.length === 0 ? (
         <div className={styles.empty}>
           <h2>Write your first note</h2>
@@ -42,7 +49,10 @@ export function Home() {
                   <Cover cover={page.cover} className={styles.cover} />
                   <span className={styles.text}>
                     <span className={styles.title}>{pageTitle(page)}</span>
-                    <span className={styles.edited}>{formatEdited(page.updatedAt, now)}</span>
+                    <span className={styles.edited}>
+                      {formatEdited(page.updatedAt, now)}
+                      <UnsentMark pageId={page.id} />
+                    </span>
                   </span>
                 </Link>
               </li>
