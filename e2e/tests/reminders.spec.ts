@@ -24,6 +24,7 @@ async function openReminders(page: Page): Promise<void> {
 async function turnOn(page: Page): Promise<void> {
   await openReminders(page);
   await page.getByRole('button', { name: 'Turn on notifications' }).click();
+  await expect(page.getByText('Reminders now reach this device.')).toBeVisible();
   await expect(page.getByText('This device', { exact: true })).toBeVisible();
 }
 

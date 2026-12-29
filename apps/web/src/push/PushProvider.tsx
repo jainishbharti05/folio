@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { pushApi } from '../data/api';
+import { useNotice } from '../design/Notice';
 import { describeDevice } from './device';
 import { readKnown } from './repair';
 import { register, repair } from './subscription';
@@ -39,6 +40,7 @@ const PushContext = createContext<Push | null>(null);
 
 export function PushProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Awaited<ReturnType<typeof pushApi.read>> | null>(null);
+  const showNotice = useNotice();
   const [reach, setReach] = useState<Reach>(() => readReach(null));
 
   const refresh = useCallback(async () => {
@@ -71,9 +73,10 @@ export function PushProvider({ children }: { children: ReactNode }) {
     if (permission === 'granted') {
       await register(publicKey ?? (await requireKey()));
       await refresh();
+      showNotice({ text: 'Reminders now reach this device.' });
     }
     setReach(readReach(publicKey));
-  }, [publicKey, refresh]);
+  }, [publicKey, refresh, showNotice]);
 
   const push = useMemo<Push>(
     () => ({
