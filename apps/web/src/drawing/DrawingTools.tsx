@@ -16,7 +16,7 @@ import {
   Undo2,
   type LucideIcon,
 } from 'lucide-react';
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type RefObject } from 'react';
 import { Button, Separator, ToggleButton, Toolbar } from 'react-aria-components';
 import { Menu, MenuItem, MenuSection } from '../design/Menu';
 import styles from './DrawingTools.module.css';
@@ -41,15 +41,15 @@ const SIZE_NAMES: Record<DrawingSize, string> = {
 
 interface DrawingToolsProps {
   editor: DrawingEditor;
-  /** The canvas gets the focus back, so its keys work right after a click. */
-  onUsed: () => void;
+  /** Gets the focus back after a click on a tool, so its keys work at once. */
+  canvas: RefObject<HTMLElement | null>;
 }
 
-export function DrawingTools({ editor, onUsed }: DrawingToolsProps) {
+export function DrawingTools({ editor, canvas }: DrawingToolsProps) {
   const { tool, selection } = useEditorState(editor);
   const use = (action: () => void) => () => {
     action();
-    onUsed();
+    canvas.current?.focus({ preventScroll: true });
   };
   return (
     <div className={styles.bottom}>
@@ -84,20 +84,21 @@ export function DrawingTools({ editor, onUsed }: DrawingToolsProps) {
           </ToggleButton>
         ))}
         <Separator orientation="vertical" className={styles.line ?? ''} />
-        <LookMenu editor={editor} />
+        <LookMenu editor={editor} canvas={canvas} />
       </Toolbar>
     </div>
   );
 }
 
 /** Colour and thickness, of what is selected or of what comes next. */
-function LookMenu({ editor }: { editor: DrawingEditor }) {
+function LookMenu({ editor, canvas }: Pick<DrawingToolsProps, 'editor' | 'canvas'>) {
   useEditorState(editor);
   useStoredElements(editor);
   const { color, size } = editor.currentStyle();
   return (
     <Menu
       label="Colour and thickness"
+      focusAfterChoice={canvas}
       trigger={
         <Button
           className={styles.tool ?? ''}
@@ -135,14 +136,14 @@ function LookMenu({ editor }: { editor: DrawingEditor }) {
   );
 }
 
-export function ZoomTools({ editor, onUsed }: DrawingToolsProps) {
+export function ZoomTools({ editor, canvas }: DrawingToolsProps) {
   const { camera } = useEditorState(editor);
   const { subscribe } = editor.drawing;
   const canUndo = useSyncExternalStore(subscribe, editor.drawing.canUndo);
   const canRedo = useSyncExternalStore(subscribe, editor.drawing.canRedo);
   const use = (action: () => void) => () => {
     action();
-    onUsed();
+    canvas.current?.focus({ preventScroll: true });
   };
   const percent = `${Math.round(camera.zoom * 100)}%`;
   return (

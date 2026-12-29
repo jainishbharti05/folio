@@ -285,6 +285,7 @@ async function drawPlan(page: Page): Promise<void> {
   await label('New host');
   await page.getByRole('button', { name: /^Colour and thickness/ }).click();
   await page.getByRole('menuitem', { name: 'Green' }).click();
+  await expect(canvas).toBeFocused();
   await draw('a', [140, 95], [270, 95]);
   const loop = Array.from({ length: 24 }, (_, step): [number, number] => {
     const angle = (step / 22) * 2 * Math.PI;

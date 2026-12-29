@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import {
   Menu as AriaMenu,
   MenuItem as AriaMenuItem,
@@ -17,18 +17,31 @@ interface MenuProps {
   trigger: ReactNode;
   label: string;
   children: ReactNode;
+  /** Where the focus goes after a choice. The button gets it back otherwise. */
+  focusAfterChoice?: RefObject<HTMLElement | null>;
 }
 
-export function Menu({ trigger, label, children }: MenuProps) {
+export function Menu({ trigger, label, children, focusAfterChoice }: MenuProps) {
+  const hasChosen = useRef(false);
   return (
     <MenuTrigger>
       {trigger}
-      <MenuPopover label={label}>{children}</MenuPopover>
+      <MenuPopover
+        label={label}
+        onAction={() => (hasChosen.current = true)}
+        restoreFocus={() => {
+          const target = hasChosen.current ? focusAfterChoice?.current : null;
+          hasChosen.current = false;
+          return target ?? null;
+        }}
+      >
+        {children}
+      </MenuPopover>
     </MenuTrigger>
   );
 }
 
-interface MenuAtProps extends Omit<MenuProps, 'trigger'> {
+interface MenuAtProps extends Pick<MenuProps, 'label' | 'children'> {
   /** The menu opens next to this element. */
   anchor: RefObject<HTMLElement | null>;
   isOpen: boolean;
@@ -56,13 +69,15 @@ export function MenuAt({ anchor, isOpen, onClose, label, children }: MenuAtProps
   );
 }
 
-interface MenuPopoverProps extends Omit<MenuProps, 'trigger'> {
+interface MenuPopoverProps extends Pick<MenuProps, 'label' | 'children'> {
   onAction?: () => void;
+  /** Null means the button that opened it. */
+  restoreFocus?: () => HTMLElement | null;
 }
 
-function MenuPopover({ label, children, ...props }: MenuPopoverProps) {
+function MenuPopover({ label, children, restoreFocus, ...props }: MenuPopoverProps) {
   return (
-    <Popover className={styles.popover ?? ''}>
+    <Popover className={styles.popover ?? ''} {...(restoreFocus && { restoreFocus })}>
       <AriaMenu {...props} aria-label={label} className={styles.menu ?? ''}>
         {children}
       </AriaMenu>
