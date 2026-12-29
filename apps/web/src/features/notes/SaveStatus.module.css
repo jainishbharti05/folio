@@ -1,0 +1,28 @@
+.status {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  color: var(--here);
+  white-space: nowrap;
+}
+
+.failed {
+  color: var(--red);
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  /* The mark stays, and screen readers still hear the words. */
+  .status:not(.failed) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .status.failed {
+    white-space: normal;
+  }
+}

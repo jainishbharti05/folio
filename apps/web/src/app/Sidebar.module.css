@@ -1,0 +1,46 @@
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 14px 10px 10px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+}
+
+.name {
+  flex: 1;
+  font: 650 18px/24px var(--serif);
+}
+
+.main a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.main a:hover {
+  background: var(--hover);
+}
+
+.main a[aria-current='page'] {
+  background: var(--selected);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    display: none;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@folio/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@folio/db": "workspace:*",
+    "@folio/server": "workspace:*",
+    "@playwright/test": "^1.66.1"
+  }
+}

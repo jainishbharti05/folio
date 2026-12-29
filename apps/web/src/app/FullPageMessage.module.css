@@ -1,0 +1,15 @@
+.page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20vh 24px 0;
+}
+
+.page h1 {
+  font: 620 28px/36px var(--serif);
+}
+
+.page p {
+  margin-top: 8px;
+  font: var(--text-row);
+  color: var(--ink-soft);
+}

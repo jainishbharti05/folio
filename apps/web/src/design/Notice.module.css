@@ -1,0 +1,31 @@
+.region {
+  position: fixed;
+  z-index: 15;
+  left: 50%;
+  bottom: 24px;
+  translate: -50% 0;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 32px);
+  min-height: 50px;
+  padding: 8px 8px 8px 18px;
+  background: var(--raise);
+  box-shadow: var(--float);
+  border-radius: 14px;
+}
+
+.notice > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 700px) {
+  .region {
+    bottom: 76px;
+    width: max-content;
+  }
+}

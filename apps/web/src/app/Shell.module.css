@@ -1,0 +1,48 @@
+.app {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.skip {
+  position: fixed;
+  z-index: 40;
+  top: 8px;
+  left: 8px;
+  padding: 8px 14px;
+  background: var(--raise);
+  border-radius: 9px;
+}
+
+.skip:not(:focus) {
+  translate: 0 -60px;
+}
+
+.main {
+  min-width: 0;
+  min-height: 0;
+  margin: 8px 8px 8px 0;
+  overflow: hidden;
+  background: var(--panel);
+  box-shadow: var(--edge);
+  border-radius: 14px;
+  outline: none;
+}
+
+@media (max-width: 1080px) {
+  .app {
+    grid-template-columns: 212px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .app {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+
+  .main {
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+}

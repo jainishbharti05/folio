@@ -1,0 +1,47 @@
+.popover {
+  min-width: 210px;
+  background: var(--raise);
+  box-shadow: var(--float);
+  border-radius: 14px;
+  outline: none;
+}
+
+.menu {
+  padding: 6px;
+  outline: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  outline: none;
+}
+
+.item svg {
+  color: var(--ink-soft);
+}
+
+.item[data-focused] {
+  background: var(--selected);
+}
+
+.item[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.danger,
+.danger svg {
+  color: var(--red);
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: 44px;
+  }
+}

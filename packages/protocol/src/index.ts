@@ -10,6 +10,9 @@ export const signInOptionsSchema = z.object({
 export type SignInOptions = z.infer<typeof signInOptionsSchema>;
 export type SignInProvider = SignInOptions['providers'][number];
 
+/** The provider's sign-in page, where the browser goes next. */
+export const signInRedirectSchema = z.object({ url: z.url() });
+
 export const accountSchema = z.object({
   user: z.object({
     id: z.string(),

@@ -1,0 +1,100 @@
+.section {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 8px;
+}
+
+.heading h2 {
+  font: 600 var(--text-small) var(--sans);
+  color: var(--ink-soft);
+}
+
+.empty {
+  padding: 4px 8px;
+  color: var(--ink-soft);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.row:hover {
+  background: var(--hover);
+}
+
+.row:has(a[aria-current='page']) {
+  background: var(--selected);
+}
+
+.toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--ink-soft);
+}
+
+.toggle svg {
+  transition: transform 0.15s;
+}
+
+.toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 9px;
+  min-width: 0;
+  height: 100%;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.link[aria-current='page'] {
+  font-weight: 600;
+}
+
+.link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px 5px 5px 3px;
+}
+
+/* Hidden until needed, but always there for the keyboard and for touch. */
+.menu {
+  opacity: 0;
+}
+
+.row:hover .menu,
+.row:focus-within .menu,
+.menu:has([aria-expanded='true']) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .menu {
+    opacity: 1;
+  }
+}

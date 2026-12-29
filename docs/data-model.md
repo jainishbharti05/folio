@@ -30,7 +30,8 @@ Text pages and drawing pages have the same shape:
 Y.Doc
   title      Y.Text
   look       Y.Map              cover { pattern, palette, seed }, icon, font, text size, width
-  body       Y.XmlFragment      rich text, bound to Tiptap. Empty on a drawing page.
+  body       Y.XmlFragment      rich text, bound to Tiptap. Starts with one empty paragraph,
+                                because undoing down to no blocks at all looks like damage.
   tasks      Y.Map<taskId, Y.Map>
                done       boolean
                assignee   userId
@@ -46,20 +47,20 @@ Y.Doc
 
 ## Client storage (IndexedDB)
 
-One database per account, `folio-<userId>`:
+One database per account, `folio-<userId>`. Week 4 has `pages`, `updates` and `commands`; the others arrive with the features that need them.
 
 | Store | Key | Value |
 | --- | --- | --- |
 | `workspaces` | `workspaceId` | Name, cover, my role, members (names, for assigning tasks offline) |
 | `pages` | `pageId` | Page-list row with title, preview and cover, my role, server schema version, head tag |
-| `updates` | `[pageId, n]` | Yjs updates. Merged into one when there are more than 200. |
-| `sync` | `pageId` | `localSeq`, `ackedSeq`, ids of blocks changed since the last acknowledgement |
+| `updates` | auto-increment, indexed by `pageId` | Yjs updates. Merged into one when there are more than 200. |
+| `sync` | `pageId` | What the server has acknowledged, ids of blocks changed since. Added in week 6. |
 | `commands` | auto-increment | Page-list commands waiting to be sent |
 | `images` | `imageId` | File, upload state |
 | `tasks` | `[pageId, taskId]` | Index for Tasks. Rebuilt from documents. |
 | `meta` | name | Client storage version, last sync time |
 
-- Writing an update and raising `localSeq` happen in **one transaction**. After a crash, the app still knows what it has not sent.
+- **Each edit is a transaction of its own, committed at once.** An earlier version also updated a counter and the page list in it, and a browser test lost the last letters when the tab closed right after typing. Now the page list is updated afterwards, and opening the page repairs it if that step was missed. Week 6 must record what is unsent without slowing this write down.
 - "Saved on this device" appears only after that transaction completes. y-indexeddb does not report when a write finishes or fails, which is one reason I would not use it ([ADR 2](adr/0002-own-client-store.md)).
 - The app asks for persistent storage (`navigator.storage.persist()`). Browsers may refuse, and may then clear data under disk pressure. Settings shows the answer and space used.
 - **Growth:** old updates are merged locally as on the server. Images are the bulk. Synced images not viewed for 30 days are dropped and fetched again when needed. Unsynced data is never dropped automatically.

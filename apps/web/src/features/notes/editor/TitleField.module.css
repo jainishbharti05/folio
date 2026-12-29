@@ -1,0 +1,44 @@
+/* The hidden copy of the text gives the field its height, so it grows with long titles. */
+.title {
+  display: grid;
+  font: 620 40px/46px var(--serif);
+  letter-spacing: -0.02em;
+}
+
+.title::after {
+  content: attr(data-value) ' ';
+  visibility: hidden;
+  white-space: pre-wrap;
+}
+
+.title::after,
+.title textarea {
+  grid-area: 1 / 1;
+  min-width: 0;
+  /* Room for the tails of letters such as p, which the field would cut off. */
+  padding: 0 0 8px;
+  font: inherit;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+}
+
+.title textarea {
+  overflow: hidden;
+  resize: none;
+  background: none;
+  border: 0;
+  /* The blinking cursor shows focus here, as in the text below. */
+  outline: none;
+}
+
+.title textarea::placeholder {
+  color: var(--control);
+  opacity: 1;
+}
+
+@media (max-width: 700px) {
+  .title {
+    font-size: 32px;
+    line-height: 38px;
+  }
+}
