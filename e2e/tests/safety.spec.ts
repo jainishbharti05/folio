@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { loseServer, noteText, signIn, syncStatus, titleField, tree, writeNote } from './steps';
+import {
+  isOnDevice,
+  loseServer,
+  noteText,
+  signIn,
+  syncStatus,
+  titleField,
+  tree,
+  writeNote,
+} from './steps';
 
 /** Reads or changes the app's database from inside the page, as a newer app version would. */
 function setSchemaVersion(page: Page, version: number): Promise<void> {
@@ -29,11 +38,14 @@ async function openSignOut(page: Page): Promise<void> {
 test('a note from a newer version asks for an update and is left alone', async ({ page }) => {
   await signIn(page);
   await writeNote(page, 'Trip', 'Night train');
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await isOnDevice(page);
+  // Offline, because the server knows the real version and would put it back.
+  await page.context().setOffline(true);
   await setSchemaVersion(page, 99);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Update Folio to open this note' })).toBeVisible();
 
-  await page.context().setOffline(true);
   await page.getByRole('button', { name: 'Update now' }).click();
   await expect(page.getByText('Connect to the internet to update.')).toBeVisible();
 

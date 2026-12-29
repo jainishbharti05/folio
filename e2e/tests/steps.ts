@@ -59,3 +59,8 @@ export async function chooseLook(page: Page, name: string): Promise<void> {
 export function syncStatus(page: Page, text: string) {
   return page.getByRole('main').getByRole('button', { name: text, exact: true });
 }
+
+/** The app's files are on the device, and this page gets them from there. */
+export function isOnDevice(page: Page): Promise<unknown> {
+  return page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+}

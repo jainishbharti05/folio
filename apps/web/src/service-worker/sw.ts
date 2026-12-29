@@ -28,6 +28,6 @@ registerRoute(
 clientsClaim();
 
 // A new version waits, so it never swaps files under an open note. See update/app-version.ts.
-self.addEventListener('message', ({ data }) => {
-  if (data === 'use-this-version') void self.skipWaiting();
+self.addEventListener('message', (event) => {
+  if (event.data === 'use-this-version') event.waitUntil(self.skipWaiting());
 });
