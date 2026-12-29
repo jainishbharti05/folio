@@ -1,4 +1,4 @@
-import { createDue, type TaskFields } from '@folio/document';
+import { createDue, type Remind, type TaskFields } from '@folio/document';
 import { describe, expect, test } from 'vitest';
 import {
   quickDays,
@@ -55,6 +55,17 @@ describe('the time a new reminder starts with', () => {
   test('is the next full hour, with at least half an hour to go', () => {
     expect(at('2027-01-08T14:10:00+05:30')).toMatchObject({ day: '2027-01-08', time: '15:00' });
     expect(at('2027-01-08T14:40:00+05:30')).toMatchObject({ day: '2027-01-08', time: '16:00' });
+  });
+
+  test('leaves room for a reminder that comes earlier', () => {
+    const now = Date.parse('2027-01-08T14:10:00+05:30');
+    const start = (remind: Remind) =>
+      readChoice(
+        task({ due: { id: 'a', by: '', value: suggestReminder({ now, zone }, remind) } }),
+        zone,
+      );
+    expect(start('1h')).toMatchObject({ day: '2027-01-08', time: '16:00' });
+    expect(start('1d')).toMatchObject({ day: '2027-01-09', time: '15:00' });
   });
 
   test('can be tomorrow', () => {

@@ -9,7 +9,7 @@
 .notice {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
   max-width: calc(100vw - 32px);
   min-height: 50px;
   padding: 8px 8px 8px 18px;
@@ -19,6 +19,7 @@
 }
 
 .notice > span {
+  margin-right: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
