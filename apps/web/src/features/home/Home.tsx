@@ -2,6 +2,7 @@ import { useNotePages } from '../../data/access';
 import { useCreateNote } from '../../data/useCreateNote';
 import { useNow } from '../../data/useNow';
 import { Button } from '../../design/Button';
+import { ThemeToggle } from '../../design/ThemeToggle';
 import { NoteCards } from '../../note-cards/NoteCards';
 import { SyncStatus } from '../../sync/SyncStatus';
 import { groupTasks } from '../../tasks/group-tasks';
@@ -29,6 +30,9 @@ export function Home() {
         <h1>{today}</h1>
         <div className={styles.status}>
           <SyncStatus />
+          <span className={styles.theme}>
+            <ThemeToggle />
+          </span>
         </div>
       </header>
       {recent.length === 0 ? (

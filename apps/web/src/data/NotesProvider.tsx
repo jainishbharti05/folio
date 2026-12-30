@@ -8,6 +8,7 @@ import {
   SyncEngine,
   TaskIndex,
   WorkspaceList,
+  type DeletedPage,
   type LocalStore,
   type Page,
   type RefusedPage,
@@ -110,6 +111,12 @@ export function useNotes(): Notes {
 export function usePages(): readonly Page[] {
   const { list } = useNotes();
   return useSyncExternalStore(list.subscribe, list.getPages);
+}
+
+/** What can be restored, the latest first. */
+export function useDeletedPages(): readonly DeletedPage[] {
+  const { list } = useNotes();
+  return useSyncExternalStore(list.subscribe, list.getDeletedPages);
 }
 
 /** Notes with edits that the server refused, until the person decides about them. */

@@ -69,6 +69,7 @@ function newTaskList(workspaceId: string, now: number): Page {
     cover: DEFAULT_COVER,
     schemaVersion: SCHEMA_VERSION,
     role: 'owner',
+    isPinned: false,
     people: [],
     post: null,
     createdAt: now,

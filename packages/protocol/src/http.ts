@@ -68,6 +68,7 @@ const pageChangeSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('delete'), pageId: z.uuid() }),
   z.object({ type: z.literal('restore'), pageId: z.uuid() }),
+  z.object({ type: z.literal('pin'), pageId: z.uuid(), isPinned: z.boolean() }),
 ]);
 export type PageChange = z.infer<typeof pageChangeSchema>;
 
@@ -98,6 +99,22 @@ const listedWorkspaceSchema = z.object({
 });
 export type ListedWorkspace = z.infer<typeof listedWorkspaceSchema>;
 
+/** Deleted pages can be restored for this long. Then the worker deletes them for good. */
+export const KEEP_DELETED_DAYS = 30;
+
+const deletedPageSchema = z.object({
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  kind: kindSchema,
+  title: z.string(),
+  /** Checked where it is drawn. */
+  cover: z.unknown(),
+  deletedAt: z.iso.datetime(),
+  /** Deleted with it, and they come back with it. */
+  pagesInside: z.number().int(),
+});
+export type ListedDeletedPage = z.infer<typeof deletedPageSchema>;
+
 export const pageListSchema = z.object({
   /** The workspaces that this person is a member of. */
   workspaces: z.array(listedWorkspaceSchema),
@@ -114,6 +131,8 @@ export const pageListSchema = z.object({
       cover: z.unknown(),
       schemaVersion: z.number().int(),
       role: roleSchema,
+      /** By this person, for themselves. */
+      isPinned: z.boolean(),
       createdAt: z.iso.datetime(),
       updatedAt: z.iso.datetime(),
       headTag: z.string(),
@@ -123,6 +142,8 @@ export const pageListSchema = z.object({
       post: postSchema.nullable(),
     }),
   ),
+  /** What this person can restore. */
+  deletedPages: z.array(deletedPageSchema),
 });
 export type PageListing = z.infer<typeof pageListSchema>;
 export type ListedPage = z.infer<typeof pageListSchema>['pages'][number];

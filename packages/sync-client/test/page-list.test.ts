@@ -120,6 +120,31 @@ test('every change leaves a command for the server, in order', async () => {
   expect(new Set(commands.map((command) => command.id)).size).toBe(3);
 });
 
+test('a pin is stored with a command, and only once', async () => {
+  const pageId = await createPage();
+  await list.setPinned(pageId, true);
+  await list.setPinned(pageId, true);
+  expect(list.getPages()[0]?.isPinned).toBe(true);
+  await list.setPinned(pageId, false);
+  expect(list.getPages()[0]?.isPinned).toBe(false);
+  const changes = (await store.db.getAll('commands')).map(({ change }) => change);
+  expect(changes.slice(1)).toEqual([
+    { type: 'pin', pageId, isPinned: true },
+    { type: 'pin', pageId, isPinned: false },
+  ]);
+});
+
+test('a deleted page is listed until it is restored', async () => {
+  const parent = await createPage();
+  await createPage({ parentId: parent, afterId: null });
+  await list.delete(parent);
+  expect(list.getDeletedPages()).toMatchObject([
+    { id: parent, workspaceId: WORKSPACE, deletedAt: 1_000, pagesInside: 1 },
+  ]);
+  expect(await list.restore(parent)).toBe(true);
+  expect(list.getDeletedPages()).toEqual([]);
+});
+
 test('another tab sees the change', async () => {
   const userId = randomUUID();
   const here = await openPageList(await openTab(userId));

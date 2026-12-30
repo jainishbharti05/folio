@@ -15,7 +15,8 @@ export type PageChange =
     }
   | { type: 'move'; pageId: string; parentId: string | null; sortKey: string }
   | { type: 'delete'; pageId: string }
-  | { type: 'restore'; pageId: string };
+  | { type: 'restore'; pageId: string }
+  | { type: 'pin'; pageId: string; isPinned: boolean };
 
 export interface PageCommand {
   id: string;
@@ -59,6 +60,7 @@ export async function applyPageCommand(
 
 async function apply(trx: Trx, userId: string, change: PageChange): Promise<CommandResult> {
   if (change.type === 'create') return create(trx, userId, change);
+  if (change.type === 'pin') return pin(trx, userId, change);
 
   const page = await trx
     .selectFrom('pages')
@@ -159,6 +161,33 @@ async function restore(trx: Trx, workspaceId: string, pageId: string): Promise<C
     .updateTable('pages')
     .set({ parent_id: await usableParent(trx, workspaceId, page.parent_id) })
     .where('id', '=', pageId)
+    .execute();
+  return APPLIED;
+}
+
+/** A pin is personal, so whoever can read the page may set one. */
+async function pin(
+  trx: Trx,
+  userId: string,
+  { pageId, isPinned }: Extract<PageChange, { type: 'pin' }>,
+): Promise<CommandResult> {
+  if (!isPinned) {
+    await trx
+      .deleteFrom('page_pins')
+      .where('user_id', '=', userId)
+      .where('page_id', '=', pageId)
+      .execute();
+    return APPLIED;
+  }
+  const { rows } = await sql`
+    SELECT 1 FROM pages
+    WHERE id = ${pageId} AND kind <> 'tasks' AND effective_role(id, ${userId}) IS NOT NULL
+  `.execute(trx);
+  if (rows.length === 0) return refuse('no-access');
+  await trx
+    .insertInto('page_pins')
+    .values({ user_id: userId, page_id: pageId })
+    .onConflict((conflict) => conflict.columns(['user_id', 'page_id']).doNothing())
     .execute();
   return APPLIED;
 }

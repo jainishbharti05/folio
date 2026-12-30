@@ -394,9 +394,10 @@ export class SyncEngine {
     await this.#sendCommands();
     // Only now does the server know every page that an image can be on.
     if (this.#isReadyNow()) this.#uploads.start();
-    const { workspaces, pages: listed } = await api.readList();
-    await saveWorkspaces(store, workspaces);
-    const difference = await applyServerList(store, listed);
+    const listing = await api.readList();
+    const { pages: listed } = listing;
+    await saveWorkspaces(store, listing.workspaces);
+    const difference = await applyServerList(store, listing);
     if (!difference) {
       this.#catchUpAgain = true;
       return;

@@ -22,7 +22,7 @@ The Postgres schema is in [schema.sql](schema.sql). The app says "note" and the 
 - **Schema version lives in `pages`, not inside the document.** An old offline client could overwrite a field inside the document, and the client must know the version before it opens the document ([ADR 7](adr/0007-schema-version-gate.md)).
 - **Access has one definition**, the function `effective_role`: the stronger of your role in the workspace and your role on the page. The server caches its answer, and no code works it out again in another way.
 - **A team always has an owner.** Leaving, removing and demoting lock the workspace row and refuse to touch the last owner.
-- **Deleting a page** sets `deleted_at`, with an Undo right after and a short Recently deleted list in Settings. Its subpages are deleted and restored with it. The worker removes them for good after 30 days.
+- **Deleting a page** sets `deleted_at`, with an Undo right after and a short Recently deleted list in Settings. Its subpages are deleted and restored with it. The worker removes them for good after 30 days, with their images. Until then a device that has them keeps them, with edits that were not sent.
 
 ## Inside a page document (Yjs)
 
@@ -53,7 +53,7 @@ Y.Doc
 
 ## Client storage (IndexedDB)
 
-One database per account, `folio-<userId>`. Its version is 6.
+One database per account, `folio-<userId>`. Its version is 8.
 
 | Store | Key | Value |
 | --- | --- | --- |
@@ -64,6 +64,7 @@ One database per account, `folio-<userId>`. Its version is 6.
 | `refused` | id | Copies of notes with edits that the server refused, until the person decides |
 | `images` | `pageId`, `imageId` | File, when it was last seen, and `unsentIn` as for updates |
 | `tasks` | `pageId` | The page's tasks, for the Tasks screen. Copied from the document each time its content is stored. |
+| `deletedPages` | `pageId` | Title, cover and time of what can be restored ([ADR 25](adr/0025-deleted-notes-stay-on-the-device.md)) |
 | `meta` | name | Client storage version, last sync time |
 
 - **Each edit is also in `localStorage` until its transaction is done.** A browser may drop a write that has started when the tab closes, and `localStorage` writes at once. The next start stores what is left there. Pastes over 100 KB skip this.

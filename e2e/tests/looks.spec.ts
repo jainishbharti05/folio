@@ -78,6 +78,35 @@ test('home and notes, empty and full', async ({ page }) => {
   await checkScreen(page, 'notes-list');
 });
 
+test('pinned notes and settings', async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  await page.goto('/settings');
+  await expect(page.getByText(/^Nothing here/)).toBeVisible();
+  await checkScreen(page, 'settings-empty');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const title of ['Kitchen measurements', 'Old rota', 'Trip to Hampi', 'Website move']) {
+    await writeNote(page, title, 'Not much here yet.');
+  }
+  await writeNote(page, 'A very long title that keeps going well past the edge of any list');
+  await chooseAction(page, 'Kitchen measurements', 'Pin to top');
+  await checkScreen(page, 'notes-pinned');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await chooseAction(page, 'Trip to Hampi', 'New note inside');
+  await expect(titleField(page)).toBeFocused();
+  await page.keyboard.type('Packing');
+  await expect(tree(page).getByRole('link', { name: 'Packing' })).toBeVisible();
+  await chooseAction(page, 'Old rota', 'Delete');
+  await chooseAction(page, 'Trip to Hampi', 'Delete');
+  await chooseAction(page, 'A very long title', 'Delete');
+  await page.getByRole('button', { name: 'Close this message' }).click();
+  await page.getByRole('button', { name: 'Asha Rao' }).click();
+  await checkScreen(page, 'account-menu', true);
+  await page.getByRole('menuitem', { name: 'Settings' }).click();
+  await expect(page.getByRole('list', { name: 'Recently deleted' })).toContainText('Old rota');
+  await checkScreen(page, 'settings');
+});
+
 test('a note with every kind of formatting', async ({ page }) => {
   test.slow();
   await signIn(page);

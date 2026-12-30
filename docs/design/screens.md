@@ -62,9 +62,13 @@ Notes opens the list, then the note. The toolbar sits above the keyboard.
 | **Publish** | Address, preview, checks, **Publish** | Not published yet | "Waiting for your last edits to sync", "Publishing" | "Couldn't publish. The old version is still up." |
 | **Public post** | Cover, title, author, date, text, images, drawings | n/a | Plain HTML | 404: "No post at this address." 410: "The author unpublished this post." |
 | **Update required** | "This note was changed by a newer version of the app. Your edits on this device are safe. **Update now**" | n/a | "Updating" | Offline: "Connect to the internet to update. Your edits are kept." |
-| **Settings** | Time zone, theme, space used, recently deleted, sign out | n/a | From the device | n/a |
+| **Settings** | Account and sign out, theme, space used, time zone, recently deleted with **Restore** | "Nothing here. Notes you delete can be restored for 30 days." | From the device | n/a |
 
 Home and Settings were not on your list. Home is one screen made from data the app already has. Settings holds what is about you and this device. The devices for reminders are on the Reminders screen, next to what they get.
+
+**Pins:** **Pin to top** in a note's menu puts it under Pinned at the top of the list. A pin is yours alone, also on a shared note.
+
+**Theme:** the sun or moon at the foot of the sidebar changes between light and dark. On a phone it is at the top of Home. Settings also has **Match system**, which is how the app starts.
 
 ### The + button
 

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Bell, BookOpenText, House, ListTodo, NotebookText, Plus } from 'lucide-react';
 import { IconButton } from '../design/Button';
+import { ThemeToggle } from '../design/ThemeToggle';
 import { NoteTree } from '../features/notes/NoteTree';
 import { DueCount } from '../tasks/DueCount';
 import { AccountMenu } from './AccountMenu';
@@ -42,7 +43,10 @@ export function Sidebar() {
         </Link>
       </nav>
       <NoteTree />
-      <AccountMenu />
+      <footer className={styles.foot}>
+        <AccountMenu />
+        <ThemeToggle />
+      </footer>
     </div>
   );
 }

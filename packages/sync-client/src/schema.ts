@@ -21,6 +21,8 @@ export interface Page {
   cover: Cover;
   schemaVersion: number;
   role: Role;
+  /** Pinned to the top by this person, for themselves. */
+  isPinned: boolean;
   /** Whom the server says it is shared with. Empty for a page that is only in its workspace. */
   people: PersonWithRole[];
   /** What the server says about its post. Null for someone who isn't an owner. */
@@ -32,6 +34,21 @@ export interface Page {
   deletedWith: string | null;
   /** The server's head tag when this device last fetched the content. Null means never. */
   headTag: string | null;
+}
+
+/**
+ * A page that was deleted and can still be restored. Its rows stay here too if it was deleted on
+ * this device. Otherwise its content comes from the server again.
+ */
+export interface DeletedPage {
+  id: string;
+  workspaceId: string;
+  kind: PageKind;
+  title: string;
+  cover: Cover;
+  deletedAt: number;
+  /** How many pages inside it come back with it. */
+  pagesInside: number;
 }
 
 /** A workspace that this person is in, with the names of its members, so both work offline. */
@@ -100,9 +117,10 @@ export interface LocalSchema extends DBSchema {
   };
   refused: { key: string; value: RefusedPage };
   workspaces: { key: string; value: Workspace };
+  deletedPages: { key: string; value: DeletedPage };
 }
 
-export const LOCAL_SCHEMA_VERSION = 7;
+export const LOCAL_SCHEMA_VERSION = 8;
 
 type UpgradeTransaction = IDBPTransaction<LocalSchema, StoreNames<LocalSchema>[], 'versionchange'>;
 
@@ -145,6 +163,13 @@ export async function upgradeLocalSchema(
   if (oldVersion < 7) {
     for await (const row of transaction.objectStore('pages')) {
       await row.update({ ...row.value, post: null });
+    }
+  }
+  if (oldVersion < 8) {
+    // What can be restored comes with the next page list.
+    database.createObjectStore('deletedPages', { keyPath: 'id' });
+    for await (const row of transaction.objectStore('pages')) {
+      await row.update({ ...row.value, isPinned: false });
     }
   }
 }

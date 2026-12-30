@@ -11,6 +11,7 @@ import { NoteUnavailable } from '../features/notes/NoteUnavailable';
 import { NotesScreen } from '../features/notes/NotesScreen';
 import { FullPageMessage } from './FullPageMessage';
 import { RemindersScreen } from '../features/reminders/RemindersScreen';
+import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { TasksScreen } from '../features/tasks/TasksScreen';
 import { TeamScreen } from '../features/teams/TeamScreen';
 import { Shell } from './Shell';
@@ -98,6 +99,12 @@ const post = createRoute({
   },
 });
 
+const settings = createRoute({
+  getParentRoute: () => root,
+  path: '/settings',
+  component: SettingsScreen,
+});
+
 const team = createRoute({
   getParentRoute: () => root,
   path: '/teams/$teamId',
@@ -124,6 +131,7 @@ export const router = createRouter({
     reminders,
     blog,
     post,
+    settings,
     team,
     invite,
   ]),

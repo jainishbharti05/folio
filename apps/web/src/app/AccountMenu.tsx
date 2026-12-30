@@ -1,16 +1,17 @@
-import { ChevronsUpDown, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { ChevronsUpDown, LogOut, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
+import { SignOutDialog } from '../account/SignOutDialog';
 import { useNotes } from '../data/NotesProvider';
 import { Avatar, initials } from '../design/Avatar';
 import { Menu, MenuItem } from '../design/Menu';
-import { saveTheme } from '../design/theme';
 import styles from './AccountMenu.module.css';
-import { SignOutDialog } from './SignOutDialog';
 
 /** `compact` shows only the initials, for the header on phones. */
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const { account } = useNotes();
+  const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
   const { name } = account.user;
 
@@ -33,14 +34,8 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
           </AriaButton>
         }
       >
-        <MenuItem icon={<Monitor size={18} />} onAction={() => saveTheme('system')}>
-          Match system theme
-        </MenuItem>
-        <MenuItem icon={<Sun size={18} />} onAction={() => saveTheme('light')}>
-          Light theme
-        </MenuItem>
-        <MenuItem icon={<Moon size={18} />} onAction={() => saveTheme('dark')}>
-          Dark theme
+        <MenuItem icon={<Settings size={18} />} onAction={() => void navigate({ to: '/settings' })}>
+          Settings
         </MenuItem>
         <MenuItem icon={<LogOut size={18} />} onAction={() => setSigningOut(true)}>
           Sign out

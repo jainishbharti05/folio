@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import { applyPageCommand, listPages, type CommandResult } from '../src/index';
+import {
+  applyPageCommand,
+  deleteExpiredPage,
+  listDeletedPages,
+  listExpiredPages,
+  listPages,
+  type CommandResult,
+} from '../src/index';
 import type { PageChange } from '../src/page-commands';
 import {
   createTestDatabase,
@@ -95,6 +102,126 @@ test('two moves at the same moment cannot put pages inside each other', async ()
   ]);
   expect(results.filter((result) => result.applied)).toHaveLength(1);
   expect(results).toContainEqual({ applied: false, reason: 'would-loop' });
+});
+
+test('a pin is only for the person who set it, and a viewer can set one', async () => {
+  const pageId = await create();
+  const viewer = await insertTestUser(database.db, 'Viewer');
+  await setTestRole(database.db, workspaceId, viewer, 'viewer');
+  const pin = { type: 'pin', pageId, isPinned: true } as const;
+  expect(await run(pin, viewer)).toEqual({ applied: true });
+  expect(await run(pin, viewer)).toEqual({ applied: true });
+  expect((await pages(viewer)).get(pageId)?.isPinned).toBe(true);
+  expect((await pages()).get(pageId)?.isPinned).toBe(false);
+
+  await run({ ...pin, isPinned: false }, viewer);
+  expect((await pages(viewer)).get(pageId)?.isPinned).toBe(false);
+  const stranger = await insertTestUser(database.db, 'Mallory');
+  expect(await run(pin, stranger)).toEqual({ applied: false, reason: 'no-access' });
+});
+
+describe('deleted pages', () => {
+  const KEPT_DAYS = 30;
+
+  const deletedPages = async (by = userId) =>
+    (await listDeletedPages(database.db, by, KEPT_DAYS)).map(({ id, pagesInside }) => ({
+      id,
+      pagesInside,
+    }));
+
+  const remove = async (pageId: string, daysAgo: number) => {
+    await run({ type: 'delete', pageId });
+    await database.db
+      .updateTable('pages')
+      .set({ deleted_at: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000) })
+      .where('deleted_with', '=', pageId)
+      .execute();
+  };
+
+  const deleteForGood = async (deleteImage = () => Promise.resolve()) => {
+    const mine = (await listExpiredPages(database.db, KEPT_DAYS, 1000)).filter(
+      (page) => page.workspaceId === workspaceId,
+    );
+    for (const page of mine) await deleteExpiredPage(database.db, page, KEPT_DAYS, deleteImage);
+    return mine.map(({ id }) => id);
+  };
+
+  const stored = async () => {
+    const rows = await database.db
+      .selectFrom('pages')
+      .select('id')
+      .where('workspace_id', '=', workspaceId)
+      .execute();
+    return rows.map(({ id }) => id).sort();
+  };
+
+  test('are listed by what was deleted, the latest first', async () => {
+    const trip = await create();
+    const packing = await create(trip);
+    await create(trip);
+    await remove(packing, 2);
+    await remove(trip, 1);
+    expect(await deletedPages()).toEqual([
+      { id: trip, pagesInside: 1 },
+      { id: packing, pagesInside: 0 },
+    ]);
+    await run({ type: 'restore', pageId: trip });
+    expect(await deletedPages()).toEqual([{ id: packing, pagesInside: 0 }]);
+  });
+
+  test('are listed only for those who can restore them', async () => {
+    const pageId = await create();
+    await remove(pageId, 1);
+    const person = await insertTestUser(database.db, 'Person');
+    expect(await deletedPages(person)).toEqual([]);
+    await setTestRole(database.db, workspaceId, person, 'viewer');
+    expect(await deletedPages(person)).toEqual([]);
+    await setTestRole(database.db, workspaceId, person, 'editor');
+    expect(await deletedPages(person)).toHaveLength(1);
+  });
+
+  test('go for good after their time, with what is inside, and nothing else goes', async () => {
+    const [kept, old, recent] = [await create(), await create(), await create()];
+    const inside = await create(old);
+    await remove(old, 31);
+    await remove(recent, 29);
+    expect(await deletedPages()).toEqual([{ id: recent, pagesInside: 0 }]);
+    expect(await deleteForGood()).toEqual([old]);
+    expect(await stored()).toEqual([kept, recent].sort());
+    expect(await stored()).not.toContain(inside);
+  });
+
+  test('one that was restored in the last moment stays', async () => {
+    const pageId = await create();
+    await remove(pageId, 31);
+    await run({ type: 'restore', pageId });
+    const page = { id: pageId, workspaceId };
+    expect(await deleteExpiredPage(database.db, page, KEPT_DAYS, () => Promise.resolve())).toBe(
+      false,
+    );
+    expect(await stored()).toEqual([pageId]);
+  });
+
+  test('stay if their images could not be deleted', async () => {
+    const pageId = await create();
+    await database.db
+      .insertInto('images')
+      .values({
+        page_id: pageId,
+        id: randomUUID(),
+        uploaded_by: userId,
+        sha256: Buffer.alloc(32),
+        width: 1,
+        height: 1,
+        byte_size: 1,
+      })
+      .execute();
+    await remove(pageId, 31);
+    await expect(deleteForGood(() => Promise.reject(new Error('No store')))).rejects.toThrow();
+    expect(await stored()).toEqual([pageId]);
+    await deleteForGood();
+    expect(await stored()).toEqual([]);
+  });
 });
 
 describe('who may arrange pages', () => {

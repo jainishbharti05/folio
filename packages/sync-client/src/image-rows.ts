@@ -1,4 +1,5 @@
 import type { LocalStore } from './local-store';
+import { listDeletedPageIds } from './page-rows';
 import type { StoredImage } from './schema';
 
 /** An image belongs to a page. The same id on another page is a copy of its own. */
@@ -33,10 +34,11 @@ export async function changeImage(
   await transaction.done;
 }
 
-/** The images that the server doesn't have yet. */
+/** The images that the server doesn't have yet. It takes none for a deleted page. */
 export async function listUnsentImages(store: LocalStore): Promise<ImageKey[]> {
+  const deleted = await listDeletedPageIds(store);
   const keys = await store.db.getAllKeysFromIndex('images', 'unsent');
-  return keys.map(([pageId, id]) => ({ pageId, id }));
+  return keys.filter(([pageId]) => !deleted.has(pageId)).map(([pageId, id]) => ({ pageId, id }));
 }
 
 /** Makes room. The server has these, and they come back when someone looks at them. */

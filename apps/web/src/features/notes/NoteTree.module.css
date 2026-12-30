@@ -1,5 +1,7 @@
 .sections {
   display: grid;
+  /* Long titles are cut off, and don't make the list wider. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 16px;
   flex: 1;

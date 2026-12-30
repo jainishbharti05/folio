@@ -17,6 +17,13 @@ export {
   type ImageKey,
   type NewImage,
 } from './images';
+export {
+  deleteExpiredPage,
+  listDeletedPages,
+  listExpiredPages,
+  type DeletedPageRow,
+  type ExpiredPage,
+} from './deleted-pages';
 export { migrate } from './migrate';
 export { applyPageCommand, type CommandRefusal, type CommandResult } from './page-commands';
 export { changePageMember, listPageMembers, setPageRole, type PageMember } from './page-members';

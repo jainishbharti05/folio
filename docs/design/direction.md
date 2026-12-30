@@ -70,7 +70,7 @@ Both fonts are open source (OFL) and served by the app: about 160 KB for Latin, 
 | `red` | #B3352B | #FF9A8E | Overdue, errors |
 | `amber` | #8A5A00 | #E9BC5E | Newer changes not published |
 
-Highlight and text colours have their own light and dark shades. The theme follows the system until you choose one.
+Highlight and text colours have their own light and dark shades. The theme follows the system until you choose one, and Settings has a way back to that.
 
 ## Space, corners, motion
 

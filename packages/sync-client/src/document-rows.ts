@@ -1,6 +1,7 @@
 import { listTasks, summarize } from '@folio/document';
 import * as Y from 'yjs';
 import type { LocalStore } from './local-store';
+import { listDeletedPageIds } from './page-rows';
 import type { StoredUpdate } from './schema';
 
 /** Loading many small updates is slower than loading one, so they are merged past this count. */
@@ -91,12 +92,14 @@ export async function markSent(
   store.publish({ type: 'edits-sent', pageId });
 }
 
+/** Edits of deleted pages stay here, and are sent if the page is restored. */
 export async function listUnsentPages(store: LocalStore): Promise<string[]> {
+  const deleted = await listDeletedPageIds(store);
   const pages: string[] = [];
   const index = store.db.transaction('updates').store.index('unsent');
   let cursor = await index.openKeyCursor(null, 'nextunique');
   while (cursor) {
-    pages.push(cursor.key);
+    if (!deleted.has(cursor.key)) pages.push(cursor.key);
     cursor = await cursor.continue();
   }
   return pages;
