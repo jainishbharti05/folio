@@ -51,6 +51,8 @@ test('a member gets the notes and a task with a reminder, and loses all when rem
   page,
   browser,
 }) => {
+  // Two browsers. In CI's WebKit a click can take over a second.
+  test.slow();
   await signIn(page);
   await createTeam(page, TEAM);
   await expect(page.getByText('No notes yet. Everyone in the team')).toBeVisible();
@@ -105,6 +107,8 @@ test('a viewer of a team sees its tasks and notes without any way to change them
   page,
   browser,
 }) => {
+  // Two browsers. In CI's WebKit a click can take over a second.
+  test.slow();
   await signIn(page);
   await createTeam(page, TEAM);
   const ben = await openTeamForSomeoneElse(browser, page, 'Ben Roy', 'viewer');
@@ -134,6 +138,8 @@ test('a viewer of a team sees its tasks and notes without any way to change them
 });
 
 test('a note moves to a team and back', async ({ page, browser }) => {
+  // Two browsers. In CI's WebKit a click can take over a second.
+  test.slow();
   await signIn(page);
   await createTeam(page, TEAM);
   const ben = await openTeamForSomeoneElse(browser, page, 'Ben Roy');
