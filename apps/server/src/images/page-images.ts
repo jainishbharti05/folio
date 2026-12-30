@@ -22,8 +22,7 @@ export async function addImage(
 
   const { files, width, height } = await convert(file);
   // The row comes last. A file without a row does no harm, a row without its files would.
-  for (const size of IMAGE_SIZES)
-    await store.put(imageFileName(key, size), files[size], STORED_TYPE);
+  for (const size of IMAGE_SIZES) await store.put(nameOf(key, size), files[size], STORED_TYPE);
   const byteSize = IMAGE_SIZES.reduce((sum, size) => sum + files[size].length, 0);
   await saveImage(db, { ...key, uploadedBy, sha256, width, height, byteSize });
   return true;
@@ -37,7 +36,7 @@ export async function readImage(
   size: ImageSize,
 ): Promise<Buffer | null> {
   const isStored = (await findImage(db, key.pageId, key.id)) !== null;
-  return isStored ? store.get(imageFileName(key, size)) : null;
+  return isStored ? store.get(nameOf(key, size)) : null;
 }
 
 /** A post has files of its own, so it stays the same when the note changes. */
@@ -47,16 +46,16 @@ export async function copyImage(
   size: ImageSize,
   to: string,
 ): Promise<void> {
-  const file = await store.get(imageFileName(key, size));
+  const file = await store.get(nameOf(key, size));
   if (!file) throw new Error(`The file of image ${key.id} is missing.`);
   await store.put(to, new Uint8Array(file), STORED_TYPE);
 }
 
 export async function deleteImageFiles(store: ObjectStore, key: ImageKey): Promise<void> {
-  for (const size of IMAGE_SIZES) await store.delete(imageFileName(key, size));
+  for (const size of IMAGE_SIZES) await store.delete(nameOf(key, size));
 }
 
-export function imageFileName({ pageId, id }: ImageKey, size: ImageSize): string {
+function nameOf({ pageId, id }: ImageKey, size: ImageSize): string {
   return `images/${pageId}/${id}/${size}.webp`;
 }
 
