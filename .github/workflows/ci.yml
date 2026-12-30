@@ -115,6 +115,21 @@ jobs:
           path: e2e/playwright-report
           retention-days: 7
 
+  # The setup for a server of one's own, on the same kind of processor. See docs/oracle.md.
+  production:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck -x -P infra infra/*.sh
+      - name: Build both images
+        run: |
+          for part in server web; do
+            docker build --file infra/Dockerfile --target "$part" \
+              --tag "ghcr.io/jainishbharti05/folio-$part:check" .
+          done
+      - run: infra/check.sh
+
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -126,3 +141,14 @@ jobs:
         run: >-
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1
           git /repo --redact --no-banner
+
+  # Off until the repository variable ORACLE_HOST says where the server is.
+  oracle:
+    needs: [check, browser, production, secrets]
+    if: github.event_name == 'push' && vars.ORACLE_HOST != ''
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/oracle.yml
+    secrets:
+      ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}

@@ -530,6 +530,12 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1
 
+  tools/server-bundle:
+    dependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+
   tools/simulate:
     dependencies:
       '@folio/db':
@@ -581,9 +587,9 @@ importers:
       '@folio/server':
         specifier: workspace:*
         version: link:../../apps/server
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
+      '@folio/server-bundle':
+        specifier: workspace:*
+        version: link:../server-bundle
 
 packages:
 

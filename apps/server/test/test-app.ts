@@ -20,6 +20,7 @@ export function createTestApp(
   const config: Config = {
     host: '127.0.0.1',
     port: 0,
+    trustProxy: false,
     appOrigin: ORIGIN,
     databaseUrl: database.url,
     redisUrl: null,

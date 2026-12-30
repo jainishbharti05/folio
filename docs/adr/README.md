@@ -28,3 +28,4 @@
 | 24 | [The share dialog suggests everyone with an account](0024-suggest-everyone-with-an-account.md) | Follows your later message |
 | 25 | [Deleted notes stay on the device while they can be restored](0025-deleted-notes-stay-on-the-device.md) | New decision |
 | 26 | [The demo runs on Vercel's free plan](0026-demo-on-vercel.md) | Follows your later message |
+| 27 | [One free server at Oracle, ready but not in use](0027-one-server-at-oracle.md) | Follows your later message |

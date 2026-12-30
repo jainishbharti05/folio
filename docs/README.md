@@ -23,6 +23,7 @@ Then, by subject:
 | Tests and proofs | [testing.md](testing.md) |
 | Look and feel | [design/direction.md](design/direction.md), [design/screens.md](design/screens.md), [design/sample.html](design/sample.html) |
 | Layout, conventions, names, env files | [repository.md](repository.md) |
+| Running it on a server of your own | [oracle.md](oracle.md) |
 | Decisions | [adr/](adr/) |
 
 ## Your answers, as I applied them

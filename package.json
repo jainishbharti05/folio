@@ -17,6 +17,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "check": "pnpm format:check && pnpm lint && pnpm boundaries && pnpm typecheck && pnpm test",
+    "build:server": "node --import tsx tools/server-bundle/src/build.ts",
     "build:vercel": "node --import tsx tools/vercel/src/build.ts",
     "db:migrate": "node --env-file=.env --import tsx packages/db/src/migrate-cli.ts",
     "dev": "pnpm --parallel --filter @folio/server --filter @folio/web '/^dev(:worker)?$/'",

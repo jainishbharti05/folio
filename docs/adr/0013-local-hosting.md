@@ -1,6 +1,6 @@
 # 13. Everything runs locally in Docker, no AWS
 
-Status: accepted 29 December 2026. Follows your answer. Since 30 December 2026 there is also an online demo, see [ADR 26](0026-demo-on-vercel.md).
+Status: accepted 29 December 2026. Follows your answer. Since 30 December 2026 there is also an online demo, see [ADR 26](0026-demo-on-vercel.md), and a setup for one server, see [ADR 27](0027-one-server-at-oracle.md).
 
 ## Context
 

@@ -86,7 +86,25 @@ export function createApp(
   registerPublicPostRoutes(app, { db, store });
   registerSharedNoteRoutes(app, { db, store });
 
+  closeAnsweredConnections(app);
+
   // The pool is shared with Better Auth, and Kysely only closes a pool it has used.
   app.addHook('onClose', () => pool.end());
   return app;
+}
+
+/**
+ * Closing waits for every connection, and only ends those that are idle at that moment. One that
+ * still gets an answer would then stay open for over a minute, in case of another request.
+ */
+function closeAnsweredConnections(app: FastifyInstance): void {
+  let isClosing = false;
+  app.addHook('preClose', (done) => {
+    isClosing = true;
+    done();
+  });
+  app.addHook('onResponse', (_request, _reply, done) => {
+    if (isClosing) app.server.closeIdleConnections();
+    done();
+  });
 }
