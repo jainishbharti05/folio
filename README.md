@@ -144,6 +144,10 @@ The demo runs on free plans: Vercel for the app, the server and images, [Neon](h
 
 Every merge to `main` then builds, applies new migrations and goes live. `pnpm build:vercel` makes the same build on your computer, in `.vercel/output`.
 
+### On a server of your own
+
+Folio can also run on one machine with Docker, such as the free one from Oracle: with HTTPS, a nightly backup and a deploy after each merge. [docs/oracle.md](docs/oracle.md) has the steps. All of it is off until you do them.
+
 ## Check it
 
 ```sh

@@ -30,11 +30,12 @@ packages/
   db/                  migrations, typed queries
 tools/
   simulate/            50-client script
+  server-bundle/       puts the server into files that run with plain Node
   vercel/              builds the online demo
 e2e/                   Playwright tests
 docs/                  this plan
-infra/                 Dockerfiles, Caddyfile
-compose.yaml
+infra/                 runs all of it on one server: images, Compose, Caddy, deploy, backup
+compose.yaml           the database and the object store for development
 ```
 
 **Why:**

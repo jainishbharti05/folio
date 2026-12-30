@@ -11,6 +11,7 @@ const environmentSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     HOST: z.string().default('127.0.0.1'),
     PORT: z.coerce.number().int().min(0).default(3000),
+    TRUST_PROXY: z.stringbool().default(false),
     APP_ORIGIN: z.url(),
     DATABASE_URL: z.string().min(1),
     REDIS_URL: optionalText,
@@ -73,6 +74,11 @@ export interface ProviderCredentials {
 export interface Config {
   host: string;
   port: number;
+  /**
+   * Takes the address of a visitor from what the proxy in front says. Only for a server that
+   * nobody can reach past that proxy, or visitors could claim any address.
+   */
+  trustProxy: boolean;
   appOrigin: string;
   databaseUrl: string;
   /** Connects servers that run side by side. Null means that there is only one. */
@@ -104,6 +110,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
   return {
     host: env.HOST,
     port: env.PORT,
+    trustProxy: env.TRUST_PROXY,
     appOrigin: new URL(env.APP_ORIGIN).origin,
     databaseUrl: env.DATABASE_URL,
     redisUrl: env.REDIS_URL ?? null,

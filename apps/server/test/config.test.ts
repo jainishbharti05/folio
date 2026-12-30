@@ -33,6 +33,11 @@ test('turns a provider on only when both its values are set', () => {
   expect(config.github).toEqual({ clientId: 'id', clientSecret: 'secret' });
 });
 
+test('believes a proxy about who the visitor is only when told to', () => {
+  expect(loadConfig(valid).trustProxy).toBe(false);
+  expect(loadConfig({ ...valid, TRUST_PROXY: 'true' }).trustProxy).toBe(true);
+});
+
 test('refuses a stand-in push service in production', () => {
   const environment = { ...valid, NODE_ENV: 'production', DEV_PUSH_SERVICE: 'http://localhost:1' };
   expect(() => loadConfig(environment)).toThrow('DEV_PUSH_SERVICE');

@@ -19,6 +19,7 @@ export function createTestApp(
   return createApp({
     host: '127.0.0.1',
     port,
+    trustProxy: false,
     appOrigin: ORIGIN,
     databaseUrl,
     redisUrl,

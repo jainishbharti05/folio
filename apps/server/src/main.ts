@@ -5,6 +5,7 @@ import { loadConfig } from './config';
 
 const config = loadConfig(process.env);
 const app = createApp(config, {
+  trustProxy: config.trustProxy,
   logger: {
     redact: ['req.headers.cookie', 'req.headers.authorization'],
     serializers: {

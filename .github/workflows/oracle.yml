@@ -1,0 +1,60 @@
+name: Oracle
+
+# Puts Folio on the server from docs/oracle.md. CI calls this after each merge, once the
+# repository variable ORACLE_HOST is set. Started by hand without it, this only builds the images.
+
+on:
+  workflow_call:
+    secrets:
+      ORACLE_SSH_KEY:
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+# One after the other, and never stopped halfway.
+concurrency:
+  group: oracle
+  cancel-in-progress: false
+
+jobs:
+  images:
+    if: github.ref == 'refs/heads/main'
+    # The server has an ARM processor too.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sign in to GitHub's image registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Build and store both images
+        run: |
+          for part in server web; do
+            image="ghcr.io/$GITHUB_REPOSITORY_OWNER/folio-$part:$GITHUB_SHA"
+            docker build --file infra/Dockerfile --target "$part" --tag "$image" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" .
+            docker push "$image"
+          done
+
+  deploy:
+    needs: images
+    if: vars.ORACLE_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Tell the server to start this version
+        env:
+          HOST: ${{ vars.ORACLE_HOST }}
+          HOST_KEY: ${{ vars.ORACLE_HOST_KEY }}
+          SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          echo "$HOST $HOST_KEY" > ~/.ssh/known_hosts
+          echo "$SSH_KEY" > ~/.ssh/deploy
+          ssh -i ~/.ssh/deploy -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+            "ubuntu@$HOST" "$GITHUB_SHA"

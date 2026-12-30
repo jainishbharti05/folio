@@ -1,0 +1,9 @@
+# Only what the repository has, and nothing that is secret or large.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+.git
+.vercel
+e2e
+docs

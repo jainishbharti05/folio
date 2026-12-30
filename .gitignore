@@ -14,3 +14,4 @@ test-results/
 
 # Results of pnpm sim
 tools/simulate/results/
+infra/.lock

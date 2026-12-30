@@ -9,6 +9,6 @@
   "dependencies": {
     "@folio/db": "workspace:*",
     "@folio/server": "workspace:*",
-    "esbuild": "^0.28.2"
+    "@folio/server-bundle": "workspace:*"
   }
 }
