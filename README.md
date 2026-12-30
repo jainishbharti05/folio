@@ -33,11 +33,35 @@ As Asha, open a note and press **Share**. Type `ben@example.com`, choose it, the
 
 Press **Share**, then **Create link** under "Anyone with the link". Open the address in a private window: the note is there without signing in. Edit the note and reload, and the change shows. **Turn off** ends the link at once.
 
+### Sign in with Google and GitHub
+
+Set up either or both. Each gives an id and a secret, which go in `.env`. Port 8080 is `pnpm dev`, and 8081 is `pnpm preview`.
+
+**Google**, at [console.cloud.google.com/auth](https://console.cloud.google.com/auth/overview):
+
+1. Create a project named Folio, press **Get started**, and choose **External** as the audience.
+2. Under **Clients**, create a client of the type **Web application** with these two redirect URIs:
+   - `http://localhost:8080/api/auth/callback/google`
+   - `http://localhost:8081/api/auth/callback/google`
+3. Copy the id to `GOOGLE_CLIENT_ID` and the secret to `GOOGLE_CLIENT_SECRET`.
+
+**GitHub**, at [github.com/settings/developers](https://github.com/settings/developers):
+
+1. Under **OAuth Apps**, press **New OAuth App**. The homepage is `http://localhost:8080`.
+2. Add both callback URLs, and leave wildcard matching off:
+   - `http://localhost:8080/api/auth/callback/github`
+   - `http://localhost:8081/api/auth/callback/github`
+3. Press **Register application**, then **Generate a new client secret**. Copy the two values to `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+
+Start `pnpm dev` again, and the sign-in screen has the two buttons. Google and GitHub lead to one account if both have the same verified email address, and to two accounts if not. Asha and Ben stay until you set `DEV_SIGN_IN=false`, and their notes stay theirs.
+
+An address that changes, like the tunnel for the iPhone, isn't registered at either of them, so use Asha or Ben there.
+
 ### Get suggestions from Google contacts
 
 Without this, Share suggests people from your teams and notes, and takes any whole email address. To search your Google contacts too, all of it free:
 
-1. Set up sign-in with Google, with the steps in `.env.example`.
+1. Set up sign-in with Google, with the steps above.
 2. In the same Google project, enable the **People API**.
 3. Under Google Auth Platform, **Data Access**, add the scopes `contacts.readonly` and `contacts.other.readonly`.
 4. Under **Audience**, add your own Google address as a test user.

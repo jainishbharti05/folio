@@ -18,6 +18,8 @@ export function createAuth(config: Config, pool: DatabasePool) {
       ...(config.google && { google: config.google }),
       ...(config.github && { github: config.github }),
     },
+    // For a sign-in that took over ten minutes, or was finished twice. Nothing else is known then.
+    onAPIError: { errorURL: `${config.appOrigin}/?sign-in-failed=expired` },
     // Passwords exist only for the fixed development users.
     emailAndPassword: { enabled: config.developmentSignIn },
     // Only a verified address gets what is shared with it. Test accounts can't verify theirs.
