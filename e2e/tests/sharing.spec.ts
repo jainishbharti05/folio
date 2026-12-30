@@ -39,10 +39,11 @@ test('a note is shared with a person, who is suggested the next time', async ({
   await personField(page).fill('nobody has this name');
   await expect(page.getByText('Nobody found.')).toBeVisible();
   await personField(page).fill(email);
-  await page.getByRole('option', { name: email }).click();
+  // Until the answer comes, the typed address is offered without the name.
+  await page.getByRole('option', { name: 'Ben Roy' }).click();
   await page.getByRole('radio', { name: 'Can edit' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Share' }).click();
-  await expect(page.getByText(`Shared with ${email}. Can edit.`)).toBeVisible();
+  await expect(page.getByText('Shared with Ben Roy. Can edit.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ben Roy: Can edit' })).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await sharedNotes(ben).getByRole('link', { name: 'Trip to Hampi' }).click();
@@ -53,7 +54,8 @@ test('a note is shared with a person, who is suggested the next time', async ({
   await share(page);
   // With the keyboard alone, and the role that is chosen at first.
   await personField(page).pressSequentially('ro');
-  await expect(page.getByRole('option', { name: 'Ben Roy' })).toBeVisible();
+  // Other people may have this name too. The one this person shares with is the first.
+  await expect(page.getByRole('option').first()).toContainText(email);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('radio', { name: 'Can view' })).toBeFocused();
