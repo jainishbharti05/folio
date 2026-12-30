@@ -411,8 +411,15 @@ test('the blog, from the first post to its public page', async ({ page }) => {
   test.slow();
   await signIn(page);
   await page.goto('/blog');
-  await expect(page.getByRole('button', { name: 'Choose a note' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Write a post' })).toBeVisible();
   await checkScreen(page, 'blog-empty');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: 'Write a post' }).click();
+  await expect(titleField(page)).toBeFocused();
+  await page.keyboard.type('Why we left the cloud');
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await checkScreen(page, 'post-editor');
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const title of ['Reading list', 'Bicycle repair', 'Website move']) {
@@ -487,8 +494,8 @@ test('the blog, from the first post to its public page', async ({ page }) => {
   await checkScreen(page, 'note-published');
   await page.goto('/blog');
   await checkScreen(page, 'blog');
-  await page.getByRole('main').getByRole('button', { name: 'New post' }).click();
-  await checkScreen(page, 'new-post', true);
+  await page.getByRole('main').getByRole('button', { name: 'Publish a note' }).click();
+  await checkScreen(page, 'choose-note', true);
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('button', { name: 'Unpublish "Bicycle repair"' }).click();

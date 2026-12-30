@@ -5,10 +5,10 @@ export type PostGroup = 'changed' | 'draft' | 'published' | 'unpublished';
 /** What waits for the author comes first. */
 const ORDER: readonly PostGroup[] = ['changed', 'draft', 'published', 'unpublished'];
 
-/** Notes that are posts, by what can be done with them. Empty groups are left out. */
+/** Posts, and notes that were published, by what can be done with them. Empty groups are left out. */
 export function groupPosts(pages: readonly Page[]): { group: PostGroup; pages: Page[] }[] {
   const byGroup = Map.groupBy(
-    pages.filter(({ post }) => post !== null),
+    pages.filter(({ kind, post }) => kind === 'post' || post !== null),
     groupOf,
   );
   return ORDER.flatMap((group) => {

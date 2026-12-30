@@ -38,7 +38,8 @@ export function PublishDialog({ page, onClose }: PublishDialogProps) {
       actions={
         <>
           <Button onPress={onClose}>Cancel</Button>
-          {!post && (
+          {/* What was started in the blog is a draft from its first letter on. */}
+          {!post && page.kind !== 'post' && (
             <Button isDisabled={!canPublish} onPress={() => saveDraft(toSlug(slug))}>
               Save as draft
             </Button>

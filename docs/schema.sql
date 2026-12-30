@@ -50,7 +50,7 @@ CREATE TABLE pages (
   workspace_id   uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
   parent_id      uuid,
   sort_key       text COLLATE "C" NOT NULL,   -- fractional index; "C" makes the order match JavaScript
-  kind           text NOT NULL CHECK (kind IN ('text', 'drawing', 'tasks')),
+  kind           text NOT NULL CHECK (kind IN ('text', 'drawing', 'tasks', 'post')),
                  -- 'tasks': the tasks that are not in a note
   title          text NOT NULL DEFAULT '',    -- title, preview and cover are copies from the
   preview        text NOT NULL DEFAULT '',    -- document, so lists need not open it

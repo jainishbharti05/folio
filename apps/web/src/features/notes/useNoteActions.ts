@@ -1,8 +1,9 @@
 import { childrenOf, sortKeyAfter, type Page } from '@folio/sync-client';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { teamApi } from '../../data/api';
-import { useNotes, usePages } from '../../data/NotesProvider';
-import { pageTitle } from '../../data/page-title';
+import { useIsBlogPost, useNotePages } from '../../data/access';
+import { useNotes } from '../../data/NotesProvider';
+import { useRemovePage } from '../../data/useRemovePage';
 import { useNotice } from '../../design/Notice';
 
 /** Inside a note, or at the top of a workspace. */
@@ -21,9 +22,11 @@ export interface NoteActions {
 
 export function useNoteActions(page: Page): NoteActions {
   const { list, sync } = useNotes();
-  const pages = usePages();
+  const pages = useNotePages();
   const navigate = useNavigate();
   const showNotice = useNotice();
+  const removePage = useRemovePage();
+  const isPost = useIsBlogPost()(page);
   const { pageId: openPageId } = useParams({ strict: false });
 
   const siblings = childrenOf(pages, page.parentId).filter(
@@ -56,13 +59,9 @@ export function useNoteActions(page: Page): NoteActions {
       }
     },
     remove: async () => {
-      await list.delete(page.id);
-      showNotice({
-        text: `Deleted "${pageTitle(page)}"`,
-        action: { label: 'Undo', run: () => void list.restore(page.id) },
-      });
+      await removePage(page);
       if (openPageId && !list.getPages().some((candidate) => candidate.id === openPageId)) {
-        await navigate({ to: '/notes' });
+        await navigate({ to: isPost ? '/blog' : '/notes' });
       }
     },
   };

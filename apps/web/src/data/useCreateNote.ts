@@ -13,7 +13,7 @@ interface NewNote {
   kind?: Exclude<PageKind, 'tasks'>;
 }
 
-/** Makes a note or a drawing, at the top or inside another one, and opens it. */
+/** Makes a note or a drawing, at the top or inside another one, or a post, and opens it. */
 export function useCreateNote(): (choices?: NewNote) => Promise<void> {
   const { list } = useNotes();
   const workspaces = useWorkspaces();
@@ -32,7 +32,8 @@ export function useCreateNote(): (choices?: NewNote) => Promise<void> {
         kind,
       });
       askToKeepStorage();
-      await navigate({ to: '/notes/$pageId', params: { pageId } });
+      const to = kind === 'post' ? '/blog/$pageId' : '/notes/$pageId';
+      await navigate({ to, params: { pageId } });
     },
     [list, workspaces, navigate],
   );

@@ -7,6 +7,7 @@ import {
   openTeamForSomeoneElse,
   signIn,
   syncStatus,
+  titleField,
   tree,
   writeNote,
 } from './steps';
@@ -121,10 +122,10 @@ test('images, the preview and the checks', async ({ page }) => {
 test('drafts, and publishing without a connection', async ({ page }) => {
   await signIn(page);
   await blogTab(page).click();
-  await expect(page.getByText('Publish a note and it appears here.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Write a post' })).toBeVisible();
   await writeNote(page, 'Notes on sync', 'Edits are confirmed after the commit.');
   await blogTab(page).click();
-  await page.getByRole('button', { name: 'Choose a note' }).click();
+  await page.getByRole('button', { name: 'Publish a note' }).click();
   await page.getByRole('searchbox', { name: 'Find a note' }).fill('sync');
   await page
     .getByRole('list', { name: 'Notes' })
@@ -137,15 +138,53 @@ test('drafts, and publishing without a connection', async ({ page }) => {
   await page.context().setOffline(true);
   await expect(page.getByText('Publishing needs a connection.')).toBeVisible();
   await expect(drafts.getByRole('button', { name: 'Publish "Notes on sync"' })).toBeDisabled();
-  // With the + button in the sidebar, which makes posts here.
-  await page.getByRole('banner').getByRole('button', { name: 'New post' }).first().click();
-  await expect(page.getByRole('dialog', { name: 'New post' })).toBeVisible();
-  await page.keyboard.press('Escape');
-
   await page.context().setOffline(false);
   await drafts.getByRole('button', { name: 'Remove "Notes on sync" from drafts' }).click();
   await expect(drafts).toBeHidden();
   await expect(tree(page).getByRole('link', { name: 'Notes on sync' })).toBeVisible();
+});
+
+test('a post is written and published in the blog, without a note', async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  await blogTab(page).click();
+  // Writing works offline, like a note.
+  await page.context().setOffline(true);
+  await page.getByRole('button', { name: 'Write a post' }).click();
+  await expect(titleField(page)).toBeFocused();
+  await expect(page).toHaveURL(/\/blog\/[\da-f-]{36}$/);
+  await page.keyboard.type('Why we left the cloud');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('It started with a bill.');
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: 'Blog' }).click();
+  const drafts = page.getByRole('region', { name: 'Drafts' });
+  await expect(drafts.getByRole('link', { name: 'Why we left the cloud' })).toBeVisible();
+  await expect(tree(page).getByRole('link', { name: 'Why we left the cloud' })).toHaveCount(0);
+  await page.context().setOffline(false);
+
+  await drafts.getByRole('link', { name: 'Why we left the cloud' }).click();
+  await main.getByRole('button', { name: 'Publish', exact: true }).click();
+  await publishDialog(page).getByRole('button', { name: 'Publish' }).click();
+  const field = page.getByRole('textbox', { name: 'Address of the post' });
+  await expect(field).toHaveValue(/\/p\/why-we-left-the-cloud-/);
+  const reader = await openAsReader(page, await field.inputValue());
+  await expect(reader.getByText('It started with a bill.')).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(main.getByRole('button', { name: 'Published', exact: true })).toBeVisible();
+
+  // Links that only know the page, such as from a task, come out in the blog too.
+  const address = page.url();
+  await page.goto(address.replace('/blog/', '/notes/'));
+  await expect(page).toHaveURL(address);
+  await expect(noteText(page)).toContainText('It started with a bill.');
+
+  await main.getByRole('button', { name: 'Actions for Why we left the cloud' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Move up' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(page).toHaveURL(/\/blog$/);
+  await expect(page.getByText('Why we left the cloud', { exact: true })).toHaveCount(0);
+  await expect.poll(async () => (await reader.reload())?.status()).toBe(410);
 });
 
 test('only an owner of the team can publish its notes', async ({ page, browser }) => {
@@ -167,5 +206,5 @@ test('only an owner of the team can publish its notes', async ({ page, browser }
   await expect(ben.getByRole('menuitem', { name: /ublish/ })).toHaveCount(0);
   await ben.keyboard.press('Escape');
   await blogTab(ben).click();
-  await expect(ben.getByText('Publish a note and it appears here.')).toBeVisible();
+  await expect(ben.getByRole('button', { name: 'Write a post' })).toBeVisible();
 });

@@ -1,4 +1,4 @@
-import { usePages } from '../../data/NotesProvider';
+import { useNotePages } from '../../data/access';
 import { useCreateNote } from '../../data/useCreateNote';
 import { useNow } from '../../data/useNow';
 import { Button } from '../../design/Button';
@@ -13,7 +13,7 @@ import styles from './Home.module.css';
 const RECENT_COUNT = 8;
 
 export function Home() {
-  const pages = usePages();
+  const pages = useNotePages();
   const now = useNow();
   const createNote = useCreateNote();
   const recent = pages.toSorted((a, b) => b.updatedAt - a.updatedAt).slice(0, RECENT_COUNT);

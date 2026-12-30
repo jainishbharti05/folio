@@ -1,17 +1,17 @@
 import { createContext, use, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { usePages } from '../data/NotesProvider';
-import { NewPostDialog } from './NewPostDialog';
+import { ChooseNoteDialog } from './ChooseNoteDialog';
 import { PublishDialog } from './PublishDialog';
 import { UnpublishDialog } from './UnpublishDialog';
 
 interface OpenBlogDialogs {
   /** Asks which note becomes a post. */
-  startPost: () => void;
+  chooseNote: () => void;
   publish: (pageId: string) => void;
   unpublish: (pageId: string) => void;
 }
 
-type Shown = { type: 'new' } | { type: 'publish' | 'unpublish'; pageId: string };
+type Shown = { type: 'choose' } | { type: 'publish' | 'unpublish'; pageId: string };
 
 const BlogDialogsContext = createContext<OpenBlogDialogs | null>(null);
 
@@ -20,7 +20,7 @@ export function BlogDialogsProvider({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const open = useMemo<OpenBlogDialogs>(
     () => ({
-      startPost: () => setShown({ type: 'new' }),
+      chooseNote: () => setShown({ type: 'choose' }),
       publish: (pageId) => setShown({ type: 'publish', pageId }),
       unpublish: (pageId) => setShown({ type: 'unpublish', pageId }),
     }),
@@ -34,7 +34,7 @@ export function BlogDialogsProvider({ children }: { children: ReactNode }) {
   return (
     <BlogDialogsContext value={open}>
       {children}
-      {shown?.type === 'new' && <NewPostDialog onChoose={open.publish} onClose={close} />}
+      {shown?.type === 'choose' && <ChooseNoteDialog onChoose={open.publish} onClose={close} />}
       {shown?.type === 'publish' && page && (
         <PublishDialog key={page.id} page={page} onClose={close} />
       )}

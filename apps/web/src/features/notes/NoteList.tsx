@@ -3,8 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { PenLine, Plus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { formatEdited, groupByEdited } from '../../data/format-date';
-import { canEdit, useSharedPages } from '../../data/access';
-import { usePages } from '../../data/NotesProvider';
+import { canEdit, useSharedPages, useNotePages } from '../../data/access';
 import { pageTitle } from '../../data/page-title';
 import { useCreateNote } from '../../data/useCreateNote';
 import { useTeams, useWorkspaces } from '../../data/workspaces';
@@ -27,7 +26,7 @@ interface Shown {
 }
 
 function useShown(filter: Filter): Shown {
-  const all = usePages();
+  const all = useNotePages();
   const shared = useSharedPages();
   const workspaces = useWorkspaces();
   if (filter === 'shared') return { pages: shared };

@@ -2,8 +2,7 @@ import { buildTree, type PageNode, type Workspace } from '@folio/sync-client';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, PenLine, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { canEdit, useSharedPages } from '../../data/access';
-import { usePages } from '../../data/NotesProvider';
+import { canEdit, useSharedPages, useNotePages } from '../../data/access';
 import { pageTitle } from '../../data/page-title';
 import { useCreateNote } from '../../data/useCreateNote';
 import { useWorkspaces } from '../../data/workspaces';
@@ -51,7 +50,7 @@ interface WorkspaceNotesProps {
 
 function WorkspaceNotes({ workspace, empty }: WorkspaceNotesProps) {
   const { id: workspaceId, kind, name } = workspace;
-  const tree = buildTree(usePages().filter((page) => page.workspaceId === workspaceId));
+  const tree = buildTree(useNotePages().filter((page) => page.workspaceId === workspaceId));
   const createNote = useCreateNote();
   const headingId = `notes-${workspaceId}`;
   return (

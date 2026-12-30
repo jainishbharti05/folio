@@ -1,7 +1,7 @@
 import type { Workspace } from '@folio/sync-client';
 import { useState } from 'react';
-import { canEdit } from '../../data/access';
-import { useNotes, usePages } from '../../data/NotesProvider';
+import { canEdit, useNotePages } from '../../data/access';
+import { useNotes } from '../../data/NotesProvider';
 import { useCreateNote } from '../../data/useCreateNote';
 import { useWorkspace } from '../../data/workspaces';
 import { Button } from '../../design/Button';
@@ -84,7 +84,7 @@ function People({ team }: { team: Workspace }) {
 function Notes({ team }: { team: Workspace }) {
   const createNote = useCreateNote();
   const [showsAll, setShowsAll] = useState(false);
-  const pages = usePages()
+  const pages = useNotePages()
     .filter(({ workspaceId }) => workspaceId === team.id)
     .toSorted((a, b) => b.updatedAt - a.updatedAt);
   return (

@@ -48,8 +48,9 @@ export async function setAside(
       title,
       preview,
       cover,
-      // A workspace has one task list, so a copy of it is kept as a note with those tasks.
-      kind: kind === 'tasks' ? 'text' : kind,
+      // What is kept is always a note: a workspace has only one task list, and the copy of a post
+      // isn't meant for the blog.
+      kind: kind === 'drawing' ? 'drawing' : 'text',
       schemaVersion,
       canStillRead,
       ...describe(update, unsent, images),
