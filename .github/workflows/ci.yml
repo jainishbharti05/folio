@@ -56,8 +56,18 @@ jobs:
       - run: pnpm test
 
   browser:
+    name: browser (${{ matrix.browser }} ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      # A failure in one browser says nothing about the other.
+      fail-fast: false
+      matrix:
+        # WebKit is several times slower here, so its tests are shared by two machines.
+        include:
+          - { browser: chromium, part: 1/1 }
+          - { browser: webkit, part: 1/2 }
+          - { browser: webkit, part: 2/2 }
     services:
       postgres:
         image: postgres:17-alpine
@@ -82,8 +92,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Not under `services`, because those can't be given a command.
       - run: docker compose up -d --wait objects
-      - run: pnpm --filter @folio/e2e exec playwright install --with-deps chromium webkit
-      - run: pnpm e2e
+      - run: pnpm --filter @folio/e2e exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm e2e --project=${{ matrix.browser }} --shard=${{ matrix.part }}
       - name: Show what was on the page when a test failed
         if: failure()
         run: cat test-results/*/error-context.md
@@ -101,7 +111,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}-${{ strategy.job-index }}
           path: e2e/playwright-report
           retention-days: 7
 
