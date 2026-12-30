@@ -91,6 +91,7 @@ export {
 export {
   claimDeliveries,
   dispatchDueReminders,
+  findNextReminderTime,
   finishDelivery,
   type ClaimedDelivery,
   type DeliveryOutcome,

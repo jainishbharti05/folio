@@ -6,6 +6,7 @@ import {
   applyPageCommand,
   claimDeliveries,
   dispatchDueReminders,
+  findNextReminderTime,
   finishDelivery,
   listChangedPages,
   projectPage,
@@ -286,4 +287,23 @@ test('a task that did not change is not written again', async () => {
   const { rows: before } = await version();
   await project(same);
   expect((await version()).rows).toEqual(before);
+});
+
+test('the next time to send is that of a reminder or of another attempt', async () => {
+  expect(await findNextReminderTime(database.db)).toBeNull();
+  await insertTestSubscription(database.db, userId);
+  await project(task(HOUR));
+  expect(await findNextReminderTime(database.db)).toEqual((await reminder())?.fire_at);
+
+  await project(task(-MINUTE));
+  await dispatchDueReminders(database.db);
+  const [delivery] = await claimDeliveries(database.db, 10);
+  if (!delivery) throw new Error('Nothing to deliver');
+  await finishDelivery(database.db, delivery, { type: 'retry', afterMs: 2 * MINUTE, error: '503' });
+  const next = await findNextReminderTime(database.db);
+  expect(next?.getTime()).toBeGreaterThan(Date.now() + MINUTE);
+
+  await project(task(HOUR, { done: true }));
+  await database.db.deleteFrom('notification_deliveries').execute();
+  expect(await findNextReminderTime(database.db)).toBeNull();
 });

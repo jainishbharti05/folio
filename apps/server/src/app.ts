@@ -17,17 +17,23 @@ import { toWebHeaders } from './api/web-http';
 import { createAuth } from './auth';
 import type { Config } from './config';
 import { GoogleContacts } from './contacts/google-contacts';
-import { createS3Store } from './images/object-store';
+import type { Hosting } from './hosting';
+import { createStore } from './images/create-store';
 import { createPushSender } from './push/push-sender';
 import { ONE_SERVER } from './sync/bus';
 import { createRedisBus } from './sync/redis-bus';
 import { SyncServer } from './sync/sync-server';
 
-export function createApp(config: Config, options: FastifyServerOptions = {}): FastifyInstance {
+export function createApp(
+  config: Config,
+  options: FastifyServerOptions = {},
+  hosting: Hosting = {},
+): FastifyInstance {
   const app = Fastify(options);
   const pool = createPool(config.databaseUrl, (error) =>
     app.log.warn({ err: error }, 'A database connection broke while idle'),
   );
+  hosting.preparePool?.(pool);
   const db = createDatabase(pool);
   const auth = createAuth(config, pool);
 
@@ -45,6 +51,7 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
     app,
     db,
     appOrigin: config.appOrigin,
+    hosting,
     bus: config.redisUrl ? createRedisBus(config.redisUrl, app.log) : ONE_SERVER,
     authenticate: async ({ headers }) => {
       const session = await auth.api.getSession({ headers: toWebHeaders(headers) });
@@ -67,13 +74,13 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
     contacts: config.google && new GoogleContacts(db, auth, app.log),
   });
 
-  if (!config.objectStore) {
+  const store = createStore(config);
+  if (!store) {
     app.log.warn(
-      'Images stay on the device that adds them, and nothing can be published, because the S3 ' +
-        'settings are missing',
+      'Images stay on the device that adds them, and nothing can be published, because no ' +
+        'object store is set up',
     );
   }
-  const store = config.objectStore && createS3Store(config.objectStore);
   registerImageRoutes(app, { db, store, onAdded: onListChange });
   registerBlogRoutes(app, { db, store, appOrigin: config.appOrigin, onListChange });
   registerPublicPostRoutes(app, { db, store });

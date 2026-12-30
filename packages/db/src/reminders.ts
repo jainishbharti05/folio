@@ -142,3 +142,15 @@ export async function finishDelivery(
     await attempt.set({ status: 'failed', last_error: outcome.error }).execute();
   }
 }
+
+/** When there is next something to send. Null if nothing waits. */
+export async function findNextReminderTime(db: Database): Promise<Date | null> {
+  const { rows } = await sql<{ next: Date | null }>`
+    SELECT least(
+      (SELECT min(fire_at) FROM reminders WHERE status = 'scheduled'),
+      (SELECT min(next_attempt_at) FROM notification_deliveries
+        WHERE status IN ('pending', 'sending'))
+    ) AS next
+  `.execute(db);
+  return rows[0]?.next ?? null;
+}

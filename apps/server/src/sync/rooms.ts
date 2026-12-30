@@ -29,6 +29,7 @@ export class Rooms {
   /** Null if there is no such page. */
   async open(pageId: string): Promise<Room | null> {
     this.#keep(pageId);
+    const isOpen = this.#rooms.has(pageId);
     const opening = this.#rooms.get(pageId) ?? this.#load(pageId);
     this.#rooms.set(pageId, opening);
     try {
@@ -37,6 +38,8 @@ export class Rooms {
         this.#rooms.delete(pageId);
         return null;
       }
+      // Nobody was here to notice if news from other servers got lost meanwhile.
+      if (isOpen && this.#bus.hasOthers && !open.room.hasMembers()) await open.room.catchUp();
       // Without a member the room has to go again, unless the caller joins now.
       this.#closeWhenIdle(open);
       return open.room;
@@ -62,6 +65,16 @@ export class Rooms {
       }),
     );
     return counts.reduce((sum, count) => sum + count, 0);
+  }
+
+  /** Stores what is still on its way in the rooms that everyone has left. */
+  async settleEmpty(): Promise<void> {
+    await Promise.all(
+      Array.from(this.#rooms.values(), async (opening) => {
+        const open = await opening.catch(() => null);
+        if (open && !open.room.hasMembers()) await open.room.settle();
+      }),
+    );
   }
 
   /** Stores everything that is still on its way. */

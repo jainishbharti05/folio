@@ -23,6 +23,7 @@ export function createTestApp(
     databaseUrl,
     redisUrl,
     objectStore: TEST_OBJECT_STORE,
+    blobToken: null,
     authSecret: 'test-secret-'.repeat(4),
     google: null,
     github: null,

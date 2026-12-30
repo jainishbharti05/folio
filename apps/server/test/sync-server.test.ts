@@ -256,3 +256,27 @@ describe('page commands', () => {
     });
   });
 });
+
+test('a host that limits connections gets them back in time, with every edit stored', async () => {
+  const ends: Promise<void>[] = [];
+  const limited = createTestApp(
+    database,
+    {},
+    { longestConnectionMs: 400, onConnection: (closed) => void ends.push(closed) },
+  );
+  await limited.listen({ host: '127.0.0.1', port: 0 });
+  const address = limited.server.address() as AddressInfo;
+  const client = await TestClient.start({ ...socketOf(asha), port: address.port });
+  await client.open(pageId);
+  client.send({ type: 'update', pageId, seq: 1, update: write(new Y.Doc(), 'last words') });
+  client.close();
+  await Promise.all(ends);
+  const { rows } = await database.pool.query('SELECT 1 FROM page_updates WHERE page_id = $1', [
+    pageId,
+  ]);
+  expect(rows).toHaveLength(1);
+
+  const idle = await TestClient.start({ ...socketOf(asha), port: address.port });
+  expect(await idle.closed).toBe(1001);
+  await limited.close();
+});

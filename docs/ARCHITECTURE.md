@@ -42,7 +42,7 @@ flowchart LR
 | Redis | Passes edits and presence between server instances quickly | Hold anything that cannot be lost |
 | Object store | Images, published HTML | |
 
-`server` and `worker` are two processes built from one codebase. The split matters because compaction and image work use CPU, and must not delay keystrokes.
+`server` and `worker` are two processes built from one codebase. The split matters because compaction and image work use CPU, and must not delay keystrokes. The online demo has no processes that keep running, so there the same code runs in functions: [ADR 26](adr/0026-demo-on-vercel.md).
 
 **Three kinds of data, three rules:**
 

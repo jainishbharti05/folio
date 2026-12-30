@@ -175,7 +175,8 @@ export class Room {
     if (this.#storing || this.#batchTimer) return;
     this.#batchTimer = setTimeout(() => {
       this.#batchTimer = undefined;
-      void this.#store();
+      // `settle` may have been faster. What is left then is stored when it is done.
+      if (!this.#storing && this.#waiting.length > 0) void this.#store();
     }, BATCH_MS);
   }
 

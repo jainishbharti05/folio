@@ -12,6 +12,7 @@ import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket } from 'ws';
+import type { Hosting } from '../hosting';
 import type { Bus } from './bus';
 import { CLOSE, Connection } from './connection';
 import type { RoomStorage } from './room';
@@ -23,6 +24,7 @@ export interface SyncServerOptions {
   appOrigin: string;
   /** To the other servers, if there are any. */
   bus: Bus;
+  hosting: Hosting;
   /** The signed-in person, or null. */
   authenticate: (request: IncomingMessage) => Promise<Person | null>;
 }
@@ -163,7 +165,7 @@ export class SyncServer {
   }
 
   #connect(socket: WebSocket, request: IncomingMessage, person: Person): void {
-    const { db } = this.#options;
+    const { db, hosting } = this.#options;
     const connection = new Connection(
       person,
       {
@@ -186,10 +188,23 @@ export class SyncServer {
     socket.on('message', (data) => connection.receive(toBytes(data)));
     socket.on('pong', () => (client.answered = true));
     socket.on('error', (error) => this.#log.debug({ err: error }, 'A socket broke'));
-    socket.on('close', () => {
-      this.#clients.delete(client);
-      connection.dispose();
+    const { longestConnectionMs, onConnection } = hosting;
+    // Not all at the same moment, so the app of one person is back before the next one leaves.
+    const limit =
+      longestConnectionMs &&
+      setTimeout(
+        () => socket.close(CLOSE.goingAway, 'Connect again'),
+        longestConnectionMs * (1 - Math.random() / 10),
+      );
+    const closed = new Promise<void>((resolve) => {
+      socket.on('close', () => {
+        clearTimeout(limit);
+        this.#clients.delete(client);
+        connection.dispose();
+        resolve();
+      });
     });
+    onConnection?.(closed.then(() => this.#rooms.settleEmpty()));
   }
 
   /** Finds dead sockets, ended sessions, and role changes whose news was lost. */

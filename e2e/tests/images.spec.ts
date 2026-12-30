@@ -179,3 +179,37 @@ test('an image copied into another note goes on working there', async ({ page, b
   await expect(titleField(other)).toHaveText('To');
   await isShown(other);
 });
+
+test('a large photo is made smaller before it is uploaded', async ({ page }) => {
+  await signIn(page);
+  await writeNote(page, 'Harbour', 'Sunday');
+  // Noise can't be compressed, so this has more than 4 MB.
+  const noise = { type: 'gaussian', mean: 128, sigma: 60 } as const;
+  const buffer = await sharp({
+    create: { width: 3000, height: 2250, channels: 3, background: '#4a7c59', noise },
+  })
+    .withMetadata({ orientation: 6 })
+    .jpeg({ quality: 92 })
+    .toBuffer();
+  expect(buffer.length).toBeGreaterThan(4.5 * 1024 * 1024);
+  expect(buffer.length).toBeLessThan(10 * 1024 * 1024);
+
+  const uploading = page.waitForRequest(
+    (request) => request.method() === 'PUT' && request.url().includes('/images/'),
+  );
+  await page.keyboard.press('Enter');
+  const choosing = page.waitForEvent('filechooser');
+  await page.keyboard.type('/image');
+  await page.keyboard.press('Enter');
+  await (await choosing).setFiles({ name: 'harbour.jpg', mimeType: 'image/jpeg', buffer });
+  await isShown(page);
+  const upload = await uploading;
+  expect((await upload.response())?.ok()).toBe(true);
+  expect(Number((await upload.allHeaders())['content-length'])).toBeLessThan(4 * 1024 * 1024);
+  // It stands upright, as it was taken.
+  const size = await image(page).evaluate(({ naturalWidth, naturalHeight }: HTMLImageElement) => ({
+    naturalWidth,
+    naturalHeight,
+  }));
+  expect(size.naturalHeight).toBeGreaterThan(size.naturalWidth);
+});

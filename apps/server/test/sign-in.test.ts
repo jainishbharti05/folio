@@ -23,6 +23,7 @@ beforeAll(async () => {
     databaseUrl: database.url,
     redisUrl: null,
     objectStore: null,
+    blobToken: null,
     authSecret: 'test-secret-'.repeat(4),
     google: { clientId: 'google-id', clientSecret: 'google-secret' },
     github: null,

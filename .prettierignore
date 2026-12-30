@@ -1,6 +1,7 @@
 pnpm-lock.yaml
 docs/
 dist/
+.vercel/
 coverage/
 playwright-report/
 test-results/
