@@ -1,5 +1,5 @@
-import { applyPageCommand, listPages, type Database } from '@folio/db';
-import { pageCommandSchema, type CommandResult, type ListedPage } from '@folio/protocol';
+import { applyPageCommand, listPages, listWorkspacesWithPeople, type Database } from '@folio/db';
+import { pageCommandSchema, type CommandResult, type PageListing } from '@folio/protocol';
 import type { FastifyInstance } from 'fastify';
 import { requireUser } from './access';
 
@@ -15,9 +15,14 @@ export function registerPageRoutes(
   app.get(
     '/api/pages',
     { config: { access: 'signed-in' } },
-    async (request): Promise<{ pages: ListedPage[] }> => {
-      const rows = await listPages(db, requireUser(request).id);
+    async (request): Promise<PageListing> => {
+      const { id } = requireUser(request);
+      const [workspaces, rows] = await Promise.all([
+        listWorkspacesWithPeople(db, id),
+        listPages(db, id),
+      ]);
       return {
+        workspaces,
         pages: rows.map((row) => ({
           ...row,
           createdAt: row.createdAt.toISOString(),

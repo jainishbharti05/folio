@@ -2,6 +2,7 @@ import type { Page } from '@folio/sync-client';
 import { UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
+import { useWorkspaceOf } from '../data/workspaces';
 import { PeopleDialog, ShareDialog } from './ShareDialog';
 import styles from './ShareButton.module.css';
 
@@ -9,7 +10,8 @@ import styles from './ShareButton.module.css';
 export function ShareButton({ page }: { page: Page }) {
   const [isOpen, setIsOpen] = useState(false);
   const isOwner = page.role === 'owner';
-  if (!isOwner && page.people.length === 0) return null;
+  const workspace = useWorkspaceOf(page);
+  if (!isOwner && page.people.length === 0 && !workspace) return null;
   const close = () => setIsOpen(false);
   const Icon = isOwner ? UserPlus : Users;
   return (

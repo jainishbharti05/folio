@@ -1,6 +1,6 @@
 import { createDue, type Remind, type TaskFields } from '@folio/document';
 import { Bell, CalendarDays } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
 import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 import { formatDue, formatTime, inSentence, today, type Viewer } from '../data/task-dates';
 import { Choices } from '../design/Choices';
@@ -8,6 +8,7 @@ import choiceStyles from '../design/Choices.module.css';
 import { quickDays, reminderTime, REMINDER_NAMES } from './due-choice';
 import { DueConflict } from './DueConflict';
 import styles from './DueForm.module.css';
+import { FormRow } from './FormRow';
 import { DueTimeField, TimeInput } from './DueTimeField';
 import { MonthCalendar } from './MonthCalendar';
 import { useDueChoice, type DueChange } from './useDueChoice';
@@ -52,7 +53,7 @@ export function DueForm({ task, viewer, isRequired, onChange }: DueFormProps) {
           onChoose={(due) => onChange({ due, remind: task.remind })}
         />
       )}
-      <Row id={`${id}-date`} name="Date">
+      <FormRow id={`${id}-date`} name="Date">
         <Choices
           labelledBy={`${id}-date`}
           options={isRequired ? days : [{ id: NO_DATE, name: 'No date' }, ...days]}
@@ -79,11 +80,11 @@ export function DueForm({ task, viewer, isRequired, onChange }: DueFormProps) {
             </Dialog>
           </Popover>
         </DialogTrigger>
-      </Row>
+      </FormRow>
       {isRequired ? (
         <DueTimeField time={time} onChange={(next) => choose({ time: next })} />
       ) : (
-        <Row id={`${id}-time`} name="Time">
+        <FormRow id={`${id}-time`} name="Time">
           <Choices
             labelledBy={`${id}-time`}
             options={[{ id: NO_TIME, name: 'No time' }]}
@@ -95,16 +96,16 @@ export function DueForm({ task, viewer, isRequired, onChange }: DueFormProps) {
             time={time}
             onChange={(next) => choose({ time: next })}
           />
-        </Row>
+        </FormRow>
       )}
-      <Row id={`${id}-reminder`} name="Reminder">
+      <FormRow id={`${id}-reminder`} name="Reminder">
         <Choices
           labelledBy={`${id}-reminder`}
           options={reminds.map((remind) => ({ id: remind, name: REMINDER_NAMES[remind] }))}
           value={isRequired && isTooLate ? null : (choice?.remind ?? 'none')}
           onChange={(remind) => choose({ remind })}
         />
-      </Row>
+      </FormRow>
       <p className={styles.result} role="status">
         {arrives !== null && (
           <>
@@ -125,21 +126,4 @@ export function DueForm({ task, viewer, isRequired, onChange }: DueFormProps) {
 function describeArrival(at: number, viewer: Viewer): string {
   const day = formatDue({ at, zone: viewer.zone, allDay: true }, viewer);
   return `${inSentence(day)} at ${formatTime(at, viewer)}`;
-}
-
-interface RowProps {
-  id: string;
-  name: string;
-  children: ReactNode;
-}
-
-function Row({ id, name, children }: RowProps) {
-  return (
-    <div className={styles.row}>
-      <span id={id} className={styles.name}>
-        {name}
-      </span>
-      <div className={styles.options}>{children}</div>
-    </div>
-  );
 }

@@ -27,8 +27,36 @@
 
 .filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 0 20px 10px;
+}
+
+/* On a phone there is no sidebar, so this is the way to the teams. */
+.teams {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .teams {
+    display: block;
+    padding: 0 20px 10px;
+  }
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.team svg {
+  flex: none;
+  color: var(--ink-soft);
 }
 
 .filterName {

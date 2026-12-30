@@ -1,6 +1,6 @@
 import { sql } from 'kysely';
 import type { Database } from './database';
-import { revokeInvitesOf } from './invites';
+import { revokeInvitesOfFormerOwners } from './invites';
 import type { AccessRole } from './schema';
 
 export interface PageMember {
@@ -70,7 +70,12 @@ export async function changePageMember(
         `
     ).execute(trx);
     if (rows.length === 0) return false;
-    if (role !== 'owner') await revokeInvitesOf(trx, { type: 'page', id: pageId }, userId);
+    const { workspace_id } = await trx
+      .selectFrom('pages')
+      .select('workspace_id')
+      .where('id', '=', pageId)
+      .executeTakeFirstOrThrow();
+    await revokeInvitesOfFormerOwners(trx, workspace_id);
     // Tasks that are assigned to this person may now have a reminder, or may no longer have one.
     await trx.insertInto('page_changes').values({ page_id: pageId }).execute();
     return true;

@@ -22,6 +22,11 @@ export class TaskEditor {
     this.#change(editor, () => changeTask(this.doc, taskId, { done }));
   }
 
+  /** Null takes it from everyone. */
+  setAssignee(editor: Editor, taskId: string, assignee: string | null): void {
+    this.#change(editor, () => changeTask(this.doc, taskId, { assignee }));
+  }
+
   setDue(editor: Editor, taskId: string, { due, remind }: DueChange): void {
     this.#change(editor, () => {
       setDue(this.doc, taskId, due, this.#userId, this.#newId());

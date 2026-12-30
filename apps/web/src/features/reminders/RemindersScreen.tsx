@@ -4,7 +4,7 @@ import { ReachHint } from '../../push/ReachHint';
 import { SyncStatus } from '../../sync/SyncStatus';
 import { useTaskDialog } from '../../tasks/TaskDialogProvider';
 import { TaskList } from '../../tasks/TaskList';
-import { useOpenTasks } from '../../tasks/useTasks';
+import { useMyTasks, useOpenTasks } from '../../tasks/useTasks';
 import { useViewer } from '../../tasks/useViewer';
 import { DeviceList } from './DeviceList';
 import { groupReminders, type Reminder } from './group-reminders';
@@ -13,7 +13,7 @@ import styles from './RemindersScreen.module.css';
 export function RemindersScreen() {
   const viewer = useViewer();
   const openTaskDialog = useTaskDialog();
-  const { tasks, actions } = useOpenTasks();
+  const { tasks, actions } = useOpenTasks(useMyTasks());
   const { days, past } = groupReminders(tasks, viewer);
 
   const list = (reminders: readonly Reminder[], headingId: string) => {

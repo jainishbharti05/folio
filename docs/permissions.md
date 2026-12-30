@@ -21,9 +21,8 @@ You have one role per note: the stronger of your workspace role and your role on
 
 "Team editor" means the role in the workspace. Someone who is only an editor of one shared note cannot move or delete it.
 
-**Moving a note** from My notes to a team, or back, needs a connection. You must own the note and be able to create notes in the destination. The dialog lists who will gain and who will lose access. Subnotes move with it.
+**Moving a note** from My notes to a team, or back, needs a connection. You must be an owner of the workspace the note is in, which for My notes is always you, and be able to create notes in the destination. So a team editor can't take the team's notes away ([ADR 21](adr/0021-moving-a-note-between-workspaces.md)). The dialog lists who will gain and who will lose access. Subnotes move with it, and so do the people a note is shared with.
 
-The tables, `effective_role` and the server checks are from phase 1. The screens are from phase 4.
 
 ## Where each check happens
 
@@ -33,7 +32,7 @@ The tables, `effective_role` and the server checks are from phase 1. The screens
 | `OPEN` | Any role on the page. No access and no such page give the same answer. |
 | Every `UPDATE` | Role is editor or owner, from the role cached on the connection |
 | Every `AWARENESS` | Any role. Name and user id are replaced by the server's. |
-| HTTP routes | One guard for pages, `requirePageRole`. A test lists all routes and fails if one has neither a guard nor an explicit "public" mark. |
+| HTTP routes | One guard for pages, `requirePageRole`, and one for teams, `requireTeamRole`. A test lists all routes and fails if one has neither a guard nor an explicit "public" mark. |
 | Image download | Any role on the image's page |
 | Page lists | Only workspaces and notes you can open. A guest never learns the names of other notes in the team. |
 | Worker | Rechecks that a reminder's user can still see the page before sending |
@@ -54,7 +53,7 @@ You edited offline. Meanwhile an owner made you a viewer, or removed you from th
 
 If you were removed and had nothing unsent, the notes and their local copies are deleted the next time the app connects. A server cannot erase a device that stays offline, and the README will say so.
 
-When someone leaves a team, their notes in it stay. Tasks assigned to them stay, marked "no longer in the team", so an owner can reassign them.
+When someone leaves a team, their notes in it stay. Tasks assigned to them stay, under "No longer in the team" on the overview, so someone can reassign them. A reminder for such a task is not sent.
 
 ## Invite links
 

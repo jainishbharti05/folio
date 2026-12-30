@@ -7,25 +7,6 @@
   margin-top: 14px;
 }
 
-.row {
-  display: flex;
-  align-items: baseline;
-}
-
-.name {
-  flex: none;
-  width: var(--label-width);
-  color: var(--ink-soft);
-}
-
-.options {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .result {
   display: flex;
   align-items: center;
@@ -53,11 +34,6 @@
 @media (max-width: 700px) {
   .form {
     --label-width: 76px;
-  }
-
-  .row {
-    display: grid;
-    gap: 6px;
   }
 
   .result {

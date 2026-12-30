@@ -1,5 +1,5 @@
 import type { Cover, PageTask } from '@folio/document';
-import type { PageCommand, PagePerson, Role } from '@folio/protocol';
+import type { PageCommand, PersonWithRole, Role } from '@folio/protocol';
 import type { DBSchema, IDBPDatabase, IDBPTransaction, StoreNames } from 'idb';
 
 /** `tasks` holds a workspace's tasks that are not in a note. It is not shown as a note. */
@@ -19,7 +19,7 @@ export interface Page {
   schemaVersion: number;
   role: Role;
   /** Whom the server says it is shared with. Empty for a page that is only in its workspace. */
-  people: PagePerson[];
+  people: PersonWithRole[];
   /** This device's clock, for display. The server keeps its own times. */
   createdAt: number;
   updatedAt: number;
@@ -27,6 +27,16 @@ export interface Page {
   deletedWith: string | null;
   /** The server's head tag when this device last fetched the content. Null means never. */
   headTag: string | null;
+}
+
+/** A workspace that this person is in, with the names of its members, so both work offline. */
+export interface Workspace {
+  id: string;
+  kind: 'personal' | 'team';
+  name: string;
+  cover: Cover;
+  role: Role;
+  people: PersonWithRole[];
 }
 
 export interface StoredUpdate {
@@ -84,9 +94,10 @@ export interface LocalSchema extends DBSchema {
     indexes: { byPage: string; unsent: string; seenAt: number };
   };
   refused: { key: string; value: RefusedPage };
+  workspaces: { key: string; value: Workspace };
 }
 
-export const LOCAL_SCHEMA_VERSION = 5;
+export const LOCAL_SCHEMA_VERSION = 6;
 
 type UpgradeTransaction = IDBPTransaction<LocalSchema, StoreNames<LocalSchema>[], 'versionchange'>;
 
@@ -124,4 +135,6 @@ export async function upgradeLocalSchema(
       await row.update({ ...row.value, people: [] });
     }
   }
+  // They come with the next page list.
+  if (oldVersion < 6) database.createObjectStore('workspaces', { keyPath: 'id' });
 }

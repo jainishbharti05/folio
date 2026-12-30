@@ -51,7 +51,7 @@ Y.Doc
 
 ## Client storage (IndexedDB)
 
-One database per account, `folio-<userId>`. So far it has `pages`, `updates`, `commands`, `tasks`, `images` and `refused`; the others arrive with the features that need them. Its version is 5.
+One database per account, `folio-<userId>`. Its version is 6.
 
 | Store | Key | Value |
 | --- | --- | --- |

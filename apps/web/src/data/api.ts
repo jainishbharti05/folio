@@ -1,6 +1,8 @@
+import type { Cover } from '@folio/document';
 import {
   accountSchema,
   createdInviteSchema,
+  createdTeamSchema,
   inviteOfferSchema,
   joinedSchema,
   sharingSchema,
@@ -88,7 +90,7 @@ async function sendSignedIn(path: string, body?: object): Promise<unknown> {
 }
 
 export const syncApi: ServerApi = {
-  listPages: async () => pageListSchema.parse(await sendSignedIn('/api/pages')).pages,
+  readList: async () => pageListSchema.parse(await sendSignedIn('/api/pages')),
   sendCommand: async (command) =>
     commandResultSchema.parse(await sendSignedIn('/api/page-commands', command)),
   ...createImageApi(sendRequest),
@@ -107,16 +109,41 @@ export const pushApi = {
     pushTestResultSchema.parse(await sendSignedIn(`/api/push/devices/${id}/test`, {})).result,
 };
 
-/** Who can open one note. */
+/** What can be shared: one note, or everything in a team. */
+export interface SharedPlace {
+  type: 'page' | 'team';
+  id: string;
+}
+
+const pathOf = ({ type, id }: SharedPlace) => `/api/${type}s/${id}`;
+
+/** Who can open a note, or everything in a team. */
 export const sharingApi = {
-  read: async (pageId: string): Promise<Sharing> =>
-    sharingSchema.parse(await sendSignedIn(`/api/pages/${pageId}/sharing`)),
+  read: async (place: SharedPlace): Promise<Sharing> =>
+    sharingSchema.parse(await sendSignedIn(`${pathOf(place)}/sharing`)),
   /** Null takes the access away. */
-  setRole: async (pageId: string, userId: string, role: Role | null): Promise<void> => {
-    await sendSignedIn(`/api/pages/${pageId}/people/${userId}`, { role });
+  setRole: async (place: SharedPlace, userId: string, role: Role | null): Promise<void> => {
+    await sendSignedIn(`${pathOf(place)}/people/${userId}`, { role });
   },
-  createLink: async (pageId: string, role: LinkRole): Promise<CreatedInvite> =>
-    createdInviteSchema.parse(await sendSignedIn(`/api/pages/${pageId}/invites`, { role })),
+  createLink: async (place: SharedPlace, role: LinkRole): Promise<CreatedInvite> =>
+    createdInviteSchema.parse(await sendSignedIn(`${pathOf(place)}/invites`, { role })),
+};
+
+export const teamApi = {
+  /** Returns the id of the new team. */
+  create: async (name: string, cover: Cover): Promise<string> =>
+    createdTeamSchema.parse(await sendSignedIn('/api/teams', { name, cover })).id,
+  rename: async (teamId: string, name: string): Promise<void> => {
+    await sendSignedIn(`/api/teams/${teamId}`, { name });
+  },
+  /** The server compares the name, so nobody deletes a team by a slip. */
+  delete: async (teamId: string, name: string): Promise<void> => {
+    await sendSignedIn(`/api/teams/${teamId}/delete`, { name });
+  },
+  /** Moves a note, with everything inside it, to the top level of another workspace. */
+  moveNote: async (pageId: string, to: { workspaceId: string; sortKey: string }): Promise<void> => {
+    await sendSignedIn(`/api/pages/${pageId}/workspace`, to);
+  },
 };
 
 export const inviteApi = {

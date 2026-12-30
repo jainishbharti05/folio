@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** phase 3 of 4. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. You can share a note by a link, for reading or for editing. Team workspaces and the blog come later in phase 4.
+**Status:** phase 3 of 4. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. You can share a note by a link, for reading or for editing. A team has its own notes and tasks, which can be assigned to the people in it. The blog comes later in phase 4.
 
 ## Run it
 

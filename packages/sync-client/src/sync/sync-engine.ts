@@ -16,6 +16,7 @@ import {
 } from './page-sync';
 import { ReceivedEdits } from './received-edits';
 import { SignedOut, type ServerApi } from './server-api';
+import { saveWorkspaces } from '../workspace-list';
 import { applyServerList, forgetDeletedPages, saveHeadTag } from './server-list';
 
 /**
@@ -257,7 +258,7 @@ export class SyncEngine {
     const spread = 0.5 + this.#options.random() / 2;
     this.#retryTimer = setTimeout(() => this.#connect(), wait * spread);
     // A refused WebSocket doesn't say why. If the session ended, this finds out.
-    if (!wasReady) this.#background(this.#options.api.listPages());
+    if (!wasReady) this.#background(this.#options.api.readList());
   };
 
   #needsPerson(): boolean {
@@ -393,7 +394,8 @@ export class SyncEngine {
     await this.#sendCommands();
     // Only now does the server know every page that an image can be on.
     if (this.#isReadyNow()) this.#uploads.start();
-    const listed = await api.listPages();
+    const { workspaces, pages: listed } = await api.readList();
+    await saveWorkspaces(store, workspaces);
     const difference = await applyServerList(store, listed);
     if (!difference) {
       this.#catchUpAgain = true;

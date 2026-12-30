@@ -37,7 +37,7 @@ export function getTasks(doc: Y.Doc): Y.Map<unknown> {
   return doc.getMap(TASKS);
 }
 
-export function createTask(doc: Y.Doc, taskId: string, assignee: string): void {
+export function createTask(doc: Y.Doc, taskId: string, assignee: string | null): void {
   changeTask(doc, taskId, { assignee });
 }
 

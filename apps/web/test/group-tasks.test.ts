@@ -1,7 +1,7 @@
 import { createDue } from '@folio/document';
 import type { ListedTask } from '@folio/sync-client';
 import { describe, expect, test } from 'vitest';
-import { groupTasks } from '../src/tasks/group-tasks';
+import { groupByPerson, groupTasks } from '../src/tasks/group-tasks';
 
 const zone = 'Asia/Kolkata';
 /** Tuesday 29 December 2026, 15:00 in Kolkata. */
@@ -11,6 +11,7 @@ function task(text: string, day?: string, time?: string): ListedTask {
   const value = day && createDue({ day, zone, ...(time && { time }) });
   return {
     pageId: 'p',
+    workspaceId: 'w',
     isInNote: true,
     canEdit: true,
     id: text,
@@ -42,4 +43,20 @@ describe('grouping tasks', () => {
       ['No date', ['Someday']],
     ]);
   });
+});
+
+test('by person: this one first, and tasks of people who left are not lost', () => {
+  const by = (text: string, assignee: string | null) => ({ ...task(text), assignee });
+  const people = [
+    { id: 'asha', name: 'Asha', role: 'owner' as const },
+    { id: 'ben', name: 'Ben', role: 'editor' as const },
+  ];
+  const tasks = [by('Old', 'chloe'), by('Free', null), by('Signs', 'asha'), by('Forms', 'ben')];
+  const groups = groupByPerson(tasks, people, 'ben');
+  expect(groups.map(({ name, tasks: found }) => [name, found[0]?.text])).toEqual([
+    ['Ben (you)', 'Forms'],
+    ['Asha', 'Signs'],
+    ['Nobody', 'Free'],
+    ['No longer in the team', 'Old'],
+  ]);
 });

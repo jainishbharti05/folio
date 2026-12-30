@@ -4,6 +4,8 @@ import type { LocalStore } from './local-store';
 /** A task and the page it is on. */
 export interface ListedTask extends PageTask {
   pageId: string;
+  /** A task list without a note has the id of its workspace. */
+  workspaceId: string;
   isInNote: boolean;
   canEdit: boolean;
 }
@@ -59,17 +61,18 @@ export class TaskIndex {
     const present = new Map(
       pages.filter((page) => !page.deletedWith).map((page) => [page.id, page]),
     );
-    const tasks = rows
-      .filter(({ pageId }) => present.has(pageId))
-      .flatMap(({ pageId, tasks }) => {
-        const page = present.get(pageId);
-        const place = {
-          pageId,
-          isInNote: page?.kind !== 'tasks',
-          canEdit: page?.role !== 'viewer',
-        };
-        return tasks.map((task) => ({ ...place, ...task }));
-      });
+    const tasks = rows.flatMap(({ pageId, tasks }) => {
+      const page = present.get(pageId);
+      if (!page) return [];
+      const { workspaceId, kind, role } = page;
+      const place = {
+        pageId,
+        workspaceId,
+        isInNote: kind !== 'tasks',
+        canEdit: role !== 'viewer',
+      };
+      return tasks.map((task) => ({ ...place, ...task }));
+    });
     const missingPages = [...present.keys()].filter((id) => !withContent.has(id)).length;
 
     const isSame = JSON.stringify(tasks) === JSON.stringify(this.#tasks);

@@ -1,6 +1,7 @@
 import { sql } from 'kysely';
 import type { Database } from './database';
 import type { AccessRole } from './schema';
+import { queueTaskPages } from './task-pages';
 
 /** What an invite lets people into: one page, or a whole team. */
 export interface InviteTarget {
@@ -91,19 +92,27 @@ export async function revokeInvite(db: Database, inviteId: string): Promise<void
     .execute();
 }
 
-/** Someone who may no longer invite people must not go on doing it with old links. */
-export async function revokeInvitesOf(
+/**
+ * Ends the links to a workspace and to its pages that were made by people who aren't owners any
+ * more. They must not go on inviting people with old links.
+ */
+export async function revokeInvitesOfFormerOwners(
   db: Database,
-  { type, id }: InviteTarget,
-  userId: string,
+  workspaceId: string,
 ): Promise<void> {
-  await db
-    .updateTable('invites')
-    .set({ revoked_at: sql<Date>`now()` })
-    .where(COLUMN[type], '=', id)
-    .where('created_by', '=', userId)
-    .where('revoked_at', 'is', null)
-    .execute();
+  await sql`
+    UPDATE invites i SET revoked_at = now()
+    WHERE revoked_at IS NULL AND (
+      (i.workspace_id = ${workspaceId} AND NOT EXISTS (
+        SELECT 1 FROM workspace_members m
+        WHERE m.workspace_id = i.workspace_id AND m.user_id = i.created_by AND m.role = 'owner'
+      ))
+      OR (
+        i.page_id IN (SELECT id FROM pages WHERE workspace_id = ${workspaceId})
+        AND effective_role(i.page_id, i.created_by) IS DISTINCT FROM 'owner'
+      )
+    )
+  `.execute(db);
 }
 
 /** Null if nobody ever made such a link. */
@@ -168,6 +177,7 @@ export async function acceptInvite(
           SET role = excluded.role, invite_id = excluded.invite_id, updated_at = now()
           WHERE m.role < excluded.role
       `.execute(trx);
+      await queueTaskPages(trx, target.id);
     }
     return target;
   });

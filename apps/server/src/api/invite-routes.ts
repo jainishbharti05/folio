@@ -1,14 +1,21 @@
-import { acceptInvite, findInvite, findInviteTarget, revokeInvite, type Database } from '@folio/db';
+import {
+  acceptInvite,
+  findInvite,
+  findInviteTarget,
+  revokeInvite,
+  type Database,
+  type InviteTarget,
+} from '@folio/db';
 import { inviteTokenSchema, type InviteOffer, type Joined } from '@folio/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { requirePageRole, requireUser } from './access';
+import { requirePageRole, requireTeamRole, requireUser } from './access';
 import { Attempts } from './attempts';
 import { hashInviteToken } from './invite-token';
 
 interface InviteRoutesOptions {
   db: Database;
-  onJoined: (pageId: string) => Promise<void>;
+  onJoined: (target: InviteTarget) => Promise<void>;
 }
 
 const FAILURES_PER_MINUTE = 20;
@@ -60,7 +67,7 @@ export function registerInviteRoutes(
         attempts.failed(request.ip);
         return reply.code(410).send({ error: 'This link no longer works.' });
       }
-      await onJoined(target.id);
+      await onJoined(target);
       return target;
     },
   );
@@ -72,7 +79,8 @@ export function registerInviteRoutes(
       const params = paramsSchema.safeParse(request.params);
       const target = params.success ? await findInviteTarget(db, params.data.inviteId) : null;
       if (!params.success || !target) return reply.code(404).send({ error: 'No such link.' });
-      if (!(await requirePageRole(db, request, reply, target.id, 'owner'))) return reply;
+      const requireRole = target.type === 'page' ? requirePageRole : requireTeamRole;
+      if (!(await requireRole(db, request, reply, target.id, 'owner'))) return reply;
       await revokeInvite(db, params.data.inviteId);
       return {};
     },

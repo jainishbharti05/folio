@@ -10,8 +10,9 @@ import { editPage, editTaskList, type ListedTask } from '@folio/sync-client';
 import { useCallback } from 'react';
 import type * as Y from 'yjs';
 import { askToKeepStorage } from '../data/keep-storage';
-import { useNotes, usePersonalWorkspace } from '../data/NotesProvider';
+import { useNotes } from '../data/NotesProvider';
 import { useNotice } from '../design/Notice';
+import type { TaskPlaceChoice } from './TaskPlace';
 import type { DueChange } from './useDueChoice';
 
 const TOOLS = { now: () => Date.now(), newId: () => crypto.randomUUID() };
@@ -20,6 +21,7 @@ const TOOLS = { now: () => Date.now(), newId: () => crypto.randomUUID() };
 export interface TaskEntry {
   text: string;
   due: DueChange | null;
+  place: TaskPlaceChoice;
 }
 
 export interface LooseTaskActions {
@@ -31,7 +33,6 @@ export interface LooseTaskActions {
 /** Makes and changes tasks that are not in a note. It works offline like any edit. */
 export function useLooseTasks(): LooseTaskActions {
   const { account, store } = useNotes();
-  const workspace = usePersonalWorkspace();
   const showNotice = useNotice();
   const userId = account.user.id;
 
@@ -56,13 +57,16 @@ export function useLooseTasks(): LooseTaskActions {
 
   return {
     add: (entry) => {
-      put(workspace.id, { id: TOOLS.newId(), text: entry.text, assignee: userId }, entry);
+      const { workspaceId, assignee } = entry.place;
+      put(workspaceId, { id: TOOLS.newId(), text: entry.text, assignee }, entry);
       askToKeepStorage();
     },
     save: (task, entry) =>
       orSaySo(
         editPage(store, task.pageId, TOOLS.now, (doc) => {
+          const { assignee } = entry.place;
           renameTask(doc, task.id, entry.text);
+          if (assignee !== task.assignee) changeTask(doc, task.id, { assignee });
           applyDue(doc, task.id, entry);
         }),
       ),
@@ -73,7 +77,7 @@ export function useLooseTasks(): LooseTaskActions {
         text: `Deleted "${text}".`,
         action: {
           label: 'Undo',
-          run: () => put(pageId, { id, text, assignee: assignee ?? userId }),
+          run: () => put(pageId, { id, text, assignee }),
         },
       });
     },

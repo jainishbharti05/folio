@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { inviteApi } from '../../data/api';
 import { useNotes, usePages } from '../../data/NotesProvider';
+import { useTeams } from '../../data/workspaces';
 import { Button } from '../../design/Button';
 import { useInviteOffer } from './invite-offer';
 import { InviteOfferText } from './InviteOfferText';
@@ -49,12 +50,17 @@ export function InviteScreen({ token }: { token: string }) {
   );
 }
 
-/** The note is listed on the server at once, and here a moment later. */
+/** What they joined is listed on the server at once, and here a moment later. */
 function useOpenOnceHere(joined: Joined | null): void {
   const navigate = useNavigate();
-  const isHere = usePages().some(({ id }) => id === joined?.id);
+  const isPageHere = usePages().some(({ id }) => id === joined?.id);
+  const isTeamHere = useTeams().some(({ id }) => id === joined?.id);
   useEffect(() => {
-    if (!joined || !isHere) return;
-    void navigate({ to: '/notes/$pageId', params: { pageId: joined.id }, replace: true });
-  }, [joined, isHere, navigate]);
+    if (!joined) return;
+    if (isPageHere) {
+      void navigate({ to: '/notes/$pageId', params: { pageId: joined.id }, replace: true });
+    } else if (isTeamHere) {
+      void navigate({ to: '/teams/$teamId', params: { teamId: joined.id }, replace: true });
+    }
+  }, [joined, isPageHere, isTeamHere, navigate]);
 }

@@ -32,7 +32,24 @@ export {
 } from './invites';
 export { listPages, listPeopleWithAccess, type PageRow, type PersonWithRole } from './page-list';
 export type { AccessRole, PageKind, WorkspaceKind } from './schema';
-export { ensurePersonalWorkspace, listWorkspaces, type WorkspaceSummary } from './workspaces';
+export { movePageToWorkspace, type WorkspaceMove } from './page-move';
+export {
+  changeTeamMember,
+  createTeam,
+  deleteTeam,
+  getTeamRole,
+  listPeopleAround,
+  listTeamMembers,
+  renameTeam,
+  type MemberChange,
+} from './teams';
+export {
+  ensurePersonalWorkspace,
+  listWorkspaces,
+  listWorkspacesWithPeople,
+  type WorkspaceRow,
+  type WorkspaceSummary,
+} from './workspaces';
 export {
   compactPage,
   listPagesToCompact,

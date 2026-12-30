@@ -1,16 +1,12 @@
-import { Link } from '@tanstack/react-router';
-import { formatEdited } from '../../data/format-date';
 import { usePages } from '../../data/NotesProvider';
-import { pageTitle } from '../../data/page-title';
 import { useCreateNote } from '../../data/useCreateNote';
 import { useNow } from '../../data/useNow';
 import { Button } from '../../design/Button';
-import { Cover } from '../../design/Cover';
+import { NoteCards } from '../../note-cards/NoteCards';
 import { SyncStatus } from '../../sync/SyncStatus';
-import { UnsentMark } from '../../sync/UnsentMark';
 import { groupTasks } from '../../tasks/group-tasks';
 import { TaskList } from '../../tasks/TaskList';
-import { useOpenTasks } from '../../tasks/useTasks';
+import { useMyTasks, useOpenTasks } from '../../tasks/useTasks';
 import { useViewer } from '../../tasks/useViewer';
 import styles from './Home.module.css';
 
@@ -47,22 +43,7 @@ export function Home() {
         <>
           <TodaysTasks />
           <h2>Pick up where you left off</h2>
-          <ul className={styles.cards}>
-            {recent.map((page) => (
-              <li key={page.id}>
-                <Link to="/notes/$pageId" params={{ pageId: page.id }} className={styles.card}>
-                  <Cover cover={page.cover} className={styles.cover} />
-                  <span className={styles.text}>
-                    <span className={styles.title}>{pageTitle(page)}</span>
-                    <span className={styles.edited}>
-                      {formatEdited(page.updatedAt, now)}
-                      <UnsentMark pageId={page.id} />
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <NoteCards pages={recent} />
         </>
       )}
     </div>
@@ -72,7 +53,7 @@ export function Home() {
 /** Also what is overdue. Left out when there is nothing to do. */
 function TodaysTasks() {
   const viewer = useViewer();
-  const { tasks: open, actions } = useOpenTasks();
+  const { tasks: open, actions } = useOpenTasks(useMyTasks());
   const due = groupTasks(open, viewer)
     .filter(({ name }) => name === 'Overdue' || name === 'Today')
     .flatMap(({ tasks }) => tasks);

@@ -13,9 +13,11 @@ export {
   withDescendants,
   type PageNode,
   type PagePosition,
+  sortKeyAfter,
 } from './page-tree';
 export { RefusedPages } from './refused-pages';
-export type { Page, PageKind, RefusedPage } from './schema';
+export { WorkspaceList } from './workspace-list';
+export type { Page, PageKind, RefusedPage, Workspace } from './schema';
 export { editTaskList, type TaskListTools } from './task-list';
 export { TaskIndex, type ListedTask } from './task-index';
 export { findUnsentBlocks } from './unsent-blocks';

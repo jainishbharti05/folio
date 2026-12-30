@@ -1,0 +1,25 @@
+.row {
+  display: flex;
+  align-items: baseline;
+}
+
+.name {
+  flex: none;
+  width: 84px;
+  color: var(--ink-soft);
+}
+
+.options {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 700px) {
+  .row {
+    display: grid;
+    gap: 6px;
+  }
+}
