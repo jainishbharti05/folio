@@ -67,14 +67,24 @@ test('a note waits for someone who has no account yet', async ({ page, browser }
   await writeNote(page, 'Trip to Hampi', 'Night train on the 16th');
   await expect(syncStatus(page, 'Synced')).toBeVisible();
   await share(page);
-  await personField(page).fill(email);
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
+  const choose = async () => {
+    await personField(page).fill(email);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+  };
+  await choose();
+  await page.getByRole('button', { name: 'Choose someone else' }).click();
+  await expect(personField(page)).toBeFocused();
+  await choose();
   await page.getByRole('dialog').getByRole('button', { name: 'Share' }).click();
   await expect(page.getByText("Folio doesn't send emails")).toBeVisible();
   await expect(page.getByText("Hasn't signed in to Folio yet")).toBeVisible();
   const address = await page.getByLabel('Address of the note').inputValue();
   expect(address).toBe(page.url());
+  // The button that was pressed is gone, and the keyboard still works.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await share(page);
 
   // Signed out, the address leads to the sign-in screen, and back to the note after it.
   const visitor = await (await browser.newContext()).newPage();

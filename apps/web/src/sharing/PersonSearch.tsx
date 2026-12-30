@@ -13,6 +13,8 @@ interface PersonSearchProps {
   /** The note or team, to come back to after a visit to Google. */
   placeId: string;
   isBackFromGoogle: boolean;
+  /** Starts with the focus in the field. */
+  hasFocus: boolean;
   onChoose: (person: SuggestedPerson) => void;
 }
 
@@ -22,6 +24,7 @@ export function PersonSearch({
   isDisabled,
   placeId,
   isBackFromGoogle,
+  hasFocus,
   onChoose,
 }: PersonSearchProps) {
   const [query, setQuery] = useState('');
@@ -43,6 +46,7 @@ export function PersonSearch({
           if (person) onChoose(person);
         }}
         menuTrigger="focus"
+        autoFocus={hasFocus}
         // Without a text and without suggestions there is nothing to say.
         allowsEmptyCollection={query.trim() !== ''}
         isDisabled={isDisabled}

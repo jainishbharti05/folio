@@ -11,6 +11,11 @@
   color: var(--ink-soft);
 }
 
+/* Gets the focus only so that the keyboard stays in the dialog. */
+.hint[tabindex='-1'] {
+  outline: none;
+}
+
 .problem {
   color: var(--red);
 }

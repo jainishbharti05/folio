@@ -31,11 +31,13 @@ export function AddPeople({ onAdd, ...props }: AddPeopleProps) {
   const { place, taken, isOffline, isDisabled, isBackFromGoogle } = props;
   const [chosen, setChosen] = useState<SuggestedPerson | null>(null);
   const [added, setAdded] = useState<Added | null>(null);
+  const [isChoosingAgain, setIsChoosingAgain] = useState(false);
 
   const add = async (person: SuggestedPerson, role: GuestRole) => {
     const result = await onAdd(person.email, role);
     if (!result) return;
     setAdded({ person, role, result });
+    setIsChoosingAgain(false);
     setChosen(null);
   };
 
@@ -45,7 +47,10 @@ export function AddPeople({ onAdd, ...props }: AddPeopleProps) {
         person={chosen}
         isDisabled={isDisabled}
         onAdd={(role) => void add(chosen, role)}
-        onCancel={() => setChosen(null)}
+        onCancel={() => {
+          setIsChoosingAgain(true);
+          setChosen(null);
+        }}
       />
     );
   }
@@ -56,6 +61,7 @@ export function AddPeople({ onAdd, ...props }: AddPeopleProps) {
         isDisabled={isOffline}
         placeId={place.id}
         isBackFromGoogle={isBackFromGoogle}
+        hasFocus={isChoosingAgain}
         onChoose={(person) => {
           setAdded(null);
           setChosen(person);
@@ -109,9 +115,12 @@ function WhatHappened({ added, place }: { added: Added; place: SharedPlace }) {
   const { person, role, result } = added;
   const name = person.name || person.email;
   const what = place.type === 'page' ? 'note' : 'team';
+  const message = useRef<HTMLParagraphElement>(null);
+  // The Share button that had the focus is gone. Without a focus in the dialog, Escape can't close it.
+  useEffect(() => message.current?.focus(), []);
   if (result !== 'waiting') {
     return (
-      <p role="status" className={styles.hint}>
+      <p ref={message} tabIndex={-1} role="status" className={styles.hint}>
         {result === 'added'
           ? `Shared with ${name}. ${ROLE_NAMES[role]}.`
           : `${name} can already do this, through the team or as an owner.`}
@@ -121,7 +130,7 @@ function WhatHappened({ added, place }: { added: Added; place: SharedPlace }) {
   const section = place.type === 'page' ? 'notes' : 'teams';
   return (
     <>
-      <p role="status" className={styles.hint}>
+      <p ref={message} tabIndex={-1} role="status" className={styles.hint}>
         {name} has no Folio account yet. The {what} opens for them once they sign in with{' '}
         {person.name ? person.email : 'this address'}. Folio doesn&apos;t send emails, so send them
         its address:
