@@ -19,6 +19,7 @@ const PUBLIC = [
   'GET /api/sign-in-options',
   'POST /api/development/sign-in',
   'POST /api/invites/look',
+  'GET /api/posts/:pageId',
   'GET /p/:address',
   'GET /p/files/:publicId/:revisionId/:name',
   'GET /p/fonts/:name',

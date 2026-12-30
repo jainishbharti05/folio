@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import {
   createLink,
   createTeam,
@@ -35,7 +36,7 @@ test('a note is shared with a person, who is suggested the next time', async ({
   await expect(syncStatus(page, 'Synced')).toBeVisible();
   await share(page);
   await expect(page.getByText('Only you can open this.')).toBeVisible();
-  await personField(page).fill('ben');
+  await personField(page).fill('nobody has this name');
   await expect(page.getByText('Nobody found.')).toBeVisible();
   await personField(page).fill(email);
   await page.getByRole('option', { name: email }).click();
@@ -166,6 +167,28 @@ test.describe('with an answer of its own for the search', () => {
     await personField(page).fill('sun');
     await expect(page.getByRole('option', { name: 'Sunita Iyer' })).toBeVisible();
   });
+});
+
+test('someone who never shared anything with me is suggested by name and by address', async ({
+  page,
+  browser,
+}) => {
+  const name = `Kavya ${randomUUID().slice(0, 8)}`;
+  const kavya = await (await browser.newContext()).newPage();
+  await signIn(kavya, name);
+  const email = await emailOf(kavya);
+  await signIn(page);
+  await writeNote(page, 'Trip to Hampi');
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await share(page);
+  for (const typed of [name.slice(0, 12), email.slice(0, 12)]) {
+    await personField(page).fill('');
+    await personField(page).pressSequentially(typed);
+    await expect(page.getByRole('option', { name })).toBeVisible();
+  }
+  await page.getByRole('option', { name }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByRole('button', { name: `${name}: Can view` })).toBeVisible();
 });
 
 test('a viewer reads and follows along, without any way to edit', async ({ page, browser }) => {

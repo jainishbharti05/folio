@@ -47,6 +47,9 @@ export function toSlug(text: string): string {
   return slug || 'post';
 }
 
+/** Where everyone can read the post of a page. */
+export const publishedPostSchema = z.object({ path: z.string().startsWith('/p/') });
+
 export function postPath({ slug, publicId }: Pick<Post, 'slug' | 'publicId'>): string {
   return `/p/${slug}-${publicId}`;
 }

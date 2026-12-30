@@ -247,6 +247,19 @@ test('a draft and an unpublished post are not public', async () => {
   expect((await read(address)).statusCode).toBe(200);
 });
 
+test('the id of a note leads to its post, but only while it is published', async () => {
+  const find = (id = pageId) => read(`/api/posts/${id}`);
+  expect((await find()).statusCode).toBe(404);
+  await send(asha, `/api/pages/${pageId}/post/draft`, { slug: 'hampi' });
+  expect((await find()).statusCode).toBe(404);
+  await publish();
+  expect((await find()).json()).toEqual({ path: await readAddress() });
+  expect((await find(pageId.toUpperCase())).statusCode).toBe(200);
+  await unpublish();
+  expect((await find()).statusCode).toBe(404);
+  expect((await find('not-an-id')).statusCode).toBe(404);
+});
+
 test('a draft can be forgotten', async () => {
   await send(asha, `/api/pages/${pageId}/post/draft`, { slug: 'hampi' });
   expect(await unpublish()).toBe(200);

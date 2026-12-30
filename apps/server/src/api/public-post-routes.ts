@@ -1,4 +1,4 @@
-import { canReadRevision, findPublicPost, type Database } from '@folio/db';
+import { canReadRevision, findPublicPost, findPublishedPost, type Database } from '@folio/db';
 import { postPath } from '@folio/protocol';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
@@ -55,6 +55,18 @@ export function registerPublicPostRoutes(
     if (!page) throw new Error(`The files of post ${publicId} are missing.`);
     return reply.headers(postHeaders({ framedBy: "'none'" })).send(page);
   });
+
+  // For people who were sent the address that the author has in the app.
+  app.get<{ Params: { pageId: string } }>(
+    '/api/posts/:pageId',
+    { config },
+    async (request, reply) => {
+      const pageId = z.guid().toLowerCase().safeParse(request.params.pageId);
+      const post = pageId.success ? await findPublishedPost(db, pageId.data) : null;
+      if (!post) return reply.code(404).send({ error: 'There is no published post.' });
+      return reply.header('cache-control', 'no-store').send({ path: postPath(post) });
+    },
+  );
 
   app.get('/p/files/:publicId/:revisionId/:name', { config }, async (request, reply) => {
     const file = fileSchema.safeParse(request.params);

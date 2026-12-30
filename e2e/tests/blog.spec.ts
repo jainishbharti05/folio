@@ -78,6 +78,31 @@ test('a post stays the same until it is published again, without JavaScript', as
   await expect(reader.getByText('The author unpublished this post')).toBeVisible();
 });
 
+test("the author's address of a post leads everyone else to the published page", async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  await signIn(page);
+  await writeNote(page, 'Three days in Hampi', 'We took the night train.');
+  const inApp = page.url().replace('/notes/', '/blog/');
+  const ben = await (await browser.newContext()).newPage();
+  await signIn(ben, 'Ben Roy');
+  await ben.goto(inApp);
+  await expect(ben.getByRole('heading', { name: "This post isn't here" })).toBeVisible();
+
+  const address = await publish(page, 'Three days in Hampi');
+  const stranger = await (await browser.newContext()).newPage();
+  for (const reader of [ben, stranger]) {
+    await reader.goto(inApp);
+    await expect(reader).toHaveURL(address);
+    await expect(reader.getByText('We took the night train.')).toBeVisible();
+  }
+  // The author still gets the editor.
+  await page.goto(inApp);
+  await expect(noteText(page)).toHaveAttribute('contenteditable', 'true');
+});
+
 test('a post opens in a browser that has the app', async ({ page }) => {
   await signIn(page);
   await writeNote(page, 'Three days in Hampi', 'We took the night train.');

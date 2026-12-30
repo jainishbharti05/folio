@@ -5,6 +5,7 @@ import {
   createdInviteSchema,
   createdTeamSchema,
   postCheckSchema,
+  publishedPostSchema,
   GOOGLE_CONTACT_SCOPES,
   inviteOfferSchema,
   joinedSchema,
@@ -183,6 +184,11 @@ export const teamApi = {
 export const blogApi = {
   check: async (pageId: string): Promise<PostCheck> =>
     postCheckSchema.parse(await sendSignedIn(`/api/pages/${pageId}/post`)),
+  /** The path where everyone can read it, or null if it isn't published. Works signed out. */
+  findPublished: async (pageId: string): Promise<string | null> => {
+    const response = await send(`/api/posts/${encodeURIComponent(pageId)}`);
+    return response.ok ? publishedPostSchema.parse(await response.json()).path : null;
+  },
   previewPath: (pageId: string): string => `/api/pages/${pageId}/post/preview`,
   saveDraft: async (pageId: string, slug: string): Promise<void> => {
     await sendSignedIn(`/api/pages/${pageId}/post/draft`, { slug });

@@ -51,6 +51,12 @@ All extensions are MIT on npm, checked on 29 December 2026. None comes from Tipt
 
 Pasting from Google Docs, Word and web pages keeps headings, lists, links, bold and images, and drops fonts and sizes.
 
+## Undo and redo
+
+`Ctrl/Cmd` + `Z` takes back the last step, and `Ctrl/Cmd` + `Shift` + `Z` or `Ctrl/Cmd` + `Y` does it again. The title, the text and the tasks of a note share one history, in the order things were changed. It works wherever the focus is while a note is open, such as on a tick box, a date or the toolbar. Only your own changes are taken back, never those of someone else. The history ends when you leave the note.
+
+A drawing has a history of its own. So has every field in a dialog, where the browser takes care of it.
+
 ## The look of a note
 
 - **Cover:** a pattern drawn by the app from a pattern, a palette and a number. It needs no image service and no download, works offline and takes a few bytes. An image can be used instead.

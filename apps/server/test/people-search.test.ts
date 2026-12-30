@@ -71,15 +71,36 @@ const contact = (name: string | null, ...emails: string[]) => ({
   },
 });
 
-test('people from own teams are suggested, and nobody else', async () => {
+test('people from own teams are suggested, by any part of the name or address', async () => {
   expect(await search(asha, 'oka')).toEqual({
     people: [{ name: 'Ben Okafor', email: 'ben@example.com' }],
     googleContacts: 'available',
   });
-  expect((await search(asha, 'stranger')).people).toEqual([]);
+  expect((await search(asha, 'k')).people).toHaveLength(1);
   expect((await search(asha, '%')).people).toEqual([]);
-  // Ben is in the team, but only owners see addresses.
-  expect((await search(ben, 'asha')).people).toEqual([]);
+});
+
+test('everyone else with an account is suggested from two letters on, after them', async () => {
+  const names = async (person: Person, query: string) =>
+    (await search(person, query)).people.map(({ name }) => name);
+  expect(await names(asha, 'ben')).toEqual(['Ben Okafor', 'Bena Stranger']);
+  expect(await names(asha, 'STRANGER')).toEqual(['Bena Stranger']);
+  expect(await names(ben, 'ash')).toEqual(['Asha Rao']);
+  expect(await names(ben, 'asha@ex')).toEqual(['Asha Rao']);
+  // One letter, and the part after the @, would list nearly everybody.
+  expect(await names(ben, 'a')).toEqual([]);
+  expect(await names(ben, 'example')).toEqual([]);
+  expect(await names(ben, 'ben')).not.toContain('Ben Okafor');
+});
+
+test('an address that nobody has verified is not suggested', async () => {
+  const id = await insertTestUser(database.db, 'Zoya Unverified');
+  await database.db
+    .updateTable('user')
+    .set({ emailVerified: false })
+    .where('id', '=', id)
+    .execute();
+  expect((await search(asha, 'zoya')).people).toEqual([]);
 });
 
 test('contacts come from both lists of Google, without anyone twice', async () => {
@@ -97,6 +118,7 @@ test('contacts come from both lists of Google, without anyone twice', async () =
   expect(await search(asha, 'be')).toEqual({
     people: [
       { name: 'Ben Okafor', email: 'ben@example.com' },
+      { name: 'Bena Stranger', email: expect.any(String) as string },
       { name: 'Ben from work', email: 'ben@work.example' },
       { name: '', email: 'bella@example.com' },
     ],
@@ -125,7 +147,7 @@ test('an old token is renewed, and the new one is stored encrypted', async () =>
 test('people from Folio are suggested whatever happens at Google', async () => {
   const states: string[] = [];
   const ask = async () => {
-    const { people, googleContacts } = await search(asha, 'ben');
+    const { people, googleContacts } = await search(asha, 'oka');
     expect(people).toHaveLength(1);
     states.push(googleContacts);
   };

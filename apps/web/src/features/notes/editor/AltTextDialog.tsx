@@ -1,6 +1,7 @@
 import { useId, useState, type SubmitEvent } from 'react';
 import { Button } from '../../../design/Button';
 import { Dialog } from '../../../design/Dialog';
+import { TextArea } from '../../../design/TextArea';
 import styles from './LinkDialog.module.css';
 
 interface AltTextDialogProps {
@@ -37,11 +38,11 @@ export function AltTextDialog({ alt, address, onSave, onClose }: AltTextDialogPr
       <form id={`${field}-form`} onSubmit={save} className={styles.form}>
         {address && <img src={address} alt="" className={styles.preview} />}
         <label htmlFor={field}>What does the image show?</label>
-        <textarea
+        <TextArea
           id={field}
           autoFocus
           rows={3}
-          value={words}
+          start={words}
           aria-describedby={`${field}-help`}
           onChange={(event) => setWords(event.target.value)}
         />

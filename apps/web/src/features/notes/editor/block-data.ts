@@ -2,6 +2,7 @@ import {
   addElement,
   getDrawings,
   getTasks,
+  getTitle,
   listElements,
   type DrawingElement,
 } from '@folio/document';
@@ -73,7 +74,7 @@ export const BlockData = Extension.create<{ tasks: TaskEditor; drawings: NoteDra
 
   onCreate() {
     const { doc } = this.options.tasks;
-    undoManagerOf(this.editor)?.addToScope([getTasks(doc), getDrawings(doc)]);
+    undoManagerOf(this.editor)?.addToScope([getTitle(doc), getTasks(doc), getDrawings(doc)]);
   },
 
   onTransaction({ appendedTransactions }) {

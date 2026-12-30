@@ -46,7 +46,7 @@ export {
   turnOnPageLink,
   type LinkedPage,
 } from './page-links';
-export { findGoogleAccount, searchKnownPeople, type KnownPerson } from './known-people';
+export { findGoogleAccount, searchPeople, type KnownPerson } from './known-people';
 export { listPages, listPeopleWithAccess, type PageRow, type PersonWithRole } from './page-list';
 export type { AccessRole, PageKind, WorkspaceKind } from './schema';
 export { movePageToWorkspace, type WorkspaceMove } from './page-move';
@@ -102,6 +102,7 @@ export {
   deleteExpiredRevision,
   findPost,
   findPublicPost,
+  findPublishedPost,
   listExpiredRevisions,
   publishRevision,
   readPostSource,

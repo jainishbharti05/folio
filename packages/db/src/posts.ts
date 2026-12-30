@@ -190,6 +190,20 @@ export async function findPublicPost(db: Database, publicId: string): Promise<Pu
   return post ?? null;
 }
 
+/** The address of a page's post while it can be read. */
+export async function findPublishedPost(
+  db: Database,
+  pageId: string,
+): Promise<{ slug: string; publicId: string } | null> {
+  const post = await db
+    .selectFrom('posts')
+    .select(['slug', 'public_id as publicId'])
+    .where('page_id', '=', pageId)
+    .where('current_revision_id', 'is not', null)
+    .executeTakeFirst();
+  return post ?? null;
+}
+
 /** False once the version is unpublished, or was replaced a while ago. */
 export async function canReadRevision(
   db: Database,
