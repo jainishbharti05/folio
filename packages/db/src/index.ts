@@ -1,11 +1,5 @@
 export { getEffectiveRole, getEffectiveRoles } from './access';
-export {
-  createDatabase,
-  createPool,
-  type Database,
-  type DatabaseClient,
-  type DatabasePool,
-} from './database';
+export { createDatabase, createPool, type Database, type DatabasePool } from './database';
 export {
   appendUpdates,
   loadDocument,

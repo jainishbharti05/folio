@@ -1,10 +1,9 @@
 import { Kysely, PostgresDialect } from 'kysely';
-import { Pool, type PoolClient } from 'pg';
+import { Pool } from 'pg';
 import type { Schema } from './schema';
 
 export type Database = Kysely<Schema>;
 export type DatabasePool = Pool;
-export type DatabaseClient = PoolClient;
 
 /**
  * `onIdleError` hears about idle connections that break, for example when Postgres restarts.
