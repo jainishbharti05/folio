@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** phase 3 of 4. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. Sharing with other people comes in phase 4.
+**Status:** phase 3 of 4. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. You can share a note by a link, for reading or for editing. Team workspaces and the blog come later in phase 4.
 
 ## Run it
 
@@ -27,13 +27,17 @@ If you set up `.env` before images existed, copy the four `S3_` lines from `.env
 
 ### Work on a note as two people
 
-There is no Share button yet, so a command does it. Sign in once as Ben in a second browser or a private window. As Asha, open a note and copy its address:
+As Asha, open a note, press **Share** and create a link that says **Can edit**. Open the link in a second browser or a private window, continue as Ben and press **Accept**. Open the note in both windows, side by side, and each sees the other's cursor. The same works for a drawing: move a shape in one window and watch it move in the other.
+
+### See the server refuse an edit
+
+The app hides its tools from someone who can only view a note. This sends an edit as Ben without the app. Share a note with Ben as **Can view** first:
 
 ```sh
-pnpm share http://localhost:8080/notes/the-id-of-the-note
+pnpm force-edit http://localhost:8080/notes/the-id-of-the-note
 ```
 
-The note appears in Ben's list. Open it in both windows, side by side, and each sees the other's cursor. The same works for a drawing: move a shape in one window and watch it move in the other.
+It prints that the server refused it. Make Ben an editor in the Share dialog and run it again, and the paragraph appears in the note.
 
 ### Run two servers
 

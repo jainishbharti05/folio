@@ -6,7 +6,7 @@ import { useNotes } from '../../data/NotesProvider';
 export type DocumentState = OpenDocument | 'loading' | 'not-here' | 'unreadable';
 
 /** Opens a note from this device, keeps it in step, and lets go when the screen closes. */
-export function useOpenDocument(pageId: string): DocumentState {
+export function useOpenDocument(pageId: string, isReadOnly: boolean): DocumentState {
   const { store, sync } = useNotes();
   const [state, setState] = useState<DocumentState>('loading');
 
@@ -14,20 +14,32 @@ export function useOpenDocument(pageId: string): DocumentState {
     let left = false;
     let opening: Promise<OpenDocument | null> | null = null;
     const open = () => {
-      opening = OpenDocument.open(store, pageId, { now: () => Date.now() });
-      opening.then(
+      const started = OpenDocument.open(store, pageId, { now: () => Date.now(), isReadOnly });
+      const isCurrent = () => !left && opening === started;
+      opening = started;
+      started.then(
         (document) => {
-          if (!left) setState(document ?? 'not-here');
+          if (!isCurrent()) return;
           if (!document) opening = null;
+          setState(document ?? 'not-here');
         },
         () => {
-          if (!left) setState('unreadable');
+          if (isCurrent()) setState('unreadable');
         },
       );
     };
+    const close = () => {
+      void opening?.then((document) => document?.close()).catch(() => undefined);
+    };
     const stopListening = store.subscribe((event) => {
-      const isContent = event.type === 'document-updated' && event.pageId === pageId;
-      if (isContent && !opening) open();
+      if (!('pageId' in event) || event.pageId !== pageId) return;
+      if (event.type === 'content-replaced') {
+        // A new document needs a new editor, so the old one goes off the screen first.
+        close();
+        setState('loading');
+        open();
+      }
+      if (event.type === 'document-updated' && !opening) open();
     });
     open();
     const stopSyncing = sync.watch(pageId);
@@ -35,9 +47,9 @@ export function useOpenDocument(pageId: string): DocumentState {
       left = true;
       stopListening();
       stopSyncing();
-      void opening?.then((document) => document?.close()).catch(() => undefined);
+      close();
     };
-  }, [store, sync, pageId]);
+  }, [store, sync, pageId, isReadOnly]);
 
   return state;
 }

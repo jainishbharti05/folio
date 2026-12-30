@@ -1,18 +1,28 @@
+import { INVITE_PATH } from '@folio/protocol';
 import { RouterProvider } from '@tanstack/react-router';
 import { NotesProvider } from '../data/NotesProvider';
 import { NoticeProvider } from '../design/Notice';
 import { PushProvider } from '../push/PushProvider';
 import { SignIn } from '../features/sign-in/SignIn';
+import { InviteSignIn } from './InviteSignIn';
 import { FullPageMessage } from './FullPageMessage';
 import { router } from './router';
 import { SessionExpired } from './SessionExpired';
 import { useSession } from './useSession';
 
+function inviteTokenOf(path: string): string | null {
+  return path.startsWith(INVITE_PATH) ? path.slice(INVITE_PATH.length) : null;
+}
+
 export function App() {
   const session = useSession();
 
   if (session.state === 'checking') return null;
-  if (session.state === 'signed-out') return <SignIn reachable={session.reachable} />;
+  if (session.state === 'signed-out') {
+    const token = inviteTokenOf(window.location.pathname);
+    if (token && session.reachable) return <InviteSignIn token={token} />;
+    return <SignIn reachable={session.reachable} />;
+  }
   return (
     <NoticeProvider>
       <NotesProvider

@@ -23,7 +23,7 @@ You have one role per note: the stronger of your workspace role and your role on
 
 **Moving a note** from My notes to a team, or back, needs a connection. You must own the note and be able to create notes in the destination. The dialog lists who will gain and who will lose access. Subnotes move with it.
 
-The tables, `effective_role` and the server checks are built in phase 1. Phases 1 to 3 have no sharing screens, so a development command adds a second person for tests. Phase 4 adds the screens.
+The tables, `effective_role` and the server checks are from phase 1. The screens are from phase 4.
 
 ## Where each check happens
 
@@ -33,7 +33,7 @@ The tables, `effective_role` and the server checks are built in phase 1. Phases 
 | `OPEN` | Any role on the page. No access and no such page give the same answer. |
 | Every `UPDATE` | Role is editor or owner, from the role cached on the connection |
 | Every `AWARENESS` | Any role. Name and user id are replaced by the server's. |
-| HTTP routes | One guard, `requireRole(page or workspace, role)`. A test lists all routes and fails if one has neither a guard nor an explicit "public" mark. |
+| HTTP routes | One guard for pages, `requirePageRole`. A test lists all routes and fails if one has neither a guard nor an explicit "public" mark. |
 | Image download | Any role on the image's page |
 | Page lists | Only workspaces and notes you can open. A guest never learns the names of other notes in the team. |
 | Worker | Rechecks that a reminder's user can still see the page before sending |

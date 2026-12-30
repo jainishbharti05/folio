@@ -26,48 +26,54 @@ const TONES: Record<CalloutTone, string> = {
   plain: 'Grey',
 };
 
-export function CalloutView({ node, updateAttributes }: NodeViewProps) {
+export function CalloutView({ node, editor, updateAttributes }: NodeViewProps) {
   const { tone, icon } = node.attrs as CalloutAttributes;
   const { name, Icon } = ICONS[icon];
   return (
     <NodeViewWrapper as="aside" data-callout="" data-tone={tone}>
       <div contentEditable={false}>
-        <Menu
-          label="Callout"
-          trigger={
-            <Button className="callout-icon" aria-label={`${name}. Change icon or colour`}>
-              <Icon size={20} aria-hidden />
-            </Button>
-          }
-        >
-          <MenuSection title="Icon">
-            {CALLOUT_ICONS.map((choice) => {
-              const { name: iconName, Icon: ChoiceIcon } = ICONS[choice];
-              return (
+        {!editor.isEditable ? (
+          <span className="callout-icon">
+            <Icon size={20} aria-label={name} />
+          </span>
+        ) : (
+          <Menu
+            label="Callout"
+            trigger={
+              <Button className="callout-icon" aria-label={`${name}. Change icon or colour`}>
+                <Icon size={20} aria-hidden />
+              </Button>
+            }
+          >
+            <MenuSection title="Icon">
+              {CALLOUT_ICONS.map((choice) => {
+                const { name: iconName, Icon: ChoiceIcon } = ICONS[choice];
+                return (
+                  <MenuItem
+                    key={choice}
+                    icon={<ChoiceIcon size={18} />}
+                    current={choice === icon}
+                    onAction={() => updateAttributes({ icon: choice })}
+                  >
+                    {iconName}
+                  </MenuItem>
+                );
+              })}
+            </MenuSection>
+            <MenuSection title="Colour">
+              {CALLOUT_TONES.map((choice) => (
                 <MenuItem
                   key={choice}
-                  icon={<ChoiceIcon size={18} />}
-                  current={choice === icon}
-                  onAction={() => updateAttributes({ icon: choice })}
+                  icon={<span className="callout-swatch" data-tone={choice} />}
+                  current={choice === tone}
+                  onAction={() => updateAttributes({ tone: choice })}
                 >
-                  {iconName}
+                  {TONES[choice]}
                 </MenuItem>
-              );
-            })}
-          </MenuSection>
-          <MenuSection title="Colour">
-            {CALLOUT_TONES.map((choice) => (
-              <MenuItem
-                key={choice}
-                icon={<span className="callout-swatch" data-tone={choice} />}
-                current={choice === tone}
-                onAction={() => updateAttributes({ tone: choice })}
-              >
-                {TONES[choice]}
-              </MenuItem>
-            ))}
-          </MenuSection>
-        </Menu>
+              ))}
+            </MenuSection>
+          </Menu>
+        )}
       </div>
       <NodeViewContent className="callout-text" />
     </NodeViewWrapper>

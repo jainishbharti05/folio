@@ -151,6 +151,8 @@ test('a column and a row added at the same time fit together, and the table stay
   page,
   browser,
 }) => {
+  // Many clicks in two browsers. In CI's WebKit each takes over a second.
+  test.slow();
   await insertTable(page);
   await expect(syncStatus(page, 'Synced')).toBeVisible();
   const { cookies } = await page.context().storageState();

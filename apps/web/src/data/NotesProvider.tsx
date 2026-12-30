@@ -4,10 +4,12 @@ import {
   Images,
   openLocalStore,
   PageList,
+  RefusedPages,
   SyncEngine,
   TaskIndex,
   type LocalStore,
   type Page,
+  type RefusedPage,
 } from '@folio/sync-client';
 import {
   createContext,
@@ -18,7 +20,6 @@ import {
   type ReactNode,
 } from 'react';
 
-import { useNotice } from '../design/Notice';
 import { openSyncSocket, syncApi } from './api';
 
 export interface Notes {
@@ -28,6 +29,7 @@ export interface Notes {
   tasks: TaskIndex;
   sync: SyncEngine;
   images: Images;
+  refused: RefusedPages;
 }
 
 const NotesContext = createContext<Notes | null>(null);
@@ -44,7 +46,6 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
   const [notes, setNotes] = useState<Omit<Notes, 'account'> | 'unavailable' | null>(null);
   const userId = account.user.id;
   const personalWorkspaceId = findPersonalWorkspace(account).id;
-  const showNotice = useNotice();
 
   useEffect(() => {
     let left = false;
@@ -53,30 +54,26 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
     };
     const open = async () => {
       const store = await openLocalStore(userId, localStorage);
+      const tools = { newId: () => crypto.randomUUID(), now: () => Date.now() };
       const list = await PageList.open(store, {
-        newId: () => crypto.randomUUID(),
-        now: () => Date.now(),
+        ...tools,
         newCover: () => randomCover(Math.random),
       });
+      const refused = await RefusedPages.open(store, { ...tools, personalWorkspaceId });
       const tasks = await TaskIndex.open(store);
       const sync = new SyncEngine({
         store,
         api: syncApi,
         openSocket: openSyncSocket,
-        personalWorkspaceId,
-        newId: () => crypto.randomUUID(),
-        now: () => Date.now(),
+        ...tools,
         random: Math.random,
-        onCopyKept: ({ title }) =>
-          showNotice({
-            text: `"${title || 'Untitled'}" was deleted elsewhere. Your unsynced edits are kept as a new note.`,
-          }),
         onError: (error) => console.warn('Syncing stopped and will start again.', error),
       });
       const release = () => {
         sync.stop();
         list.close();
         tasks.close();
+        refused.close();
         store.close();
       };
       if (left) {
@@ -86,11 +83,11 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
       close = release;
       sync.start();
       const images = new Images(store, syncApi, () => Date.now());
-      setNotes({ store, list, tasks, sync, images });
+      setNotes({ store, list, tasks, sync, images, refused });
     };
     open().catch(() => setNotes('unavailable'));
     return () => close();
-  }, [userId, personalWorkspaceId, showNotice]);
+  }, [userId, personalWorkspaceId]);
 
   const sync = notes && notes !== 'unavailable' ? notes.sync : null;
   useEffect(() => (sync ? followBrowser(sync) : undefined), [sync]);
@@ -109,6 +106,12 @@ export function useNotes(): Notes {
 export function usePages(): readonly Page[] {
   const { list } = useNotes();
   return useSyncExternalStore(list.subscribe, list.getPages);
+}
+
+/** Notes with edits that the server refused, until the person decides about them. */
+export function useRefusedPages(): readonly RefusedPage[] {
+  const { refused } = useNotes();
+  return useSyncExternalStore(refused.subscribe, refused.getPages);
 }
 
 export function usePersonalWorkspace(): Workspace {

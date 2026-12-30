@@ -6,11 +6,11 @@ import { useNotes } from '../data/NotesProvider';
 import { useNotice } from '../design/Notice';
 import type { DueChange } from './useDueChoice';
 
-/** Every task that is assigned to this person, from all notes on this device. */
+/** Every task that is assigned to this person, from all notes that they can edit. */
 export function useMyTasks(): readonly ListedTask[] {
   const { account, tasks } = useNotes();
   const all = useSyncExternalStore(tasks.subscribe, tasks.getTasks);
-  return all.filter((task) => task.assignee === account.user.id);
+  return all.filter((task) => task.canEdit && task.assignee === account.user.id);
 }
 
 /** Notes that the server lists but this device doesn't have yet. */

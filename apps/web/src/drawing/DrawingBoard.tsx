@@ -49,7 +49,7 @@ export function DrawingBoard({
       {isActive && (
         <div onKeyDown={pressInTools}>
           <ZoomTools editor={drawing.editor} canvas={canvas} />
-          <DrawingTools editor={drawing.editor} canvas={canvas} />
+          {!document.isReadOnly && <DrawingTools editor={drawing.editor} canvas={canvas} />}
         </div>
       )}
     </>

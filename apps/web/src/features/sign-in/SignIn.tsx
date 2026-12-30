@@ -1,5 +1,5 @@
 import type { SignInOptions, SignInProvider } from '@folio/protocol';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { fetchSignInOptions, signInAsDevelopmentUser, startSignIn } from '../../data/api';
 import { Button } from '../../design/Button';
 import { Cover } from '../../design/Cover';
@@ -16,7 +16,15 @@ function readFailure(): string | null {
   return `${PROVIDER_NAMES[provider]} didn't finish signing you in. Try again.`;
 }
 
-export function SignIn({ reachable }: { reachable: boolean }) {
+interface SignInProps {
+  reachable: boolean;
+  /** Where to go after signing in. */
+  returnTo?: string;
+  /** What to say instead of what Folio is. */
+  intro?: ReactNode;
+}
+
+export function SignIn({ reachable, returnTo = '/', intro }: SignInProps) {
   const [options, setOptions] = useState<SignInOptions | null>(null);
   const [message, setMessage] = useState(() => (reachable ? readFailure() : OFFLINE));
   const [opening, setOpening] = useState<string | null>(null);
@@ -51,8 +59,14 @@ export function SignIn({ reachable }: { reachable: boolean }) {
     <div className={styles.page}>
       <Cover cover={COVER} shape="wide" className={styles.cover} />
       <main className={styles.form}>
-        <h1>Folio</h1>
-        <p className={styles.lead}>Notes, tasks and drawings that keep working offline.</p>
+        {intro ? (
+          <div className={styles.intro}>{intro}</div>
+        ) : (
+          <>
+            <h1>Folio</h1>
+            <p className={styles.lead}>Notes, tasks and drawings that keep working offline.</p>
+          </>
+        )}
         {message && (
           <p role="alert" className={styles.message}>
             {message}
@@ -66,7 +80,7 @@ export function SignIn({ reachable }: { reachable: boolean }) {
                 key={provider}
                 look="main"
                 isDisabled={opening !== null}
-                onPress={() => void attempt(name, () => startSignIn(provider))}
+                onPress={() => void attempt(name, () => startSignIn(provider, returnTo))}
               >
                 {opening === name ? `Opening ${name}` : `Continue with ${name}`}
               </Button>
@@ -89,7 +103,7 @@ export function SignIn({ reachable }: { reachable: boolean }) {
               isDisabled={opening !== null}
               onPress={() =>
                 void attempt(user.name, async () => {
-                  return (await signInAsDevelopmentUser(user.key, password)) ? '/' : null;
+                  return (await signInAsDevelopmentUser(user.key, password)) ? returnTo : null;
                 })
               }
             >

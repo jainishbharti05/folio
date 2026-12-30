@@ -51,7 +51,7 @@ Y.Doc
 
 ## Client storage (IndexedDB)
 
-One database per account, `folio-<userId>`. So far it has `pages`, `updates`, `commands`, `tasks` and `images`; the others arrive with the features that need them. Its version is 4.
+One database per account, `folio-<userId>`. So far it has `pages`, `updates`, `commands`, `tasks`, `images` and `refused`; the others arrive with the features that need them. Its version is 5.
 
 | Store | Key | Value |
 | --- | --- | --- |
@@ -59,6 +59,7 @@ One database per account, `folio-<userId>`. So far it has `pages`, `updates`, `c
 | `pages` | `pageId` | Page-list row with title, preview and cover, my role, server schema version, head tag |
 | `updates` | auto-increment, indexed by `pageId` and by `unsentIn` | Yjs updates. `unsentIn` is the page id until the server confirms the update, then it is removed. Merged when there are more than 200, sent and unsent apart. |
 | `commands` | auto-increment | Page-list commands waiting to be sent |
+| `refused` | id | Copies of notes with edits that the server refused, until the person decides |
 | `images` | `pageId`, `imageId` | File, when it was last seen, and `unsentIn` as for updates |
 | `tasks` | `pageId` | The page's tasks, for the Tasks screen. Copied from the document each time its content is stored. |
 | `meta` | name | Client storage version, last sync time |

@@ -21,7 +21,7 @@ export async function findUnsentBlocks(
   doc: Y.Doc,
 ): Promise<number[]> {
   const unsent = await readUnsent(store, pageId);
-  return unsent ? findTouchedBlocks(getBody(doc), readTouched(unsent.update)) : [];
+  return unsent ? findTouchedBlocks(getBody(doc), unsent.update) : [];
 }
 
 function readTouched(update: Uint8Array): Touched {
@@ -43,7 +43,9 @@ function readTouched(update: Uint8Array): Touched {
   return touched;
 }
 
-function findTouchedBlocks(body: Y.XmlFragment, touched: Touched): number[] {
+/** The positions of the blocks that an update of this document added or changed. */
+export function findTouchedBlocks(body: Y.XmlFragment, update: Uint8Array): number[] {
+  const touched = readTouched(update);
   const blocks: number[] = [];
   let position = 0;
   for (let item = body._start; item; item = item.right) {

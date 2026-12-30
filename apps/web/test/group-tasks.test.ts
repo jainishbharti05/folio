@@ -12,6 +12,7 @@ function task(text: string, day?: string, time?: string): ListedTask {
   return {
     pageId: 'p',
     isInNote: true,
+    canEdit: true,
     id: text,
     text,
     done: false,

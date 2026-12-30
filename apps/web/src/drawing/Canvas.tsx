@@ -76,7 +76,7 @@ export function Canvas({ document, drawing, canvasRef, isActive, onLeave }: Canv
               />
             ))}
           </g>
-          {isActive && <SelectionFrame selected={selected} state={state} />}
+          {isActive && !editor.isReadOnly && <SelectionFrame selected={selected} state={state} />}
         </svg>
         <OtherPointers others={others} drawingId={editor.drawing.id} camera={camera} />
         {written && (
@@ -88,7 +88,9 @@ export function Canvas({ document, drawing, canvasRef, isActive, onLeave }: Canv
             onDone={() => canvasRef.current?.focus({ preventScroll: true })}
           />
         )}
-        {elements.length === 0 && !written && <DrawHere showKeys={isActive} />}
+        {elements.length === 0 && !written && !editor.isReadOnly && (
+          <DrawHere showKeys={isActive} />
+        )}
       </div>
       <p id={descriptionId} className={styles.hidden}>
         {description}

@@ -19,7 +19,9 @@ export function useNoteActions(page: Page): NoteActions {
   const showNotice = useNotice();
   const { pageId: openPageId } = useParams({ strict: false });
 
-  const siblings = childrenOf(pages, page.parentId);
+  const siblings = childrenOf(pages, page.parentId).filter(
+    ({ workspaceId }) => workspaceId === page.workspaceId,
+  );
   const index = siblings.findIndex((sibling) => sibling.id === page.id);
   const { parentId } = page;
 

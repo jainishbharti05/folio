@@ -9,6 +9,7 @@ import {
   LocalStore,
   OpenDocument,
   PageList,
+  RefusedPages,
   SignedOut,
   SyncEngine,
   type ServerApi,
@@ -23,11 +24,18 @@ export class Device {
   readonly list: PageList;
   readonly sync: SyncEngine;
   readonly images: Images;
-  readonly copies: string[] = [];
+  readonly refused: RefusedPages;
 
-  private constructor(server: ServerClient, person: Person, store: LocalStore, list: PageList) {
+  private constructor(
+    server: ServerClient,
+    person: Person,
+    store: LocalStore,
+    list: PageList,
+    refused: RefusedPages,
+  ) {
     this.store = store;
     this.list = list;
+    this.refused = refused;
     const send = async (path: string, body?: unknown): Promise<unknown> => {
       const response = await server.request(path, person.cookie, body);
       if (response.status === 401) throw new SignedOut();
@@ -46,17 +54,20 @@ export class Device {
       store,
       api,
       openSocket: () => server.openSocket(person.cookie),
-      personalWorkspaceId: person.workspaceId,
       newId: randomUUID,
       now: () => Date.now(),
       random: () => 0,
-      onCopyKept: ({ title }) => this.copies.push(title),
     });
   }
 
   static async create(server: ServerClient, person: Person): Promise<Device> {
     const store = await LocalStore.open(randomUUID());
-    const device = new Device(server, person, store, await PageList.open(store, pageListTools));
+    const list = await PageList.open(store, pageListTools);
+    const refused = await RefusedPages.open(store, {
+      ...pageListTools,
+      personalWorkspaceId: person.workspaceId,
+    });
+    const device = new Device(server, person, store, list, refused);
     device.sync.start();
     return device;
   }
@@ -81,6 +92,7 @@ export class Device {
   close(): void {
     this.sync.stop();
     this.list.close();
+    this.refused.close();
     this.store.close();
   }
 }

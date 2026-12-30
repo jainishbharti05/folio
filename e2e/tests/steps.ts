@@ -1,4 +1,4 @@
-import { accountSchema } from '@folio/protocol';
+import { createdInviteSchema, INVITE_PATH, type LinkRole } from '@folio/protocol';
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
 import { APP_ORIGIN } from '../ports';
 
@@ -29,25 +29,31 @@ export async function openSecondBrowser(
   return second;
 }
 
-/** Another person, who can edit the page that is open here and has it open too. */
+/** Another person, who joined the page that is open here by a link and has it open too. */
 export async function openForSomeoneElse(
   browser: Browser,
   page: Page,
   name: string,
+  role: LinkRole = 'editor',
 ): Promise<Page> {
   await expect(syncStatus(page, 'Synced')).toBeVisible();
   const other = await (await browser.newContext()).newPage();
   await signIn(other, name);
-  const account = accountSchema.parse(await (await other.request.get('/api/account')).json());
+  await other.goto(await createLink(page, role));
+  await other.getByRole('button', { name: 'Accept' }).click();
+  await expect(other).toHaveURL(page.url());
+  return other;
+}
+
+/** The address of a link to the note that is open. The Share dialog has a test of its own. */
+export async function createLink(page: Page, role: LinkRole): Promise<string> {
   const pageId = new URL(page.url()).pathname.split('/').at(-1);
-  const response = await page.request.post('/api/test/share', {
-    data: { pageId, userId: account.user.id },
+  const response = await page.request.post(`/api/pages/${pageId}/invites`, {
+    data: { role },
     headers: { origin: APP_ORIGIN },
   });
   expect(response.ok()).toBe(true);
-  await other.reload();
-  await tree(other).getByRole('link').first().click();
-  return other;
+  return INVITE_PATH + createdInviteSchema.parse(await response.json()).token;
 }
 
 /** Cuts the server off, while the browser still believes that it is online. */
@@ -66,6 +72,10 @@ export function noteText(page: Page) {
 
 export function tree(page: Page) {
   return page.getByRole('navigation', { name: 'My notes' });
+}
+
+export function sharedNotes(page: Page) {
+  return page.getByRole('navigation', { name: 'Shared with me' });
 }
 
 export async function writeNote(page: Page, title: string, text = ''): Promise<void> {

@@ -9,6 +9,10 @@ export type StoreEvent =
   | { type: 'command-added' }
   /** `unsent` is false for updates that came from the server. */
   | { type: 'document-updated'; pageId: string; update: Uint8Array; unsent: boolean }
+  /** The page was put aside and starts over. Open copies of it are of no use any more. */
+  | { type: 'content-replaced'; pageId: string }
+  /** There is something to decide about refused edits, or it was decided. */
+  | { type: 'refused-changed' }
   /** An image is stored here and waits for the server. */
   | { type: 'image-added'; pageId: string }
   /** Images that were missing on the server may be there now. */

@@ -11,9 +11,19 @@ interface DialogProps {
   isWide?: boolean;
   /** The buttons at the bottom. */
   actions: ReactNode;
+  /** Only its own buttons close it, because something has to be decided. */
+  mustAnswer?: boolean;
 }
 
-export function Dialog({ title, isOpen, onClose, children, isWide, actions }: DialogProps) {
+export function Dialog({
+  title,
+  isOpen,
+  onClose,
+  children,
+  isWide,
+  actions,
+  mustAnswer = false,
+}: DialogProps) {
   const closeWhenAsked = (open: boolean) => {
     if (!open) onClose();
   };
@@ -21,7 +31,8 @@ export function Dialog({ title, isOpen, onClose, children, isWide, actions }: Di
     <ModalOverlay
       isOpen={isOpen}
       onOpenChange={closeWhenAsked}
-      isDismissable
+      isDismissable={!mustAnswer}
+      isKeyboardDismissDisabled={mustAnswer}
       className={styles.scrim ?? ''}
     >
       <Modal className={styles.modal ?? ''} data-wide={isWide}>

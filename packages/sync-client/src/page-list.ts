@@ -85,6 +85,7 @@ export class PageList {
         preview: '',
         cover,
         role: 'owner',
+        people: [],
         createdAt: now,
         updatedAt: now,
         deletedWith: null,

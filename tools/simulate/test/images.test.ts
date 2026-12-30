@@ -107,7 +107,6 @@ test('a note deleted elsewhere is kept with the image that never left this devic
   await eventually(() => expect(laptop.list.getPages().map(({ id }) => id)).toContain(pageId));
   // The text of the note is on the server. Only the image is not.
   await eventually(async () => expect(await listUnsentPages(phone.store)).toEqual([]));
-  const before = new Set(phone.list.getPages().map((page) => page.id));
   phone.sync.setNetwork(false);
   const id = randomUUID();
   await phone.images.add({ pageId, id }, png);
@@ -115,8 +114,10 @@ test('a note deleted elsewhere is kept with the image that never left this devic
   await eventually(async () => expect(await laptop.store.db.count('commands')).toBe(0));
 
   phone.sync.setNetwork(true);
-  await eventually(() => expect(phone.copies).toHaveLength(1));
-  const kept = phone.list.getPages().find((page) => !before.has(page.id))?.id ?? '';
+  await eventually(() => expect(phone.refused.getPages()).toHaveLength(1));
+  const kept = (await phone.refused.keep(phone.refused.getPages()[0]?.id ?? '')) ?? '';
   await eventually(() => expect(phone.sync.getStatus().unsentImages).toEqual([]));
-  expect(await laptop.images.open({ pageId: kept, id })).toMatchObject({ type: 'image/webp' });
+  await eventually(async () =>
+    expect(await laptop.images.open({ pageId: kept, id })).toMatchObject({ type: 'image/webp' }),
+  );
 });

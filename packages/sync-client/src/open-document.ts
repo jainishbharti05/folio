@@ -11,6 +11,8 @@ export interface OpenDocumentOptions {
   now: () => number;
   /** How long to wait before trying to save again after a failure. */
   retryDelayMs?: number;
+  /** Changes are only for the screen. The server would refuse them. */
+  isReadOnly?: boolean;
 }
 
 const DEFAULT_RETRY_DELAY_MS = 5_000;
@@ -20,6 +22,7 @@ const FOLLOW_DELAY_MS = 300;
 /** A page document that saves itself. Every edit is on its way to the disk before typing goes on. */
 export class OpenDocument {
   readonly pageId: string;
+  readonly isReadOnly: boolean;
   readonly doc = new Y.Doc();
   /** Who else has the page open. Only while the sync engine shares it. */
   readonly presence = new Presence(this.doc);
@@ -35,13 +38,18 @@ export class OpenDocument {
   #followTimer: ReturnType<typeof setTimeout> | undefined;
   #state: SaveState = 'saved';
   #closed = false;
+  /** What changes from now on is not stored. */
+  #isFrozen = false;
 
   private constructor(store: LocalStore, pageId: string, options: OpenDocumentOptions) {
     this.pageId = pageId;
     this.#store = store;
     this.#now = options.now;
+    this.isReadOnly = options.isReadOnly ?? false;
     this.#retryDelayMs = options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
     this.#stopListening = store.subscribe((event) => {
+      // An edit of the old content makes no sense in the new one.
+      if (event.type === 'content-replaced' && event.pageId === pageId) this.#isFrozen = true;
       if (event.type === 'document-updated' && event.pageId === pageId) {
         // It is stored already, so `this` as origin keeps it from being saved again. An edit
         // made here comes back too, and applying it a second time changes nothing.
@@ -100,7 +108,7 @@ export class OpenDocument {
   }
 
   readonly #onUpdate = (update: Uint8Array, origin: unknown): void => {
-    if (origin !== this) this.#save(update);
+    if (origin !== this && !this.isReadOnly && !this.#isFrozen) this.#save(update);
   };
 
   /** Starts at once and does not wait for earlier saves, so closing the tab loses nothing. */

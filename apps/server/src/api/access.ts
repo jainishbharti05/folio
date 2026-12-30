@@ -1,4 +1,5 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { getEffectiveRole, type AccessRole, type Database } from '@folio/db';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Auth } from '../auth';
 import { toWebHeaders } from './web-http';
 
@@ -8,6 +9,10 @@ export type SessionUser = Auth['$Infer']['Session']['user'];
 declare module 'fastify' {
   interface FastifyContextConfig {
     access?: RouteAccess;
+  }
+  interface FastifyInstance {
+    /** Every route with who may call it, for a test that no check was forgotten. */
+    routeAccess: Map<string, RouteAccess>;
   }
   interface FastifyRequest {
     sessionUser: SessionUser | null;
@@ -30,9 +35,13 @@ export function enforceSameOrigin(app: FastifyInstance, appOrigin: string): void
  */
 export function enforceRouteAccess(app: FastifyInstance, auth: Auth): void {
   app.decorateRequest('sessionUser', null);
+  app.decorate('routeAccess', new Map<string, RouteAccess>());
 
   app.addHook('onRoute', (route) => {
     if (!route.config?.access) throw new Error(`Route ${route.url} does not declare its access.`);
+    for (const method of [route.method].flat()) {
+      app.routeAccess.set(`${method} ${route.url}`, route.config.access);
+    }
   });
 
   app.addHook('onRequest', async (request, reply) => {
@@ -46,4 +55,25 @@ export function enforceRouteAccess(app: FastifyInstance, auth: Auth): void {
 export function requireUser(request: FastifyRequest): SessionUser {
   if (!request.sessionUser) throw new Error('This route is not marked signed-in.');
   return request.sessionUser;
+}
+
+const RANK: Record<AccessRole, number> = { viewer: 1, editor: 2, owner: 3 };
+
+/**
+ * True if this person has at least this role on the page. Otherwise it has answered the request:
+ * someone without any access learns no more than that there is no such note.
+ */
+export async function requirePageRole(
+  db: Database,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  pageId: string,
+  needed: AccessRole,
+): Promise<boolean> {
+  const role = await getEffectiveRole(db, pageId, requireUser(request).id);
+  if (role && RANK[role] >= RANK[needed]) return true;
+  await (role
+    ? reply.code(403).send({ error: `Only an ${needed} of this note can do this.` })
+    : reply.code(404).send({ error: 'There is no such note.' }));
+  return false;
 }

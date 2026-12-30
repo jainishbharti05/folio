@@ -5,7 +5,7 @@ import styles from './NoteUnavailable.module.css';
 const MESSAGES = {
   missing: {
     title: "This note isn't here",
-    text: 'It was deleted, or it was never on this device.',
+    text: "It was deleted, or it isn't shared with you any more.",
   },
   'not-here': {
     title: "This note isn't on this device yet",

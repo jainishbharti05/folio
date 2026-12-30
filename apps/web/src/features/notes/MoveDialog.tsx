@@ -1,5 +1,6 @@
 import { buildTree, canMoveInto, type Page, type PageNode } from '@folio/sync-client';
 import { useState } from 'react';
+import { useWorkspaceOf } from '../../data/access';
 import { usePages } from '../../data/NotesProvider';
 import { pageTitle } from '../../data/page-title';
 import { Button } from '../../design/Button';
@@ -27,10 +28,11 @@ function flatten(nodes: PageNode[], depth: number): Destination[] {
 }
 
 export function MoveDialog({ page, isOpen, onClose, onMove }: MoveDialogProps) {
-  const pages = usePages();
+  const workspace = useWorkspaceOf(page);
+  const pages = usePages().filter(({ workspaceId }) => workspaceId === page.workspaceId);
   const [target, setTarget] = useState<string | null>(page.parentId);
   const destinations: Destination[] = [
-    { id: null, name: 'My notes, top level', depth: 0 },
+    { id: null, name: `${workspace?.name}, top level`, depth: 0 },
     ...flatten(buildTree(pages), 1),
   ].filter(({ id }) => canMoveInto(pages, page.id, id));
 

@@ -152,7 +152,7 @@ test('a device that was away gets notes it never opened', async () => {
   expect(screen.read()).toBeDefined();
 });
 
-test('a note deleted elsewhere goes away, and unsent edits become a new note', async () => {
+test('a note deleted elsewhere goes away, and unsent edits can become a new note', async () => {
   const [phone, laptop] = [await openDevice(), await openDevice()];
   const [kept, plain] = [await createNote(phone), await createNote(phone)];
   const screen = await phone.open(kept);
@@ -168,15 +168,17 @@ test('a note deleted elsewhere goes away, and unsent edits become a new note', a
   await eventually(hasSentAll(phone));
 
   laptop.sync.setNetwork(true);
-  await eventually(() => expect(laptop.copies).toEqual(['Plan']));
+  await eventually(() => expect(laptop.refused.getPages()).toHaveLength(1));
+  const [refused] = laptop.refused.getPages();
+  expect(refused).toMatchObject({ title: 'Plan', canStillRead: false, editedBlocks: 1 });
   await eventually(() => {
     const ids = laptop.list.getPages().map((page) => page.id);
     expect(ids).not.toContain(kept);
     expect(ids).not.toContain(plain);
   });
-  const copy = laptop.list.getPages().find((page) => page.title === 'Plan');
-  expect(copy).toBeDefined();
-  const onPhone = await phone.open(copy?.id ?? '');
+  const copyId = await laptop.refused.keep(refused?.id ?? '');
+  expect(laptop.refused.getPages()).toEqual([]);
+  const onPhone = await phone.open(copyId ?? '');
   await eventually(() => expect(onPhone.read()).toContain('Only on the laptop'));
 });
 

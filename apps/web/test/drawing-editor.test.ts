@@ -238,3 +238,30 @@ describe('with someone else', () => {
     expect(selection()).toEqual([]);
   });
 });
+
+test('a read-only drawing can be looked at, and nothing changes it', () => {
+  put('1', 0);
+  const reader = new DrawingEditor(new StoredDrawing(doc, 'd1'), {
+    newId: () => 'never',
+    measure: () => ({ w: 0, h: 0 }),
+    isReadOnly: true,
+  });
+  reader.setScreen({ w: 800, h: 600 });
+  const before = listElements(doc, 'd1');
+  const { camera } = reader.getState();
+  reader.pickTool('rect');
+  reader.press({ x: 400, y: 300 }, MOUSE);
+  reader.moveTo({ x: 450, y: 300 }, false);
+  reader.release({ x: 450, y: 300 });
+  expect(reader.getState().camera.x).not.toBe(camera.x);
+  for (const key of ['Tab', 'Delete', 'ArrowUp', ']', 'Enter', 'x']) {
+    pressKey(reader, { key, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false });
+  }
+  for (const key of ['d', 'z']) {
+    pressKey(reader, { key, shiftKey: false, ctrlKey: true, metaKey: false, altKey: false });
+  }
+  reader.writeAt({ x: 10, y: 10 });
+  expect(reader.getState().writing).toBeNull();
+  expect(listElements(doc, 'd1')).toEqual(before);
+  reader.close();
+});

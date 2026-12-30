@@ -2,6 +2,13 @@ import { sql } from 'kysely';
 import type { Database } from './database';
 import type { AccessRole, PageKind } from './schema';
 
+/** Someone who can open a page. */
+export interface PersonWithRole {
+  id: string;
+  name: string;
+  role: AccessRole;
+}
+
 export interface PageRow {
   id: string;
   workspaceId: string;
@@ -17,6 +24,11 @@ export interface PageRow {
   updatedAt: Date;
   /** Changes with every stored edit and every compaction. Equal tags mean nothing new. */
   headTag: string;
+  /**
+   * The people this one page is shared with. In a personal workspace its owner is among them, in
+   * a team its members are not.
+   */
+  people: PersonWithRole[];
 }
 
 /** Every page this person can open, from their workspaces and shared with them directly. */
@@ -32,7 +44,8 @@ export async function listPages(db: Database, userId: string): Promise<PageRow[]
       p.id, p.workspace_id AS "workspaceId", p.parent_id AS "parentId", p.sort_key AS "sortKey",
       p.kind, p.title, p.preview, p.cover, p.schema_version AS "schemaVersion",
       access.role, p.created_at AS "createdAt", p.updated_at AS "updatedAt",
-      concat_ws('-', coalesce(s.generation, 0), u.count, u.last) AS "headTag"
+      concat_ws('-', coalesce(s.generation, 0), u.count, u.last) AS "headTag",
+      coalesce(shared.people, '[]') AS people
     FROM reachable
     JOIN pages p ON p.id = reachable.id
     CROSS JOIN LATERAL (SELECT effective_role(p.id, ${userId}) AS role) access
@@ -41,6 +54,20 @@ export async function listPages(db: Database, userId: string): Promise<PageRow[]
       FROM page_updates WHERE page_id = p.id
     ) u
     LEFT JOIN page_snapshots s ON s.page_id = p.id
+    CROSS JOIN LATERAL (
+      SELECT jsonb_agg(
+        jsonb_build_object('id', person.id, 'name', person.name, 'role', effective_role(p.id, person.id))
+        ORDER BY person.name, person.id
+      ) AS people
+      FROM (
+        SELECT user_id FROM page_members WHERE page_id = p.id
+        UNION
+        SELECT w.created_by FROM workspaces w
+        WHERE w.id = p.workspace_id AND w.kind = 'personal'
+          AND EXISTS (SELECT 1 FROM page_members WHERE page_id = p.id)
+      ) member
+      JOIN "user" person ON person.id = member.user_id
+    ) shared
     WHERE access.role IS NOT NULL
     ORDER BY p.sort_key, p.id
   `.execute(db);

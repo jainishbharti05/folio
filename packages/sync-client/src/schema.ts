@@ -1,5 +1,5 @@
 import type { Cover, PageTask } from '@folio/document';
-import type { PageCommand, Role } from '@folio/protocol';
+import type { PageCommand, PagePerson, Role } from '@folio/protocol';
 import type { DBSchema, IDBPDatabase, IDBPTransaction, StoreNames } from 'idb';
 
 /** `tasks` holds a workspace's tasks that are not in a note. It is not shown as a note. */
@@ -18,6 +18,8 @@ export interface Page {
   cover: Cover;
   schemaVersion: number;
   role: Role;
+  /** Whom the server says it is shared with. Empty for a page that is only in its workspace. */
+  people: PagePerson[];
   /** This device's clock, for display. The server keeps its own times. */
   createdAt: number;
   updatedAt: number;
@@ -46,6 +48,22 @@ export interface StoredImage {
   unsentIn?: string;
 }
 
+/** A copy of a page with edits that the server refused. */
+export interface RefusedPage extends Pick<Page, 'title' | 'preview' | 'cover' | 'schemaVersion'> {
+  /** Not that of the page. The same page can be refused again. */
+  id: string;
+  kind: Exclude<PageKind, 'tasks'>;
+  /** The page is still there to read. Otherwise it is gone for this person. */
+  canStillRead: boolean;
+  /** Zero if only the title, a task's fields or images were changed. */
+  editedBlocks: number;
+  /** Images in the note that this device has no copy of. */
+  missingImages: number;
+  update: Uint8Array;
+  images: StoredImage[];
+  tasks: PageTask[];
+}
+
 export interface LocalSchema extends DBSchema {
   pages: { key: string; value: Page };
   updates: {
@@ -65,9 +83,10 @@ export interface LocalSchema extends DBSchema {
     value: StoredImage;
     indexes: { byPage: string; unsent: string; seenAt: number };
   };
+  refused: { key: string; value: RefusedPage };
 }
 
-export const LOCAL_SCHEMA_VERSION = 4;
+export const LOCAL_SCHEMA_VERSION = 5;
 
 type UpgradeTransaction = IDBPTransaction<LocalSchema, StoreNames<LocalSchema>[], 'versionchange'>;
 
@@ -98,5 +117,11 @@ export async function upgradeLocalSchema(
     images.createIndex('byPage', 'pageId');
     images.createIndex('unsent', 'unsentIn');
     images.createIndex('seenAt', 'seenAt');
+  }
+  if (oldVersion < 5) {
+    database.createObjectStore('refused', { keyPath: 'id' });
+    for await (const row of transaction.objectStore('pages')) {
+      await row.update({ ...row.value, people: [] });
+    }
   }
 }

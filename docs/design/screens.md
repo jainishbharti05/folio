@@ -79,7 +79,7 @@ A new task needs only its text. A new reminder starts with the next full hour, a
 | Situation | Text | Actions |
 | --- | --- | --- |
 | Two due dates | "Two dates were set while offline: **Fri 8 Jan** by you, in use now, and **Mon 11 Jan** by Ben." On the task, until settled | Keep Friday, Use Monday |
-| Lost edit access | "Your access to *Launch notes* changed while you were offline. Your 3 edited blocks weren't added." | Save as my own note, Discard |
+| Lost edit access | "You can only view *Launch notes* now. Your 3 edited blocks weren't added to it." | Save as my own note, Discard |
 | Sign out with unsynced edits | "2 notes have edits that are only on this device. Signing out deletes them." | Stay signed in, Sign out and delete |
 | Late reminder | "Was due at 15:00: Call the printer" | Opens the task |
 

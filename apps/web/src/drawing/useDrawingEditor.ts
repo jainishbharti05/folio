@@ -20,6 +20,7 @@ export function useOpenDrawing(document: OpenDocument, drawingId: string): OpenD
     const editor = new DrawingEditor(new StoredDrawing(document.doc, drawingId), {
       newId: () => crypto.randomUUID(),
       measure: measureText,
+      isReadOnly: document.isReadOnly,
     });
     const sharing = new LiveSharing(editor, document.presence);
     let left = false;

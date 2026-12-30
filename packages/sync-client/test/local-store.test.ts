@@ -22,7 +22,12 @@ test('notes from before syncing are kept, and all count as unsent', async () => 
   old.close();
 
   const store = await LocalStore.open(userId);
-  expect(await store.db.get('pages', 'trip')).toEqual({ id: 'trip', title: 'Trip', headTag: null });
+  expect(await store.db.get('pages', 'trip')).toEqual({
+    id: 'trip',
+    title: 'Trip',
+    people: [],
+    headTag: null,
+  });
   const updates = await store.db.getAllFromIndex('updates', 'byPage', 'trip');
   expect(updates.map(({ update }) => update[0])).toEqual([1, 2]);
   expect(await listUnsentPages(store)).toEqual(['trip']);

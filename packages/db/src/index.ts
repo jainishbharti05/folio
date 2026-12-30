@@ -18,8 +18,19 @@ export {
 } from './images';
 export { migrate } from './migrate';
 export { applyPageCommand, type CommandRefusal, type CommandResult } from './page-commands';
-export { setPageRole } from './page-members';
-export { listPages, listPeopleWithAccess, type PageRow } from './page-list';
+export { changePageMember, listPageMembers, setPageRole, type PageMember } from './page-members';
+export {
+  acceptInvite,
+  createInvite,
+  findInvite,
+  findInviteTarget,
+  listInvites,
+  revokeInvite,
+  type Invite,
+  type InviteOffer,
+  type InviteTarget,
+} from './invites';
+export { listPages, listPeopleWithAccess, type PageRow, type PersonWithRole } from './page-list';
 export type { AccessRole, PageKind, WorkspaceKind } from './schema';
 export { ensurePersonalWorkspace, listWorkspaces, type WorkspaceSummary } from './workspaces';
 export {

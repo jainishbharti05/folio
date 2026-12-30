@@ -5,7 +5,9 @@ import { registerAccountRoutes } from './api/account-routes';
 import { registerAuthRoutes } from './api/auth-routes';
 import { registerImageRoutes } from './api/image-routes';
 import { registerPageRoutes } from './api/page-routes';
+import { registerInviteRoutes } from './api/invite-routes';
 import { registerPushRoutes } from './api/push-routes';
+import { registerSharingRoutes } from './api/sharing-routes';
 import { toWebHeaders } from './api/web-http';
 import { createAuth } from './auth';
 import type { Config } from './config';
@@ -45,6 +47,9 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
     },
   });
   registerPageRoutes(app, { db, onListChange: (pageId) => sync.announceListChange(pageId) });
+
+  registerSharingRoutes(app, { db, announceTo: (userIds) => sync.announceTo(userIds) });
+  registerInviteRoutes(app, { db, onJoined: (pageId) => sync.announceListChange(pageId) });
 
   if (!config.objectStore) {
     app.log.warn('Images stay on the device that adds them, because the S3 settings are missing');

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { endSession } from '../data/api';
-import { useNotes } from '../data/NotesProvider';
+import { useNotes, useRefusedPages } from '../data/NotesProvider';
 import { useSyncStatus } from '../data/useSyncStatus';
 import { forgetAccount } from '../data/remembered-account';
 import { Button } from '../design/Button';
@@ -15,7 +15,7 @@ interface SignOutDialogProps {
 /** Always asks first. Edits that never left this device would be lost. */
 export function SignOutDialog({ isOpen, onClose }: SignOutDialogProps) {
   const { store, sync } = useNotes();
-  const count = useSyncStatus().unsentPages.size;
+  const count = useSyncStatus().unsentPages.size + useRefusedPages().length;
   const [failed, setFailed] = useState(false);
 
   const signOut = async () => {

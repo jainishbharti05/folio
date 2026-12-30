@@ -34,6 +34,8 @@ export interface DrawingEditorTools {
   newId: () => string;
   /** How much room a text takes. Needs the font, so it comes from the browser. */
   measure: (text: string, fontSize: number) => Size;
+  /** Looking around still works. Everything that would change the drawing does nothing. */
+  isReadOnly?: boolean;
 }
 
 export interface Press {
@@ -53,6 +55,7 @@ const ZOOM_STEP = 1.25;
  */
 export class DrawingEditor {
   readonly drawing: StoredDrawing;
+  readonly isReadOnly: boolean;
   readonly #tools: DrawingEditorTools;
   readonly #listeners = new Set<() => void>();
   readonly #stopListening: () => void;
@@ -67,6 +70,8 @@ export class DrawingEditor {
   constructor(drawing: StoredDrawing, tools: DrawingEditorTools) {
     this.drawing = drawing;
     this.#tools = tools;
+    this.isReadOnly = tools.isReadOnly ?? false;
+    if (this.isReadOnly) this.#state = { ...FIRST_STATE, tool: 'hand' };
     this.#stopListening = drawing.subscribe(() => this.#afterChange());
   }
 
@@ -87,6 +92,7 @@ export class DrawingEditor {
   // Tools and looks
 
   pickTool(tool: ToolId): void {
+    if (this.isReadOnly) return;
     this.stopWriting();
     this.cancel();
     this.#set({ tool, selection: tool === 'select' ? this.#state.selection : NOTHING });
@@ -119,7 +125,10 @@ export class DrawingEditor {
       from,
       reach,
     };
-    this.#gesture = isPan ? panGesture(start) : this.#startGesture(start, shift, touch, wasWriting);
+    this.#gesture =
+      isPan || this.isReadOnly
+        ? panGesture(start)
+        : this.#startGesture(start, shift, touch, wasWriting);
     if (this.#state.tool === 'erase') this.moveTo(from, shift);
   }
 
@@ -152,6 +161,7 @@ export class DrawingEditor {
 
   /** Writes in the element at this point, or starts a new text there. */
   writeAt(at: Point): void {
+    if (this.isReadOnly) return;
     const point = toCanvas(this.#state.camera, at);
     const hit = elementAt(this.drawing.getElements(), point, 0);
     if (hit && canHoldText(hit)) this.startWriting(hit.id);
@@ -171,7 +181,7 @@ export class DrawingEditor {
 
   startWriting(elementId: string): void {
     const element = this.drawing.get(elementId);
-    if (!element || !canHoldText(element)) return;
+    if (this.isReadOnly || !element || !canHoldText(element)) return;
     this.#lastStep = '';
     this.#set({ tool: 'select', writing: elementId, selection: new Set([elementId]) });
   }
@@ -213,7 +223,8 @@ export class DrawingEditor {
 
   select(ids: Iterable<string>): void {
     this.stopWriting();
-    this.#set({ tool: 'select', selection: new Set(ids) });
+    const tool = this.isReadOnly ? 'hand' : 'select';
+    this.#set({ tool, selection: new Set(ids) });
   }
 
   selectAll(): void {
@@ -248,7 +259,7 @@ export class DrawingEditor {
 
   duplicate(): void {
     const originals = this.selected();
-    if (originals.length === 0) return;
+    if (this.isReadOnly || originals.length === 0) return;
     const places = placesInFront(this.drawing.getElements(), originals.length);
     const copies = originals.map((element, index) => ({
       ...element,
@@ -429,6 +440,7 @@ export class DrawingEditor {
 
   /** Changes with the same `step` in a row are undone together. */
   #store(change: Parameters<StoredDrawing['apply']>[0], step = ''): void {
+    if (this.isReadOnly) return;
     this.drawing.apply(change, { continues: step !== '' && step === this.#lastStep });
     this.#lastStep = step;
   }

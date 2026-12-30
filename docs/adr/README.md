@@ -21,3 +21,4 @@
 | 17 | [Tables keep their gaps until someone changes their shape](0017-tables-keep-their-gaps.md) | Follows your later message |
 | 18 | [A drawing is a flat map of fields, and moves are shown before they are stored](0018-drawing-elements-in-a-flat-map.md) | Refines ADR 8 |
 | 19 | [Images belong to a page](0019-images-belong-to-a-page.md) | New decision |
+| 20 | [Refused edits are put aside until the person decides](0020-refused-edits-are-put-aside.md) | New decision |

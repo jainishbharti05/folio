@@ -149,23 +149,27 @@ export function ZoomTools({ editor, canvas }: DrawingToolsProps) {
   return (
     <div className={styles.side}>
       <Toolbar
-        aria-label="Undo and zoom"
+        aria-label={editor.isReadOnly ? 'Zoom' : 'Undo and zoom'}
         orientation="vertical"
         className={`${styles.bar} ${styles.column}`}
       >
-        <ToolButton
-          name="Undo"
-          Icon={Undo2}
-          isDisabled={!canUndo}
-          onPress={use(() => editor.undo())}
-        />
-        <ToolButton
-          name="Redo"
-          Icon={Redo2}
-          isDisabled={!canRedo}
-          onPress={use(() => editor.redo())}
-        />
-        <Separator elementType="div" className={styles.rule ?? ''} />
+        {!editor.isReadOnly && (
+          <>
+            <ToolButton
+              name="Undo"
+              Icon={Undo2}
+              isDisabled={!canUndo}
+              onPress={use(() => editor.undo())}
+            />
+            <ToolButton
+              name="Redo"
+              Icon={Redo2}
+              isDisabled={!canRedo}
+              onPress={use(() => editor.redo())}
+            />
+            <Separator elementType="div" className={styles.rule ?? ''} />
+          </>
+        )}
         <ToolButton name="Zoom in" Icon={Plus} onPress={use(() => editor.zoomIn())} />
         <Button
           className={`${styles.tool} ${styles.percent}`}
