@@ -22,6 +22,8 @@ const WIDTHS = [390, 768, 1024, 1440];
 
 /** No sideways scrolling and no accessibility problems, at every width in both themes. */
 async function checkScreen(page: Page, name: string, popup = false): Promise<void> {
+  // Eight looks at a screen take over ten seconds in CI's WebKit, so each screen brings its own time.
+  test.setTimeout(test.info().timeout + 20_000);
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     for (const width of WIDTHS) {

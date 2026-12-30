@@ -95,4 +95,4 @@ Look at `clientThreadsBusyPercent` before trusting a slow result. Near 100% the 
 
 ## Continuous checks
 
-GitHub Actions, free for public repositories: types, lint, unit, integration, and Chromium browser tests on each push. Each run starts Postgres, Redis and the object store from `compose.yaml`. The full simulation runs by hand, because shared runners give unreliable timings.
+GitHub Actions, free for public repositories: types, lint, unit, integration, and browser tests in Chromium and WebKit on each push. Each run starts Postgres, Redis and the object store from `compose.yaml`. The full simulation runs by hand, because shared runners give unreliable timings.
