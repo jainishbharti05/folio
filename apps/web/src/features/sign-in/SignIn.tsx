@@ -9,11 +9,20 @@ const PROVIDER_NAMES: Record<SignInProvider, string> = { google: 'Google', githu
 const COVER = { pattern: 'wave', palette: 0, seed: 4 } as const;
 const OFFLINE = 'Connect to the internet to sign in the first time.';
 
-/** The provider sends people back to /?sign-in-failed=google when something goes wrong there. */
+/**
+ * People come back to an address like /?sign-in-failed=google&error=access_denied when something
+ * goes wrong. The error is from the server's sign-in library, or from the provider itself.
+ */
 function readFailure(): string | null {
-  const provider = new URLSearchParams(window.location.search).get('sign-in-failed');
-  if (provider !== 'google' && provider !== 'github') return null;
-  return `${PROVIDER_NAMES[provider]} didn't finish signing you in. Try again.`;
+  const query = new URLSearchParams(window.location.search);
+  const failed = query.get('sign-in-failed');
+  if (failed === 'expired') return 'That took too long to finish. Try again.';
+  if (failed !== 'google' && failed !== 'github') return null;
+  const name = PROVIDER_NAMES[failed];
+  if (query.get('error') === 'account_not_linked') {
+    return `Your email address already has an account here, but ${name} hasn't verified the address. Verify it at ${name}, or sign in the way you did before.`;
+  }
+  return `${name} didn't finish signing you in. Try again.`;
 }
 
 interface SignInProps {

@@ -2,6 +2,7 @@ import { createTestDatabase } from '@folio/db/testing';
 import { createApp } from '@folio/server/app';
 import { createAuth } from '@folio/server/auth';
 import { loadConfig } from '@folio/server/config';
+import { answerAsProvider } from '@folio/server/testing';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -17,6 +18,10 @@ const environment = {
   DATABASE_URL: database.url,
   AUTH_SECRET: 'only-for-browser-tests-'.repeat(2),
   DEV_SIGN_IN: 'true',
+  GOOGLE_CLIENT_ID: 'folio',
+  GOOGLE_CLIENT_SECRET: 'not-a-secret',
+  GITHUB_CLIENT_ID: 'folio',
+  GITHUB_CLIENT_SECRET: 'not-a-secret',
   VAPID_PUBLIC_KEY: keys.publicKey,
   VAPID_PRIVATE_KEY: keys.privateKey,
   VAPID_SUBJECT: 'mailto:test@example.com',
@@ -26,6 +31,13 @@ const environment = {
   S3_ACCESS_KEY: 'folio',
   S3_SECRET_KEY: 'folio-local-only',
 };
+/** Google and GitHub can't be reached from a test. Everything else goes where it should. */
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const request = new Request(input, init);
+  return (await answerAsProvider(request.clone())) ?? realFetch(request);
+};
+
 const config = loadConfig(environment);
 const app = createApp(config);
 /** Tests run side by side, so each gets a person of its own instead of sharing Asha's notes. */

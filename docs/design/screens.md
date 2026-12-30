@@ -48,7 +48,7 @@ Notes opens the list, then the note. The toolbar sits above the keyboard.
 
 | Screen | Contents | Empty | Loading | Error |
 | --- | --- | --- | --- | --- |
-| **Sign-in** | Name, one sentence, a cover pattern, two buttons: Continue with Google, Continue with GitHub. | n/a | The pressed button says "Opening Google" | "Google didn't finish signing you in. Try again." Offline: "Connect to the internet to sign in the first time." |
+| **Sign-in** | Name, one sentence, a cover pattern, two buttons: Continue with Google, Continue with GitHub. | n/a | The pressed button says "Opening Google" | "Google didn't finish signing you in. Try again." After more than ten minutes at Google: "That took too long to finish. Try again." Unverified address: says to verify it, or to sign in as before. Offline: "Connect to the internet to sign in the first time." |
 | **Home** | Date, recent notes as cards, today's tasks | "Write your first note" with **New note** | From the device. First time on a device: "Getting your notes, 12 of 40" | Same as each part |
 | **Notes** | List with filters and pins, open note beside it, tree in the sidebar | "No notes yet." Shared: "Notes people share with you appear here." | From the device, no spinner | "Couldn't move the note. It's still where it was." |
 | **Editor** | Toolbar, cover, icon, title, body, people, status, Share | Title "Untitled". Body: "Write, or press / to add something" | From the device. Not yet stored: grey lines after 300 ms | Not on this device and offline: "This note isn't on this device yet. It will open when you're back online." Deleted: "This note was deleted." |

@@ -7,6 +7,7 @@
     "./app": "./src/app.ts",
     "./auth": "./src/auth.ts",
     "./config": "./src/config.ts",
+    "./testing": "./src/testing/stand-in-providers.ts",
     "./redis-bus": "./src/sync/redis-bus.ts",
     "./worker": "./src/worker/index.ts"
   },

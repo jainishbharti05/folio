@@ -100,4 +100,6 @@ Folio asks for read access to both lists, looks up what you type, and stores not
 
 Better Auth with Google and GitHub. If a person uses both, they are joined into one account only when both providers say the email is verified. Better Auth 1.7 requires that by default; I read this in its source.
 
-You need to create the two OAuth apps, both free, and put the ids and secrets in `.env`. Tests and first runs use a **development sign-in** with fixed users. The server refuses to start if it is enabled together with `NODE_ENV=production`.
+If one of them doesn't, the sign-in is refused and the screen says why. Two different addresses are two accounts.
+
+You need to create the two OAuth apps, both free, and put the ids and secrets in `.env`. The steps are in the [README](../README.md#sign-in-with-google-and-github). The tests can't reach Google or GitHub, so the server talks to stand-ins there (`apps/server/src/testing`). Tests and first runs use a **development sign-in** with fixed users. The server refuses to start if it is enabled together with `NODE_ENV=production`.
