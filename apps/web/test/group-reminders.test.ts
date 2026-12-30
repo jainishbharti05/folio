@@ -11,6 +11,7 @@ function task(id: string, at: string, remind: Remind = 'at-due'): ListedTask {
   return {
     id,
     pageId: 'p',
+    workspaceId: 'w',
     isInNote: true,
     canEdit: true,
     text: id,

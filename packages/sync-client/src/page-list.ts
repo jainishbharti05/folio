@@ -1,5 +1,5 @@
 import { createPageState, SCHEMA_VERSION, type Cover } from '@folio/document';
-import type { PageChange } from '@folio/protocol';
+import type { PageChange, Role } from '@folio/protocol';
 import type { LocalStore } from './local-store';
 import {
   canMoveInto,
@@ -19,6 +19,8 @@ export interface PageListTools {
 export interface NewPage {
   workspaceId: string;
   position: PagePosition;
+  /** What this person may do in the workspace. The server says it again later. */
+  role?: Role;
   /** A note, unless it is given. */
   kind?: Exclude<PageKind, 'tasks'>;
 }
@@ -65,7 +67,7 @@ export class PageList {
     return () => this.#listeners.delete(listener);
   };
 
-  async create({ workspaceId, position, kind = 'text' }: NewPage): Promise<string> {
+  async create({ workspaceId, position, role = 'owner', kind = 'text' }: NewPage): Promise<string> {
     const pageId = this.#tools.newId();
     const now = this.#tools.now();
     const cover = this.#tools.newCover();
@@ -84,7 +86,7 @@ export class PageList {
         title: '',
         preview: '',
         cover,
-        role: 'owner',
+        role,
         people: [],
         createdAt: now,
         updatedAt: now,

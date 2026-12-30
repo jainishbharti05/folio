@@ -24,3 +24,4 @@ export {
 export * from './images';
 export * from './push';
 export * from './sharing';
+export * from './teams';

@@ -1,18 +1,25 @@
 import type { TaskFields } from '@folio/document';
 import type { ListedTask } from '@folio/sync-client';
 import { useId, useState, type KeyboardEvent, type SubmitEvent } from 'react';
+import { canEdit } from '../data/access';
+import { useNotes, usePersonalWorkspace } from '../data/NotesProvider';
+import { useWorkspaces } from '../data/workspaces';
 import { Button } from '../design/Button';
 import { Dialog } from '../design/Dialog';
 import { useOfferReach } from '../push/useOfferReach';
 import { suggestReminder } from './due-choice';
 import { DueForm } from './DueForm';
 import styles from './TaskDialog.module.css';
+import { TaskPlace, type TaskPlaceChoice } from './TaskPlace';
 import { useLooseTasks } from './useLooseTasks';
 import type { DueChange } from './useDueChoice';
 import { useViewer } from './useViewer';
 
 /** A reminder is a task with a date that also notifies. Only how the form starts differs. */
-export type TaskForm = { type: 'task' } | { type: 'reminder' } | { type: 'edit'; task: ListedTask };
+export type TaskForm =
+  | { type: 'task'; workspaceId?: string }
+  | { type: 'reminder' }
+  | { type: 'edit'; task: ListedTask };
 
 const WORDS = {
   task: { title: 'New task', field: 'What needs doing?', submit: 'Add task' },
@@ -42,6 +49,8 @@ export function TaskDialog({ form, onClose }: TaskDialogProps) {
     form.type === 'reminder' ? { due: suggestReminder(viewer), remind: 'at-due' } : null,
   );
 
+  const { workspaces, place, setPlace } = useTaskPlace(form);
+
   const stored = form.type === 'edit' ? form.task : NO_DATE;
   const task = change ? withChange(stored, change) : stored;
   const reminds = task.due !== null && task.remind !== 'none';
@@ -50,7 +59,7 @@ export function TaskDialog({ form, onClose }: TaskDialogProps) {
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    const entry = { text: text.trim(), due: change };
+    const entry = { text: text.trim(), due: change, place };
     if (!entry.text || lacksTime) return;
     if (form.type === 'edit') save(form.task, entry);
     else add(entry);
@@ -108,9 +117,30 @@ export function TaskDialog({ form, onClose }: TaskDialogProps) {
           isRequired={form.type === 'reminder'}
           onChange={setChange}
         />
+        {form.type !== 'reminder' && (
+          <TaskPlace choice={place} workspaces={workspaces} onChange={setPlace} />
+        )}
       </form>
     </Dialog>
   );
+}
+
+/** A new task can go in any list this person can write in. One that exists stays where it is. */
+function useTaskPlace(form: TaskForm) {
+  const { account } = useNotes();
+  const own = usePersonalWorkspace().id;
+  const all = useWorkspaces().filter(canEdit);
+  const [place, setPlace] = useState<TaskPlaceChoice>(() =>
+    form.type === 'edit'
+      ? { workspaceId: form.task.workspaceId, assignee: form.task.assignee }
+      : {
+          workspaceId: (form.type === 'task' ? form.workspaceId : undefined) ?? own,
+          assignee: account.user.id,
+        },
+  );
+  const workspaces =
+    form.type === 'edit' ? all.filter(({ id }) => id === form.task.workspaceId) : all;
+  return { workspaces, place, setPlace };
 }
 
 /** A task is one line, however long. The field is tall so that all of it can be read. */

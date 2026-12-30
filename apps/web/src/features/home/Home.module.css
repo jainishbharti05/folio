@@ -29,51 +29,6 @@
   font: 650 16px/24px var(--sans);
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
-}
-
-.card {
-  display: block;
-  overflow: hidden;
-  border-radius: var(--book-corners);
-  box-shadow: var(--edge);
-  transition: transform 0.18s;
-}
-
-.card:hover {
-  transform: translateY(-2px);
-}
-
-.cover {
-  width: 100%;
-  height: 96px;
-}
-
-.text {
-  display: block;
-  padding: 12px 14px 13px;
-}
-
-.title {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font: 620 17px/23px var(--serif);
-  overflow-wrap: anywhere;
-}
-
-.edited {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 3px;
-  color: var(--ink-soft);
-}
-
 .empty p {
   max-width: 46ch;
   margin-bottom: 18px;
@@ -92,11 +47,6 @@
 
   .status {
     position: static;
-  }
-
-  .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
   }
 }
 

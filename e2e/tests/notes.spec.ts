@@ -84,7 +84,7 @@ test('notes can be nested, moved and reordered', async ({ page }) => {
   await chooseAction(page, 'Trip', 'Move down');
   await expect(links).toHaveText(['Budget', 'Trip']);
 
-  await chooseAction(page, 'Budget', 'Move into another note');
+  await chooseAction(page, 'Budget', 'Move somewhere else');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('radio', { name: 'Budget' })).toHaveCount(0);
   await dialog.getByRole('radio', { name: 'Trip' }).check();

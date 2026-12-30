@@ -1,4 +1,4 @@
-import { createDatabase, createPool } from '@folio/db';
+import { createDatabase, createPool, listPeopleAround } from '@folio/db';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { enforceRouteAccess, enforceSameOrigin } from './api/access';
 import { registerAccountRoutes } from './api/account-routes';
@@ -8,6 +8,7 @@ import { registerPageRoutes } from './api/page-routes';
 import { registerInviteRoutes } from './api/invite-routes';
 import { registerPushRoutes } from './api/push-routes';
 import { registerSharingRoutes } from './api/sharing-routes';
+import { registerTeamRoutes } from './api/team-routes';
 import { toWebHeaders } from './api/web-http';
 import { createAuth } from './auth';
 import type { Config } from './config';
@@ -48,8 +49,14 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
   });
   registerPageRoutes(app, { db, onListChange: (pageId) => sync.announceListChange(pageId) });
 
-  registerSharingRoutes(app, { db, announceTo: (userIds) => sync.announceTo(userIds) });
-  registerInviteRoutes(app, { db, onJoined: (pageId) => sync.announceListChange(pageId) });
+  const announceTo = (userIds: string[]) => sync.announceTo(userIds);
+  registerSharingRoutes(app, { db, announceTo });
+  registerTeamRoutes(app, { db, announceTo });
+  registerInviteRoutes(app, {
+    db,
+    onJoined: async ({ type, id }) =>
+      type === 'page' ? sync.announceListChange(id) : announceTo(await listPeopleAround(db, id)),
+  });
 
   if (!config.objectStore) {
     app.log.warn('Images stay on the device that adds them, because the S3 settings are missing');

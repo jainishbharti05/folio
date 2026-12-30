@@ -10,7 +10,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { canEdit, useWorkspaceOf } from '../../data/access';
+import { canEdit } from '../../data/access';
+import { useWorkspaceOf } from '../../data/workspaces';
 import { pageTitle } from '../../data/page-title';
 import { useCreateNote } from '../../data/useCreateNote';
 import { IconButton } from '../../design/Button';
@@ -37,7 +38,15 @@ function GuestMenu({ page }: { page: Page }) {
           Leave this note
         </MenuItem>
       </ActionsMenu>
-      {leaving && <LeaveDialog page={page} onClose={() => setLeaving(false)} />}
+      {leaving && (
+        <LeaveDialog
+          place={{ type: 'page', id: page.id }}
+          name={pageTitle(page)}
+          onClose={() => setLeaving(false)}
+        >
+          It goes from your list and from this device. An owner of the note can invite you again.
+        </LeaveDialog>
+      )}
     </>
   );
 }
@@ -60,7 +69,7 @@ function ActionsMenu({ page, children }: { page: Page; children: ReactNode }) {
 
 function MemberMenu({ page }: { page: Page }) {
   const createNote = useCreateNote();
-  const { moveUp, moveDown, moveInto, remove } = useNoteActions(page);
+  const { moveUp, moveDown, moveTo, remove } = useNoteActions(page);
   const [moving, setMoving] = useState(false);
 
   return (
@@ -93,21 +102,22 @@ function MemberMenu({ page }: { page: Page }) {
           Move down
         </MenuItem>
         <MenuItem icon={<FolderInput size={18} />} onAction={() => setMoving(true)}>
-          Move into another note
+          Move somewhere else
         </MenuItem>
         <MenuItem icon={<Trash2 size={18} />} danger onAction={() => void remove()}>
           Delete
         </MenuItem>
       </ActionsMenu>
-      <MoveDialog
-        page={page}
-        isOpen={moving}
-        onClose={() => setMoving(false)}
-        onMove={(parentId) => {
-          setMoving(false);
-          void moveInto(parentId);
-        }}
-      />
+      {moving && (
+        <MoveDialog
+          page={page}
+          onClose={() => setMoving(false)}
+          onMove={(destination) => {
+            setMoving(false);
+            void moveTo(destination);
+          }}
+        />
+      )}
     </>
   );
 }

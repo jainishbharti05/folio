@@ -3,10 +3,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { PushDevice } from '../push-device';
 import { drawMarket } from './pictures';
 import {
+  chooseAction,
   chooseLook,
+  createTeam,
   noteText,
   openForSomeoneElse,
   openSecondBrowser,
+  openTeamForSomeoneElse,
   sharedNotes,
   signIn,
   syncStatus,
@@ -19,6 +22,8 @@ const WIDTHS = [390, 768, 1024, 1440];
 
 /** No sideways scrolling and no accessibility problems, at every width in both themes. */
 async function checkScreen(page: Page, name: string, popup = false): Promise<void> {
+  // Eight looks at a screen take over ten seconds in CI's WebKit, so each screen brings its own time.
+  test.setTimeout(test.info().timeout + 20_000);
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     for (const width of WIDTHS) {
@@ -203,6 +208,56 @@ test('sharing a note', async ({ page, browser }) => {
   await ben.context().setOffline(false);
   await expect(ben.getByRole('dialog', { name: /weren't added/ })).toBeVisible();
   await checkScreen(ben, 'refused-edits', true);
+});
+
+test('teams, empty and full', async ({ page, browser }) => {
+  test.slow();
+  await signIn(page);
+  await page.getByRole('button', { name: 'New team' }).filter({ visible: true }).click();
+  await checkScreen(page, 'team-new', true);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await createTeam(page, 'Clinic team');
+  await checkScreen(page, 'team-empty');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const ben = await openTeamForSomeoneElse(browser, page, 'Ben Roy');
+  const overview = page.url();
+  await writeNote(page, 'Opening hours', 'Monday to Friday', 'Clinic team');
+  await writeNote(page, 'Website move', '[] Copy the patient forms across', 'Clinic team');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Lower the DNS time');
+  await page.getByRole('button', { name: 'Assigned to Asha Rao: Copy the patient' }).click();
+  await checkScreen(page, 'assignee-menu', true);
+  await page.getByRole('menuitem', { name: 'Ben Roy' }).click();
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await checkScreen(page, 'team-note');
+
+  await page.goto(overview);
+  await expect(page.getByRole('heading', { name: 'Ben Roy', level: 3 })).toBeVisible();
+  await checkScreen(page, 'team');
+  await page.getByRole('main').getByRole('button', { name: 'New task' }).click();
+  await checkScreen(page, 'team-task-dialog', true);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Invite and change roles' }).click();
+  await expect(page.getByRole('button', { name: 'Ben Roy: Can edit' })).toBeEnabled();
+  await checkScreen(page, 'team-people', true);
+  await page.keyboard.press('Escape');
+  await page.goto('/tasks');
+  await page.getByRole('tab', { name: 'Clinic team' }).click();
+  await expect(page.getByText('Lower the DNS time')).toBeVisible();
+  await checkScreen(page, 'team-tasks');
+  await page.goto('/notes');
+  await page.getByRole('radio', { name: 'Clinic team' }).click();
+  await checkScreen(page, 'notes-of-a-team');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await writeNote(page, 'Budget');
+  await chooseAction(page, 'Budget', 'Move somewhere else');
+  await page.getByRole('radio', { name: 'Clinic team, top level' }).check();
+  await expect(page.getByText('Ben Roy can open it after this.')).toBeVisible();
+  await checkScreen(page, 'move-to-team', true);
+  await expect(ben.getByRole('heading', { name: 'Clinic team', level: 1 })).toBeVisible();
 });
 
 test('the sync states', async ({ page }) => {

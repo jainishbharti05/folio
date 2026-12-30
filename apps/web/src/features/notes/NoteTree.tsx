@@ -1,23 +1,32 @@
-import { buildTree, type PageNode } from '@folio/sync-client';
+import { buildTree, type PageNode, type Workspace } from '@folio/sync-client';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, PenLine, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { useSharedPages } from '../../data/access';
-import { usePages, usePersonalWorkspace } from '../../data/NotesProvider';
+import { canEdit, useSharedPages } from '../../data/access';
+import { usePages } from '../../data/NotesProvider';
 import { pageTitle } from '../../data/page-title';
 import { useCreateNote } from '../../data/useCreateNote';
+import { useWorkspaces } from '../../data/workspaces';
 import { IconButton } from '../../design/Button';
 import { Cover } from '../../design/Cover';
 import { NoteMenu } from './NoteMenu';
 import { UnsentMark } from '../../sync/UnsentMark';
+import { NewTeamButton } from '../../teams/NewTeamButton';
 import styles from './NoteTree.module.css';
 
 /** The notes of each place they can be in. */
 export function NoteTree() {
   return (
     <div className={styles.sections}>
-      <MyNotes />
+      {useWorkspaces().map((workspace) => (
+        <WorkspaceNotes
+          key={workspace.id}
+          workspace={workspace}
+          empty={workspace.kind === 'team' ? 'No notes yet.' : 'Notes you write appear here.'}
+        />
+      ))}
       <SharedNotes />
+      <NewTeamButton className={styles.newTeam} />
     </div>
   );
 }
@@ -35,26 +44,47 @@ function SharedNotes() {
   );
 }
 
-function MyNotes() {
-  const workspace = usePersonalWorkspace();
-  const tree = buildTree(usePages().filter(({ workspaceId }) => workspaceId === workspace.id));
+interface WorkspaceNotesProps {
+  workspace: Workspace;
+  empty: string;
+}
+
+function WorkspaceNotes({ workspace, empty }: WorkspaceNotesProps) {
+  const { id: workspaceId, kind, name } = workspace;
+  const tree = buildTree(usePages().filter((page) => page.workspaceId === workspaceId));
   const createNote = useCreateNote();
+  const headingId = `notes-${workspaceId}`;
   return (
-    <nav aria-labelledby="my-notes">
+    <nav aria-labelledby={headingId}>
       <div className={styles.heading}>
-        <h2 id="my-notes">My notes</h2>
-        <IconButton
-          label="New drawing in My notes"
-          onPress={() => void createNote({ kind: 'drawing' })}
-        >
-          <PenLine size={16} aria-hidden />
-        </IconButton>
-        <IconButton label="New note in My notes" onPress={() => void createNote()}>
-          <Plus size={16} aria-hidden />
-        </IconButton>
+        <h2 id={headingId}>
+          {kind === 'team' ? (
+            <Link to="/teams/$teamId" params={{ teamId: workspaceId }}>
+              {name}
+            </Link>
+          ) : (
+            name
+          )}
+        </h2>
+        {canEdit(workspace) && (
+          <>
+            <IconButton
+              label={`New drawing in ${name}`}
+              onPress={() => void createNote({ workspaceId, kind: 'drawing' })}
+            >
+              <PenLine size={16} aria-hidden />
+            </IconButton>
+            <IconButton
+              label={`New note in ${name}`}
+              onPress={() => void createNote({ workspaceId })}
+            >
+              <Plus size={16} aria-hidden />
+            </IconButton>
+          </>
+        )}
       </div>
       {tree.length === 0 ? (
-        <p className={styles.empty}>Notes you write appear here.</p>
+        <p className={styles.empty}>{empty}</p>
       ) : (
         <Branch nodes={tree} depth={0} />
       )}

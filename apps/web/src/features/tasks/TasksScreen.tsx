@@ -1,11 +1,20 @@
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import type { ListedTask, Workspace } from '@folio/sync-client';
+import { useEffect, type ReactNode } from 'react';
+import { canEdit } from '../../data/access';
+import { useTeams } from '../../data/workspaces';
 import { NewItemRow } from '../../design/NewItemRow';
 import { SyncStatus } from '../../sync/SyncStatus';
 import { groupTasks } from '../../tasks/group-tasks';
 import { TaskList } from '../../tasks/TaskList';
-import { useMissingPages, useMyTasks, useTaskActions, useOpenTasks } from '../../tasks/useTasks';
+import {
+  useMissingPages,
+  useMyTasks,
+  useOpenTasks,
+  useTaskActions,
+  useWorkspaceTasks,
+} from '../../tasks/useTasks';
 import { useTaskDialog } from '../../tasks/TaskDialogProvider';
 import { useViewer } from '../../tasks/useViewer';
 import styles from './TasksScreen.module.css';
@@ -18,6 +27,7 @@ interface TasksScreenProps {
 export function TasksScreen({ taskId }: TasksScreenProps) {
   useOpenTask(taskId);
   const missing = useMissingPages();
+  const teams = useTeams();
   return (
     <div className={styles.screen}>
       <header className={styles.header}>
@@ -34,11 +44,21 @@ export function TasksScreen({ taskId }: TasksScreenProps) {
       <Tabs>
         <TabList aria-label="Tasks" className={styles.tabs ?? ''}>
           <Tab id="open">Assigned to me</Tab>
+          {teams.map(({ id, name }) => (
+            <Tab key={id} id={id}>
+              {name}
+            </Tab>
+          ))}
           <Tab id="done">Done</Tab>
         </TabList>
         <TabPanel id="open" className={styles.panel ?? ''}>
           <OpenTasks />
         </TabPanel>
+        {teams.map((team) => (
+          <TabPanel key={team.id} id={team.id} className={styles.panel ?? ''}>
+            <TeamTasks team={team} />
+          </TabPanel>
+        ))}
         <TabPanel id="done" className={styles.panel ?? ''}>
           <DoneTasks />
         </TabPanel>
@@ -64,26 +84,58 @@ function OpenTasks() {
   return (
     <>
       <NewItemRow label="New task" onPress={() => openTaskDialog({ type: 'task' })} />
-      <OpenTaskGroups />
+      <OpenTaskGroups
+        all={useMyTasks()}
+        empty={
+          <>
+            <h2>Nothing assigned to you</h2>
+            <p>
+              Add a task here, or type <kbd>[]</kbd> at the start of a line in any note. Both show
+              up in this list.
+            </p>
+          </>
+        }
+      />
     </>
   );
 }
 
-function OpenTaskGroups() {
+function TeamTasks({ team }: { team: Workspace }) {
+  const openTaskDialog = useTaskDialog();
+  return (
+    <>
+      {canEdit(team) && (
+        <NewItemRow
+          label="New task"
+          onPress={() => openTaskDialog({ type: 'task', workspaceId: team.id })}
+        />
+      )}
+      <OpenTaskGroups
+        all={useWorkspaceTasks(team.id)}
+        empty={
+          <>
+            <h2>Nothing is open in {team.name}</h2>
+            <p>Tasks in the team&apos;s notes show up here, whoever they are assigned to.</p>
+          </>
+        }
+      />
+    </>
+  );
+}
+
+interface OpenTaskGroupsProps {
+  all: readonly ListedTask[];
+  /** Shown when none of them is open. */
+  empty: ReactNode;
+}
+
+function OpenTaskGroups({ all, empty }: OpenTaskGroupsProps) {
   const viewer = useViewer();
-  const { tasks, actions } = useOpenTasks();
+  const { tasks, actions } = useOpenTasks(all);
   const groups = groupTasks(tasks, viewer);
 
   if (groups.length === 0) {
-    return (
-      <div className={styles.empty}>
-        <h2>Nothing assigned to you</h2>
-        <p>
-          Add a task here, or type <kbd>[]</kbd> at the start of a line in any note. Both show up in
-          this list.
-        </p>
-      </div>
-    );
+    return <div className={styles.empty}>{empty}</div>;
   }
   return groups.map(({ name, tasks: group }) => {
     const headingId = `tasks-${name.replace(' ', '-').toLowerCase()}`;

@@ -1,0 +1,31 @@
+.button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 30px;
+  min-height: 26px;
+  border-radius: 7px;
+  color: var(--ink-soft);
+}
+
+.button > [data-person] {
+  width: 22px;
+  height: 22px;
+  font-size: 9px;
+}
+
+.button[data-hovered],
+.button[aria-expanded='true'] {
+  background: var(--hover);
+}
+
+.button[data-gone] {
+  color: var(--red);
+}
+
+@media (pointer: coarse) {
+  button.button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

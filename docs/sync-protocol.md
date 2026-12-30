@@ -77,9 +77,10 @@ A room is one page's Yjs document in memory on one server, plus its connections.
 
 Creating, moving, deleting and restoring pages are not edits of a document, so they go over HTTP.
 
-- `GET /api/pages` answers every page this person can open, with their role and a head tag per page.
+- `GET /api/pages` answers every page this person can open, with their role and a head tag per page. It also answers the workspaces they are in with the names of the members, so tasks can be assigned offline.
 - `POST /api/page-commands` takes one change. The device makes the command's id and keeps the command until it has an answer. A repeated id is applied once.
 - A refusal (`no-access`, `id-taken`, `would-loop`) is final, so the device takes the change back and says so.
+- Moving a page to another workspace is not such a command. It needs a connection, because it changes who can open the page ([ADR 21](adr/0021-moving-a-note-between-workspaces.md)).
 - The title, preview and cover in the list are copied from the document about a second after an edit. Then everyone with access gets `LIST_CHANGED`.
 
 ## Compaction

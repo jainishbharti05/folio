@@ -6,12 +6,18 @@ interface AvatarProps {
   color?: string;
 }
 
-/** The initials of a person. Decoration only: whoever uses it says the name. */
+/**
+ * The initials of a person. Decoration only: whoever uses it says the name. The stylesheet draws
+ * them, so they are not part of the text of a button or a menu item.
+ */
 export function Avatar({ name, color }: AvatarProps) {
   return (
-    <span className={styles.avatar} data-person={color} aria-hidden>
-      {initials(name)}
-    </span>
+    <span
+      className={styles.avatar}
+      data-person={color}
+      data-initials={initials(name)}
+      aria-hidden
+    />
   );
 }
 

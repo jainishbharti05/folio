@@ -1,6 +1,8 @@
 import { useLocation } from '@tanstack/react-router';
 import { useEffect } from 'react';
+import { canEdit } from '../data/access';
 import { useCreateNote } from '../data/useCreateNote';
+import { useTeams } from '../data/workspaces';
 import { useTaskDialog } from '../tasks/TaskDialogProvider';
 
 export interface NewItem {
@@ -10,16 +12,25 @@ export interface NewItem {
 
 /** What + makes in the section that is open. A new section with things to make adds a case. */
 export function useNewItem(): NewItem {
-  const section = useLocation({ select: ({ pathname }) => pathname.split('/')[1] });
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const [, section, id] = pathname.split('/');
+  const team = useTeams().find((candidate) => candidate.id === id);
   const createNote = useCreateNote();
   const openTaskDialog = useTaskDialog();
+  const newNote = { label: 'New note', create: () => void createNote() };
   switch (section) {
     case 'tasks':
       return { label: 'New task', create: () => openTaskDialog({ type: 'task' }) };
     case 'reminders':
       return { label: 'New reminder', create: () => openTaskDialog({ type: 'reminder' }) };
+    case 'teams':
+      if (!team || !canEdit(team)) return newNote;
+      return {
+        label: `New note in ${team.name}`,
+        create: () => void createNote({ workspaceId: team.id }),
+      };
     default:
-      return { label: 'New note', create: () => void createNote() };
+      return newNote;
   }
 }
 

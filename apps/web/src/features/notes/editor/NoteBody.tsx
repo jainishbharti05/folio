@@ -1,6 +1,8 @@
 import type { OpenDocument, Page } from '@folio/sync-client';
 import { EditorContent } from '@tiptap/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { peopleWithAccess } from '../../../data/access';
+import { useWorkspaceOf } from '../../../data/workspaces';
 import { Cover } from '../../../design/Cover';
 import { LookMenu } from '../look/LookMenu';
 import { NoteIconBadge } from '../look/NoteIconBadge';
@@ -16,7 +18,7 @@ import { SlashMenu } from './SlashMenu';
 import { moveCursorTo } from './move-cursor';
 import { goToTask } from './tasks';
 import { NoteDrawingsContext } from './DrawingView';
-import { TaskEditorContext } from './TaskView';
+import { TaskEditorContext, TaskPeopleContext } from './TaskView';
 import { TitleField } from '../TitleField';
 import { Toolbar } from './Toolbar';
 import { useNoteEditor } from './useNoteEditor';
@@ -39,6 +41,9 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
     onLink: openLink,
     onToolbar: focusToolbar,
   });
+
+  const workspace = useWorkspaceOf(page);
+  const people = useMemo(() => peopleWithAccess(page, workspace), [page, workspace]);
 
   const canWrite = !document.isReadOnly;
   const noteDrawings = useMemo(() => ({ document, drawings }), [document, drawings]);
@@ -70,11 +75,13 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
             onLeave={() => moveCursorTo(editor, 0)}
           />
           <TaskEditorContext value={tasks}>
-            <NoteDrawingsContext value={noteDrawings}>
-              <ImagePageContext value={document.pageId}>
-                <EditorContent editor={editor} />
-              </ImagePageContext>
-            </NoteDrawingsContext>
+            <TaskPeopleContext value={people}>
+              <NoteDrawingsContext value={noteDrawings}>
+                <ImagePageContext value={document.pageId}>
+                  <EditorContent editor={editor} />
+                </ImagePageContext>
+              </NoteDrawingsContext>
+            </TaskPeopleContext>
           </TaskEditorContext>
           {canWrite && <BlockHandle editor={editor} />}
         </article>

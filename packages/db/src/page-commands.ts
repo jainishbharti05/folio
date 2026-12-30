@@ -202,6 +202,11 @@ async function isInside(trx: Trx, pageId: string, ancestorId: string): Promise<b
   return result.rows[0]?.inside ?? false;
 }
 
+/** Always in the same order, so two moves in opposite directions don't wait for each other. */
+export async function lockTrees(trx: Trx, workspaceIds: readonly string[]): Promise<void> {
+  for (const id of [...new Set(workspaceIds)].sort()) await lock(trx, `tree:${id}`);
+}
+
 /** Held until the transaction ends. */
 async function lock(trx: Trx, name: string): Promise<void> {
   await sql`SELECT pg_advisory_xact_lock(hashtextextended(${name}, 0))`.execute(trx);

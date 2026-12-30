@@ -45,7 +45,7 @@ export class Device {
     const images = createImageApi((path, init) => server.fetch(path, person.cookie, init));
     const api: ServerApi = {
       ...images,
-      listPages: async () => pageListSchema.parse(await send('/api/pages')).pages,
+      readList: async () => pageListSchema.parse(await send('/api/pages')),
       sendCommand: async (command) =>
         commandResultSchema.parse(await send('/api/page-commands', command)),
     };

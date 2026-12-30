@@ -7,6 +7,7 @@ import {
   RefusedPages,
   SyncEngine,
   TaskIndex,
+  WorkspaceList,
   type LocalStore,
   type Page,
   type RefusedPage,
@@ -30,6 +31,7 @@ export interface Notes {
   sync: SyncEngine;
   images: Images;
   refused: RefusedPages;
+  workspaces: WorkspaceList;
 }
 
 const NotesContext = createContext<Notes | null>(null);
@@ -61,6 +63,7 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
       });
       const refused = await RefusedPages.open(store, { ...tools, personalWorkspaceId });
       const tasks = await TaskIndex.open(store);
+      const workspaces = await WorkspaceList.open(store);
       const sync = new SyncEngine({
         store,
         api: syncApi,
@@ -74,6 +77,7 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
         list.close();
         tasks.close();
         refused.close();
+        workspaces.close();
         store.close();
       };
       if (left) {
@@ -83,7 +87,7 @@ export function NotesProvider({ account, unavailable, children }: NotesProviderP
       close = release;
       sync.start();
       const images = new Images(store, syncApi, () => Date.now());
-      setNotes({ store, list, tasks, sync, images, refused });
+      setNotes({ store, list, tasks, sync, images, refused, workspaces });
     };
     open().catch(() => setNotes('unavailable'));
     return () => close();

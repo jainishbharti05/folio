@@ -24,7 +24,8 @@
   overflow-wrap: anywhere;
 }
 
-.link:hover .text {
+.link:enabled:hover .text,
+a.link:hover .text {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;

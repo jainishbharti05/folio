@@ -7,6 +7,7 @@ import { NotesScreen } from '../features/notes/NotesScreen';
 import { FullPageMessage } from './FullPageMessage';
 import { RemindersScreen } from '../features/reminders/RemindersScreen';
 import { TasksScreen } from '../features/tasks/TasksScreen';
+import { TeamScreen } from '../features/teams/TeamScreen';
 import { Shell } from './Shell';
 
 const root = createRootRoute({
@@ -58,6 +59,15 @@ const reminders = createRoute({
   component: RemindersScreen,
 });
 
+const team = createRoute({
+  getParentRoute: () => root,
+  path: '/teams/$teamId',
+  component: function Team() {
+    const { teamId } = team.useParams();
+    return <TeamScreen key={teamId} teamId={teamId} />;
+  },
+});
+
 const invite = createRoute({
   getParentRoute: () => root,
   path: '/invite/$token',
@@ -68,7 +78,7 @@ const invite = createRoute({
 });
 
 export const router = createRouter({
-  routeTree: root.addChildren([home, notes.addChildren([note]), tasks, reminders, invite]),
+  routeTree: root.addChildren([home, notes.addChildren([note]), tasks, reminders, team, invite]),
 });
 
 declare module '@tanstack/react-router' {

@@ -1,4 +1,6 @@
+import { sql } from 'kysely';
 import type { Database } from './database';
+import type { PersonWithRole } from './page-list';
 import type { AccessRole, WorkspaceKind } from './schema';
 
 export interface WorkspaceSummary {
@@ -31,6 +33,32 @@ export async function ensurePersonalWorkspace(db: Database, userId: string): Pro
       .values({ workspace_id: created.id, user_id: userId, role: 'owner' })
       .execute();
   });
+}
+
+export interface WorkspaceRow extends WorkspaceSummary {
+  cover: unknown;
+  /** The members, by name. */
+  people: PersonWithRole[];
+}
+
+/** The same with the members, for the lists on the device. */
+export async function listWorkspacesWithPeople(
+  db: Database,
+  userId: string,
+): Promise<WorkspaceRow[]> {
+  const { rows } = await sql<WorkspaceRow>`
+    SELECT w.id, w.kind, w.name, w.cover, mine.role, (
+      SELECT jsonb_agg(jsonb_build_object('id', u.id, 'name', u.name, 'role', m.role)
+        ORDER BY u.name, u.id)
+      FROM workspace_members m JOIN "user" u ON u.id = m.user_id
+      WHERE m.workspace_id = w.id
+    ) AS people
+    FROM workspaces w
+    JOIN workspace_members mine ON mine.workspace_id = w.id AND mine.user_id = ${userId}
+    WHERE w.deleted_at IS NULL
+    ORDER BY w.kind, w.name, w.id
+  `.execute(db);
+  return rows;
 }
 
 /** The personal workspace first, then teams by name. */

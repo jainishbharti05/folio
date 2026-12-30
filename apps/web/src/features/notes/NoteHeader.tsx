@@ -1,7 +1,8 @@
-import type { OpenDocument, Page } from '@folio/sync-client';
+import type { OpenDocument, Page, Workspace } from '@folio/sync-client';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
-import { canEdit, useWorkspaceOf } from '../../data/access';
+import { canEdit } from '../../data/access';
+import { useWorkspaceOf } from '../../data/workspaces';
 import { usePages } from '../../data/NotesProvider';
 import { pageTitle } from '../../data/page-title';
 import styles from './NoteHeader.module.css';
@@ -29,7 +30,7 @@ export function NoteHeader({ page, document }: NoteHeaderProps) {
             {pageTitle(parent)}
           </Link>
         ) : (
-          <span>{workspace?.name ?? 'Shared with me'}</span>
+          <Place workspace={workspace} />
         )}
         <span aria-hidden>/</span>
         <strong>{pageTitle(page)}</strong>
@@ -40,5 +41,14 @@ export function NoteHeader({ page, document }: NoteHeaderProps) {
       <ShareButton page={page} />
       <NoteMenu page={page} />
     </header>
+  );
+}
+
+function Place({ workspace }: { workspace: Workspace | undefined }) {
+  if (workspace?.kind !== 'team') return <span>{workspace?.name ?? 'Shared with me'}</span>;
+  return (
+    <Link to="/teams/$teamId" params={{ teamId: workspace.id }}>
+      {workspace.name}
+    </Link>
   );
 }

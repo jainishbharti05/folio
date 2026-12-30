@@ -13,7 +13,7 @@ export interface NewLooseTask {
   id: string;
   text: string;
   /** A user id. */
-  assignee: string;
+  assignee: string | null;
 }
 
 /** Adding a removed task again, with its old id, brings its date and reminder back. */

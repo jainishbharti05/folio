@@ -11,6 +11,7 @@ export type StoreEvent =
   | { type: 'document-updated'; pageId: string; update: Uint8Array; unsent: boolean }
   /** The page was put aside and starts over. Open copies of it are of no use any more. */
   | { type: 'content-replaced'; pageId: string }
+  | { type: 'workspaces-changed' }
   /** There is something to decide about refused edits, or it was decided. */
   | { type: 'refused-changed' }
   /** An image is stored here and waits for the server. */

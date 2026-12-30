@@ -43,7 +43,7 @@ export const roleSchema = z.enum(['viewer', 'editor', 'owner']);
 /** `tasks` holds the tasks of a workspace that are not in a note. */
 const kindSchema = z.enum(['text', 'drawing', 'tasks']);
 /** Positions among pages with the same parent, from the fractional-indexing library. */
-const sortKeySchema = z.string().regex(/^[\dA-Za-z]{1,200}$/);
+export const sortKeySchema = z.string().regex(/^[\dA-Za-z]{1,200}$/);
 
 const pageChangeSchema = z.discriminatedUnion('type', [
   z
@@ -84,7 +84,22 @@ export const commandResultSchema = z.discriminatedUnion('applied', [
 ]);
 export type CommandResult = z.infer<typeof commandResultSchema>;
 
+const personSchema = z.object({ id: z.string(), name: z.string(), role: roleSchema });
+
+const listedWorkspaceSchema = z.object({
+  id: z.uuid(),
+  kind: z.enum(['personal', 'team']),
+  name: z.string(),
+  /** Checked where it is drawn. */
+  cover: z.unknown(),
+  role: roleSchema,
+  people: z.array(personSchema),
+});
+export type ListedWorkspace = z.infer<typeof listedWorkspaceSchema>;
+
 export const pageListSchema = z.object({
+  /** The workspaces that this person is a member of. */
+  workspaces: z.array(listedWorkspaceSchema),
   pages: z.array(
     z.object({
       id: z.uuid(),
@@ -102,9 +117,10 @@ export const pageListSchema = z.object({
       updatedAt: z.iso.datetime(),
       headTag: z.string(),
       /** Whom this one page is shared with, and in a personal workspace also its owner. */
-      people: z.array(z.object({ id: z.string(), name: z.string(), role: roleSchema })),
+      people: z.array(personSchema),
     }),
   ),
 });
+export type PageListing = z.infer<typeof pageListSchema>;
 export type ListedPage = z.infer<typeof pageListSchema>['pages'][number];
-export type PagePerson = ListedPage['people'][number];
+export type PersonWithRole = z.infer<typeof personSchema>;

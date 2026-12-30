@@ -21,6 +21,45 @@
   color: var(--ink-soft);
 }
 
+.heading h2 {
+  min-width: 0;
+}
+
+.heading h2 a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-left: -8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+.heading h2 a:hover {
+  background: var(--hover);
+}
+
+.heading h2 a[aria-current='page'] {
+  background: var(--selected);
+  color: var(--ink);
+}
+
+.newTeam {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.newTeam[data-hovered] {
+  background: var(--hover);
+  color: var(--ink);
+}
+
 .empty {
   padding: 4px 8px;
   color: var(--ink-soft);

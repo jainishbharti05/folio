@@ -1,4 +1,4 @@
-import { getEffectiveRole, type AccessRole, type Database } from '@folio/db';
+import { getEffectiveRole, getTeamRole, type AccessRole, type Database } from '@folio/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Auth } from '../auth';
 import { toWebHeaders } from './web-http';
@@ -60,8 +60,8 @@ export function requireUser(request: FastifyRequest): SessionUser {
 const RANK: Record<AccessRole, number> = { viewer: 1, editor: 2, owner: 3 };
 
 /**
- * True if this person has at least this role on the page. Otherwise it has answered the request:
- * someone without any access learns no more than that there is no such note.
+ * Both checks are true if this person has at least this role. Otherwise they have answered the
+ * request: someone without any access learns no more than that there is no such thing.
  */
 export async function requirePageRole(
   db: Database,
@@ -71,9 +71,30 @@ export async function requirePageRole(
   needed: AccessRole,
 ): Promise<boolean> {
   const role = await getEffectiveRole(db, pageId, requireUser(request).id);
+  return isEnough(reply, role, needed, 'note');
+}
+
+/** The role in the team, not on one of its notes. */
+export async function requireTeamRole(
+  db: Database,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  teamId: string,
+  needed: AccessRole,
+): Promise<boolean> {
+  const role = await getTeamRole(db, teamId, requireUser(request).id);
+  return isEnough(reply, role, needed, 'team');
+}
+
+async function isEnough(
+  reply: FastifyReply,
+  role: AccessRole | null,
+  needed: AccessRole,
+  thing: 'note' | 'team',
+): Promise<boolean> {
   if (role && RANK[role] >= RANK[needed]) return true;
   await (role
-    ? reply.code(403).send({ error: `Only an ${needed} of this note can do this.` })
-    : reply.code(404).send({ error: 'There is no such note.' }));
+    ? reply.code(403).send({ error: `Only an ${needed} of this ${thing} can do this.` })
+    : reply.code(404).send({ error: `There is no such ${thing}.` }));
   return false;
 }

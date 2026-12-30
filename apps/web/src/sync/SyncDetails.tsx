@@ -4,6 +4,7 @@ import { formatEdited } from '../data/format-date';
 import { useNotes, usePages } from '../data/NotesProvider';
 import { pageTitle } from '../data/page-title';
 import { useNow } from '../data/useNow';
+import { useWorkspaces } from '../data/workspaces';
 import { useSyncStatus } from '../data/useSyncStatus';
 import { Button } from '../design/Button';
 import { UpdateButton } from '../update/UpdateButton';
@@ -22,10 +23,10 @@ const EXPLANATIONS: Record<ConnectionState, string> = {
 };
 
 export function SyncDetails() {
-  const { account, sync } = useNotes();
+  const { sync } = useNotes();
   const { connection, lastSyncedAt, unsentPages, unsentImages } = useSyncStatus();
   const unsent = usePages().filter((page) => unsentPages.has(page.id));
-  const hasUnsentTasks = account.workspaces.some(({ id }) => unsentPages.has(id));
+  const hasUnsentTasks = useWorkspaces().some(({ id }) => unsentPages.has(id));
   const now = useNow();
   const canRetry = connection === 'offline' || connection === 'reconnecting';
 

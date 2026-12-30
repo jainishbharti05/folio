@@ -36,6 +36,8 @@
   gap: 20px;
   margin-top: 14px;
   box-shadow: inset 0 -1px var(--hair);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tabs > * {
@@ -43,6 +45,7 @@
   font-weight: 550;
   color: var(--ink-soft);
   cursor: pointer;
+  white-space: nowrap;
   outline: none;
 }
 

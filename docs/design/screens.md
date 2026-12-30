@@ -50,12 +50,12 @@ Notes opens the list, then the note. The toolbar sits above the keyboard.
 | --- | --- | --- | --- | --- |
 | **Sign-in** | Name, one sentence, a cover pattern, two buttons: Continue with Google, Continue with GitHub. | n/a | The pressed button says "Opening Google" | "Google didn't finish signing you in. Try again." Offline: "Connect to the internet to sign in the first time." |
 | **Home** | Date, recent notes as cards, today's tasks | "Write your first note" with **New note** | From the device. First time on a device: "Getting your notes, 12 of 40" | Same as each part |
-| **Notes** | List with filters and pins, open note beside it, tree in the sidebar | "No notes yet." Shared: "Notes people share with you appear here." | From the device, no spinner | "Couldn't move the note. It's back where it was." |
+| **Notes** | List with filters and pins, open note beside it, tree in the sidebar | "No notes yet." Shared: "Notes people share with you appear here." | From the device, no spinner | "Couldn't move the note. It's still where it was." |
 | **Editor** | Toolbar, cover, icon, title, body, people, status, Share | Title "Untitled". Body: "Write, or press / to add something" | From the device. Not yet stored: grey lines after 300 ms | Not on this device and offline: "This note isn't on this device yet. It will open when you're back online." Deleted: "This note was deleted." |
 | **Tasks** | Assigned to me, one tab per team, Done. Grouped: Overdue, Today, This week, Next week, Later, No date | "Nothing assigned to you. Add a task here, or type [] in any note." | From the device | "Still getting 3 notes. More tasks may appear." |
 | **Reminders** | By day: coming up, then the last 7 days if the task is still open. Which devices get them, with a test and Remove | "No reminders. Add one here, or set a date on any task." | From the device | "This browser blocks notifications. Here is how to allow them." |
 | **Blog** | Drafts, published, published with newer changes. Read, Republish, Unpublish | "Publish a note and it appears here." with **Choose a note** | Saved list, then updated | Offline: list shown, publishing off, "Publishing needs a connection." |
-| **Team overview** | Name, cover, people, Invite, notes, open tasks by person | "Only you are here. Invite someone, or write the first note." | From the device | Removed: "You're no longer in Clinic team." |
+| **Team overview** | Name, cover, people, Invite, notes, open tasks by person | "Only you are here. Invite someone, or write the first note." | From the device | "This team isn't here. It was deleted, or you're no longer in it." |
 | **Drawing** | Full page, or a block. Tools at the bottom, zoom at the right, others' cursors with names | "Draw here" with the tool keys | From the device | Over 2,000 elements: "This drawing is getting slow. Consider a second one." |
 | **Share dialog** | Team role, people outside the team, invite link with role, expiry and Revoke, **Publish to blog** | "Only you can open this." | Current list, then updated | Offline: "Sharing needs a connection." with controls off |
 | **Accept invite** | Who invited you, name of the note or team, role, **Accept** | n/a | "Checking the link" | "This link no longer works. Ask Asha for a new one." |
@@ -68,7 +68,7 @@ Home and Settings were not on your list. Home is one screen made from data the a
 
 ### The + button
 
-**+** at the top of the sidebar makes what the open section is about: a task in Tasks, a reminder in Reminders, and a note everywhere else. Blog and teams get their own when those sections arrive. A drawing is among the notes, so the pencil beside **+** in the list and in the sidebar makes one. Tasks and Reminders also have a row for it above the list, which is how it works on a phone.
+**+** at the top of the sidebar makes what the open section is about: a task in Tasks, a reminder in Reminders, and a note everywhere else. On the page of a team it makes a note in that team. A drawing is among the notes, so the pencil beside **+** in the list and in the sidebar makes one. Tasks and Reminders also have a row for it above the list, which is how it works on a phone.
 
 The dialog shows the text large, then every choice at once: the date (No date, Today, Tomorrow, Next week or a calendar), the time, and the reminder. A new task starts with no date, no time and no reminder. A new reminder starts at a full hour, today or tomorrow. One line says when the reminder will arrive. Enter adds it. Only the button that finishes the form is solid green; what is chosen has a green outline and tint.
 
