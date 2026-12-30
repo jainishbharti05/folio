@@ -16,6 +16,11 @@ blockquote {
   margin: 0;
 }
 
+/* An empty line, or an empty cell of a table, is as high as in the note. */
+p:empty::before {
+  content: '\200b';
+}
+
 body {
   margin: 0;
   background: var(--panel);
