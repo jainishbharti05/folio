@@ -18,6 +18,7 @@ Postgres is never mocked. The bugs worth finding are in transactions and locks.
 
 - **Property test:** three devices with the real sync code against the real server. Random typing, ticking, lost connections and server restarts. Afterwards all devices and the database are equal. A failure prints the shortest list of steps that still fails.
 - **Compaction race:** edits run while compaction runs in a loop. Nothing is lost. The test includes a transaction held open with a lower id, the case that broke the simple version.
+- **Images between devices:** added offline, uploaded later, shown on a second device from a real object store. The stored file has no location data.
 - **Two servers:** Redis is cut off and comes back during edits, and the page is compacted meanwhile. Edits, lists and who is here cross over.
 
 ## Offline
@@ -94,4 +95,4 @@ Look at `clientThreadsBusyPercent` before trusting a slow result. Near 100% the 
 
 ## Continuous checks
 
-GitHub Actions, free for public repositories: types, lint, unit, integration, and Chromium browser tests on each push. The full simulation runs by hand, because shared runners give unreliable timings.
+GitHub Actions, free for public repositories: types, lint, unit, integration, and Chromium browser tests on each push. Each run starts Postgres, Redis and the object store from `compose.yaml`. The full simulation runs by hand, because shared runners give unreliable timings.

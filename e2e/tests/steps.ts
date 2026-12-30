@@ -1,5 +1,5 @@
 import { accountSchema } from '@folio/protocol';
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
 import { APP_ORIGIN } from '../ports';
 
 export async function signIn(page: Page, name = 'Asha Rao'): Promise<void> {
@@ -13,10 +13,17 @@ export async function signIn(page: Page, name = 'Asha Rao'): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Write your first note' })).toBeVisible();
 }
 
-/** Another browser of the same person, with nothing stored on it yet. */
-export async function openSecondBrowser(browser: Browser, page: Page): Promise<Page> {
+/**
+ * Another browser of the same person, with nothing stored on it yet. Tests that answer requests
+ * themselves turn service workers off, because WebKit doesn't show them requests that pass one.
+ */
+export async function openSecondBrowser(
+  browser: Browser,
+  page: Page,
+  options: Pick<BrowserContextOptions, 'serviceWorkers'> = {},
+): Promise<Page> {
   const { cookies } = await page.context().storageState();
-  const context = await browser.newContext({ storageState: { cookies, origins: [] } });
+  const context = await browser.newContext({ ...options, storageState: { cookies, origins: [] } });
   const second = await context.newPage();
   await second.goto('/');
   return second;

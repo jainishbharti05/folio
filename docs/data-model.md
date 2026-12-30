@@ -12,7 +12,7 @@ The Postgres schema is in [schema.sql](schema.sql). The app says "note" and the 
 | `page_changes` | Queue for the worker | No, a full rebuild refills it |
 | `tasks` | Copy of tasks found in documents | No, rebuilt from documents |
 | `reminders`, `notification_deliveries`, `push_subscriptions` | What to send, what was sent | Yes |
-| `images`, `posts`, `post_revisions` | Metadata for files in the object store | Yes |
+| `images`, `posts`, `post_revisions` | Metadata for files in the object store. An image is known by its page and its id. | Yes |
 
 - **`page_updates.id` is not a safe cursor.** Postgres hands out identity values before commit, so id 7 can become visible after id 8. No query may assume "everything up to id N". Compaction and the worker delete exactly the ids they read.
 - **`sort_key` uses `COLLATE "C"`** so Postgres and JavaScript sort keys the same way.
@@ -44,13 +44,14 @@ Y.Doc
 - A task block in `body` holds only its text and a `taskId`. Its fields are in `tasks`. This keeps a due date when someone moves the block at the same moment, and lets Tasks change a task without opening an editor ([ADR 4](adr/0004-task-fields-outside-blocks.md)).
 - `at` is the instant in UTC, fixed when the date is set. `zone` is where it was set, and gives back the day and time the person chose.
 - The tasks and drawings maps are flat on purpose. With a map inside a map, two devices that both create the inner one lose what one of them wrote. I tested that with two due dates, and one was gone.
+- An image block holds an `imageId`, the size and the words. The file is outside the document. Pages with images need page schema version 6.
 - A drawing block holds a `drawingId`. A drawing page has exactly one drawing with a fixed id, `main`.
 - A pasted copy of a task or drawing gets a new id and a copy of the data, so two blocks never share one record. A task pasted into **another note** keeps only its text: its fields stay with the first note. A drawing takes its elements along on the clipboard.
 - Entries whose block was deleted stay in the document so undo works. The worker and Tasks ignore them.
 
 ## Client storage (IndexedDB)
 
-One database per account, `folio-<userId>`. So far it has `pages`, `updates`, `commands` and `tasks`; the others arrive with the features that need them.
+One database per account, `folio-<userId>`. So far it has `pages`, `updates`, `commands`, `tasks` and `images`; the others arrive with the features that need them. Its version is 4.
 
 | Store | Key | Value |
 | --- | --- | --- |
@@ -58,7 +59,7 @@ One database per account, `folio-<userId>`. So far it has `pages`, `updates`, `c
 | `pages` | `pageId` | Page-list row with title, preview and cover, my role, server schema version, head tag |
 | `updates` | auto-increment, indexed by `pageId` and by `unsentIn` | Yjs updates. `unsentIn` is the page id until the server confirms the update, then it is removed. Merged when there are more than 200, sent and unsent apart. |
 | `commands` | auto-increment | Page-list commands waiting to be sent |
-| `images` | `imageId` | File, upload state |
+| `images` | `pageId`, `imageId` | File, when it was last seen, and `unsentIn` as for updates |
 | `tasks` | `pageId` | The page's tasks, for the Tasks screen. Copied from the document each time its content is stored. |
 | `meta` | name | Client storage version, last sync time |
 

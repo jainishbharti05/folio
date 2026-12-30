@@ -8,7 +8,7 @@ import {
   dispatchDueReminders,
   finishDelivery,
   listChangedPages,
-  projectTasks,
+  projectPage,
   type TaskRow,
 } from '../src/index';
 import {
@@ -74,7 +74,7 @@ function task(inMs: number, change: Partial<TaskRow> = {}): TaskRow {
 
 async function project(...tasks: TaskRow[]): Promise<void> {
   await appendUpdates(database.db, pageId, [{ authorId: userId, update: Uint8Array.of(1) }], 1);
-  await projectTasks(database.db, pageId, () => tasks);
+  await projectPage(database.db, pageId, () => ({ tasks, imageIds: [] }));
 }
 
 async function reminder() {
@@ -94,9 +94,9 @@ test('a stored edit puts its page in the queue, and projecting it empties the qu
   await appendUpdates(database.db, pageId, [{ authorId: userId, update: Uint8Array.of(7) }], 1);
   expect(await listChangedPages(database.db, 10)).toEqual([pageId]);
   let read: number[][] = [];
-  await projectTasks(database.db, pageId, (updates) => {
+  await projectPage(database.db, pageId, (updates) => {
     read = updates.map((update) => [...update]);
-    return [task(HOUR)];
+    return { tasks: [task(HOUR)], imageIds: [] };
   });
   expect(read).toEqual([[7]]);
   expect(await listChangedPages(database.db, 10)).toEqual([]);
@@ -106,9 +106,9 @@ test('a stored edit puts its page in the queue, and projecting it empties the qu
 test('an edit that arrives while its page is read stays in the queue', async () => {
   await appendUpdates(database.db, pageId, [{ authorId: userId, update: Uint8Array.of(1) }], 1);
   let late: Promise<unknown> | undefined;
-  await projectTasks(database.db, pageId, () => {
+  await projectPage(database.db, pageId, () => {
     late = appendUpdates(database.db, pageId, [{ authorId: userId, update: Uint8Array.of(2) }], 1);
-    return [];
+    return { tasks: [], imageIds: [] };
   });
   await late;
   expect(await listChangedPages(database.db, 10)).toEqual([pageId]);
@@ -117,7 +117,7 @@ test('an edit that arrives while its page is read stays in the queue', async () 
 test('a page that cannot be read keeps its place in the queue', async () => {
   await project(task(HOUR));
   await appendUpdates(database.db, pageId, [{ authorId: userId, update: Uint8Array.of(1) }], 1);
-  const broken = projectTasks(database.db, pageId, () => {
+  const broken = projectPage(database.db, pageId, () => {
     throw new Error('unreadable');
   });
   await expect(broken).rejects.toThrow('unreadable');

@@ -86,6 +86,9 @@ export async function saveHeadTag(
   await transaction.done;
 }
 
+/** Everything that belongs to a page, and the changes that wait. */
+const PAGE_STORES = ['pages', 'updates', 'commands', 'tasks', 'images'] as const;
+
 export interface KeptCopy {
   pageId: string;
   title: string;
@@ -105,13 +108,16 @@ export async function removePage(
   pageId: string,
   { personalWorkspaceId, newId }: KeepTools,
 ): Promise<KeptCopy | null> {
-  const transaction = store.db.transaction(['pages', 'updates', 'commands', 'tasks'], 'readwrite');
+  const transaction = store.db.transaction(PAGE_STORES, 'readwrite');
   const pages = transaction.objectStore('pages');
   const updates = transaction.objectStore('updates');
   const page = await pages.get(pageId);
   if (!page) return null;
 
-  const isUnsent = (await updates.index('unsent').getKey(pageId)) !== undefined;
+  const images = transaction.objectStore('images');
+  const isUnsent =
+    (await updates.index('unsent').getKey(pageId)) !== undefined ||
+    (await images.index('unsent').getKey(pageId)) !== undefined;
   const copyId = isUnsent && page.deletedWith === null ? newId() : null;
   for await (const row of updates.index('byPage').iterate(pageId)) {
     const copy: StoredUpdate | null = copyId
@@ -122,6 +128,11 @@ export async function removePage(
         }
       : null;
     await (copy ? row.update(copy) : row.delete());
+  }
+  for await (const row of images.index('byPage').iterate(pageId)) {
+    // The server deletes the images of a page with it, so the copy uploads them again.
+    if (copyId) await images.put({ ...row.value, pageId: copyId, unsentIn: copyId });
+    await row.delete();
   }
   await pages.delete(pageId);
   const taskRow = await transaction.objectStore('tasks').get(pageId);
@@ -153,12 +164,14 @@ export async function removePage(
 
 /** Deleted pages stay for Undo until the app is opened again. */
 export async function forgetDeletedPages(store: LocalStore): Promise<void> {
-  const transaction = store.db.transaction(['pages', 'updates', 'commands', 'tasks'], 'readwrite');
+  const transaction = store.db.transaction(PAGE_STORES, 'readwrite');
   if ((await transaction.objectStore('commands').count()) > 0) return;
   for await (const row of transaction.objectStore('pages')) {
     if (row.value.deletedWith === null) continue;
     const updates = transaction.objectStore('updates').index('byPage');
     for await (const update of updates.iterate(row.value.id)) await update.delete();
+    const images = transaction.objectStore('images').index('byPage');
+    for await (const image of images.iterate(row.value.id)) await image.delete();
     await transaction.objectStore('tasks').delete(row.value.id);
     await row.delete();
   }

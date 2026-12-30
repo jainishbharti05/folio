@@ -14,7 +14,9 @@
 
 /* `DueForm` sets these, to line it up with its other rows. */
 .label {
-  flex: var(--label-column, 1);
+  flex: 1;
+  /* Safari leaves a flex-basis out when it works out how wide the row is. */
+  min-width: var(--label-width, 0);
   color: var(--label-color, inherit);
 }
 

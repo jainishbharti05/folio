@@ -11,15 +11,8 @@ import type { AddressInfo } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import * as Y from 'yjs';
-import { createApp } from '../src/app';
 import { refusedWith, TestClient } from './sync-client';
-
-const ORIGIN = 'http://localhost:8080';
-
-interface Person {
-  id: string;
-  cookie: string;
-}
+import { createTestApp, ORIGIN, signIn, type Person } from './test-app';
 
 let database: TestDatabase;
 let app: FastifyInstance;
@@ -31,23 +24,11 @@ let pageId: string;
 
 beforeAll(async () => {
   database = await createTestDatabase();
-  app = createApp({
-    host: '127.0.0.1',
-    port: 0,
-    appOrigin: ORIGIN,
-    databaseUrl: database.url,
-    redisUrl: null,
-    authSecret: 'test-secret-'.repeat(4),
-    google: null,
-    github: null,
-    developmentSignIn: true,
-    developmentPassword: null,
-    push: null,
-  });
+  app = createTestApp(database);
   await app.listen({ host: '127.0.0.1', port: 0 });
   port = (app.server.address() as AddressInfo).port;
-  asha = await signIn('asha');
-  ben = await signIn('ben');
+  asha = await signIn(app, 'asha');
+  ben = await signIn(app, 'ben');
   team = await insertTestTeam(database.db, asha.id);
 });
 afterAll(async () => {
@@ -58,18 +39,6 @@ beforeEach(async () => {
   await setTestRole(database.db, team, ben.id, 'editor');
   pageId = await createPage();
 });
-
-async function signIn(key: string): Promise<Person> {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/api/development/sign-in',
-    headers: { origin: ORIGIN },
-    payload: { key },
-  });
-  const cookie = response.cookies.map(({ name, value }) => `${name}=${value}`).join('; ');
-  const account = await app.inject({ url: '/api/account', headers: { cookie } });
-  return { id: account.json<{ user: { id: string } }>().user.id, cookie };
-}
 
 async function command(person: Person, change: unknown, id: string = randomUUID()) {
   const response = await app.inject({

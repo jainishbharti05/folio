@@ -34,6 +34,18 @@ export interface StoredUpdate {
   unsentIn?: string;
 }
 
+export interface StoredImage {
+  pageId: string;
+  id: string;
+  /** Bytes and not a Blob, which Safari can't store in every situation. */
+  data: ArrayBuffer;
+  type: string;
+  /** When someone last looked at it, within a day. */
+  seenAt: number;
+  /** The page id again while the server doesn't have this image, and absent once it does. */
+  unsentIn?: string;
+}
+
 export interface LocalSchema extends DBSchema {
   pages: { key: string; value: Page };
   updates: {
@@ -48,9 +60,14 @@ export interface LocalSchema extends DBSchema {
   commands: { key: number; value: PageCommand };
   /** Copies from the documents, for the Tasks screen. Pages without tasks have no row. */
   tasks: { key: string; value: { pageId: string; tasks: PageTask[] } };
+  images: {
+    key: [pageId: string, id: string];
+    value: StoredImage;
+    indexes: { byPage: string; unsent: string; seenAt: number };
+  };
 }
 
-export const LOCAL_SCHEMA_VERSION = 3;
+export const LOCAL_SCHEMA_VERSION = 4;
 
 type UpgradeTransaction = IDBPTransaction<LocalSchema, StoreNames<LocalSchema>[], 'versionchange'>;
 
@@ -76,4 +93,10 @@ export async function upgradeLocalSchema(
   }
   // Pages could not contain tasks before this version, so there is nothing to fill in.
   if (oldVersion < 3) database.createObjectStore('tasks', { keyPath: 'pageId' });
+  if (oldVersion < 4) {
+    const images = database.createObjectStore('images', { keyPath: ['pageId', 'id'] });
+    images.createIndex('byPage', 'pageId');
+    images.createIndex('unsent', 'unsentIn');
+    images.createIndex('seenAt', 'seenAt');
+  }
 }

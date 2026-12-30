@@ -15,27 +15,27 @@ import {
   type SignInProvider,
   SYNC_PATH,
 } from '@folio/protocol';
-import { SignedOut, type ServerApi } from '@folio/sync-client';
+import { createImageApi, SignedOut, type ServerApi } from '@folio/sync-client';
 
 /** The server could not be reached, or answered in a way the app does not understand. */
 export class ServerUnavailable extends Error {}
 
-async function send(path: string, body?: object): Promise<Response> {
+async function sendRequest(path: string, init?: RequestInit): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(path, {
-      ...(body && {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
-    });
+    response = await fetch(path, init);
   } catch (cause) {
     throw new ServerUnavailable('No connection to the server.', { cause });
   }
   if (response.status >= 500)
     throw new ServerUnavailable(`The server answered ${response.status}.`);
   return response;
+}
+
+function send(path: string, body?: object): Promise<Response> {
+  if (!body) return sendRequest(path);
+  const headers = { 'content-type': 'application/json' };
+  return sendRequest(path, { method: 'POST', headers, body: JSON.stringify(body) });
 }
 
 /** Null means this browser is not signed in. */
@@ -81,6 +81,7 @@ export const syncApi: ServerApi = {
   listPages: async () => pageListSchema.parse(await sendSignedIn('/api/pages')).pages,
   sendCommand: async (command) =>
     commandResultSchema.parse(await sendSignedIn('/api/page-commands', command)),
+  ...createImageApi(sendRequest),
 };
 
 /** Which devices get reminders. */

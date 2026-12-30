@@ -3,6 +3,7 @@ import {
   Heading1,
   Heading2,
   Heading3,
+  ImageIcon,
   List,
   ListCollapse,
   ListOrdered,
@@ -138,6 +139,14 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
     apply: (chain) => chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
   },
   {
+    id: 'image',
+    name: 'Image',
+    Icon: ImageIcon,
+    keywords: 'photo picture upload',
+    isActive: (editor) => editor.isActive('image'),
+    apply: (chain) => chain.chooseImages(),
+  },
+  {
     id: 'drawing',
     name: 'Drawing',
     Icon: PenLine,
@@ -157,7 +166,7 @@ export const BLOCK_KINDS: readonly BlockKind[] = [
 ];
 
 /** Kinds that are only inserted. Text can turn into the others. */
-const ONLY_INSERTED = new Set(['divider', 'drawing', 'table']);
+const ONLY_INSERTED = new Set(['divider', 'drawing', 'image', 'table']);
 export const TURN_INTO = BLOCK_KINDS.filter(({ id }) => !ONLY_INSERTED.has(id));
 
 /** The most specific kind at the cursor, for the label in the toolbar. */

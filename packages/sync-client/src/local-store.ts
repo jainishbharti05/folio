@@ -9,6 +9,10 @@ export type StoreEvent =
   | { type: 'command-added' }
   /** `unsent` is false for updates that came from the server. */
   | { type: 'document-updated'; pageId: string; update: Uint8Array; unsent: boolean }
+  /** An image is stored here and waits for the server. */
+  | { type: 'image-added'; pageId: string }
+  /** Images that were missing on the server may be there now. */
+  | { type: 'images-arrived' }
   /** The server has confirmed edits of this page. */
   | { type: 'edits-sent'; pageId: string };
 

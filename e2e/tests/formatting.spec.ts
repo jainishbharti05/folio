@@ -73,7 +73,7 @@ test('the / menu filters, inserts with the keyboard and leaves nothing behind', 
 }) => {
   const menu = page.getByRole('listbox', { name: 'Insert a block' });
   await page.keyboard.type('/');
-  await expect(menu.getByRole('option')).toHaveCount(14);
+  await expect(menu.getByRole('option')).toHaveCount(15);
   await page.keyboard.type('head');
   await expect(menu.getByRole('option')).toHaveCount(3);
   await page.keyboard.press('ArrowDown');

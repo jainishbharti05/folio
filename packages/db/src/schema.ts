@@ -139,6 +139,18 @@ interface NotificationDeliveriesTable {
   sent_at: Timestamp | null;
 }
 
+interface ImagesTable {
+  page_id: string;
+  id: string;
+  uploaded_by: string | null;
+  sha256: Buffer;
+  width: number;
+  height: number;
+  byte_size: number;
+  created_at: CreatedAt;
+  unreferenced_since: ColumnType<Date | null, Date | null | undefined, Date | null>;
+}
+
 interface PageMembersTable {
   page_id: string;
   user_id: string;
@@ -166,6 +178,7 @@ export interface Schema {
   page_snapshots: PageSnapshotsTable;
   page_changes: PageChangesTable;
   tasks: TasksTable;
+  images: ImagesTable;
   reminders: RemindersTable;
   push_subscriptions: PushSubscriptionsTable;
   notification_deliveries: NotificationDeliveriesTable;

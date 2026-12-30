@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import { drawingWords } from './drawing/describe';
 import { listElements, MAIN_DRAWING } from './drawing/drawing-fields';
+import { IMAGE_BLOCK } from './images/image-block';
 import type { Cover } from './look/cover/cover';
 import { changeLook, readLook } from './look/note-look';
 import { plainText } from './plain-text';
@@ -49,7 +50,7 @@ export function summarize(doc: Y.Doc): PageSummary {
 
 /** The title and one line per block, for copying a note as text. */
 export function getPlainText(doc: Y.Doc): string {
-  const lines = [...textNodes(getBody(doc))].map(plainText);
+  const lines = [...textLines(getBody(doc))];
   const drawing = drawingText(doc);
   return [getTitle(doc).toJSON(), ...lines, ...(drawing ? [drawing] : [])].join('\n');
 }
@@ -57,6 +58,17 @@ export function getPlainText(doc: Y.Doc): string {
 /** What is written in a page that is a drawing. Drawings in notes are not counted. */
 function drawingText(doc: Y.Doc): string {
   return drawingWords(listElements(doc, MAIN_DRAWING));
+}
+
+/** An image stands for its caption, or for what it shows. */
+function* textLines(body: Y.XmlFragment): Generator<string> {
+  for (const node of body.createTreeWalker(() => true)) {
+    if (node instanceof Y.XmlText) yield plainText(node);
+    else if (node instanceof Y.XmlElement && node.nodeName === IMAGE_BLOCK) {
+      const words = [node.getAttribute('caption'), node.getAttribute('alt')];
+      yield words.find((text) => text) ?? '';
+    }
+  }
 }
 
 function* textNodes(body: Y.XmlFragment): Generator<Y.XmlText> {

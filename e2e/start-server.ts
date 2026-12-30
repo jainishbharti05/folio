@@ -22,6 +22,10 @@ const environment = {
   VAPID_PRIVATE_KEY: keys.privateKey,
   VAPID_SUBJECT: 'mailto:test@example.com',
   DEV_PUSH_SERVICE: PUSH_ORIGIN,
+  S3_ENDPOINT: 'http://localhost:8333',
+  S3_BUCKET: 'folio',
+  S3_ACCESS_KEY: 'folio',
+  S3_SECRET_KEY: 'folio-local-only',
 };
 const config = loadConfig(environment);
 const app = createApp(config);

@@ -28,7 +28,7 @@ async function goTo(page: Page, row: number, column: number): Promise<void> {
       element.contains(getSelection()?.anchorNode ?? null),
     );
     expect(await isThere).toBe(true);
-  }).toPass();
+  }).toPass({ timeout: 5_000 });
 }
 
 async function insertTable(page: Page): Promise<void> {

@@ -1,5 +1,5 @@
 .form {
-  --label-column: 0 0 84px;
+  --label-width: 84px;
   --label-color: var(--ink-soft);
   --time-width: none;
   display: grid;
@@ -13,7 +13,8 @@
 }
 
 .name {
-  flex: var(--label-column);
+  flex: none;
+  width: var(--label-width);
   color: var(--ink-soft);
 }
 
@@ -51,7 +52,7 @@
 
 @media (max-width: 700px) {
   .form {
-    --label-column: 0 0 76px;
+    --label-width: 76px;
   }
 
   .row {

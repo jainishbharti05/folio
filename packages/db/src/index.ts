@@ -8,6 +8,14 @@ export {
   type StoredDocument,
   type StoredPart,
 } from './documents';
+export {
+  deleteUnusedImage,
+  findImage,
+  listUnusedImages,
+  saveImage,
+  type ImageKey,
+  type NewImage,
+} from './images';
 export { migrate } from './migrate';
 export { applyPageCommand, type CommandRefusal, type CommandResult } from './page-commands';
 export { setPageRole } from './page-members';
@@ -22,11 +30,12 @@ export {
 } from './compaction';
 export {
   listChangedPages,
-  projectTasks,
-  type ReadTasks,
+  projectPage,
+  type PageContent,
+  type ReadPage,
   type TaskDue,
   type TaskRow,
-} from './task-projection';
+} from './page-projection';
 export {
   claimDeliveries,
   dispatchDueReminders,

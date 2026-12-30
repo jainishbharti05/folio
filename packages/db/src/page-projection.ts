@@ -1,6 +1,7 @@
 import { sql } from 'kysely';
 import type { Database } from './database';
 import { readStoredUpdates } from './documents';
+import { markUsedImages } from './images';
 
 /** A due date is an instant, or a day without a time. */
 export type TaskDue = { timeZone: string } & (
@@ -18,8 +19,15 @@ export interface TaskRow {
   remindAt: Date | null;
 }
 
-/** Reads the tasks out of the stored updates of a page. Each id may come only once. */
-export type ReadTasks = (updates: Uint8Array[]) => TaskRow[];
+/** What the database keeps of a page besides its document. */
+export interface PageContent {
+  /** Each id may come only once. */
+  tasks: TaskRow[];
+  imageIds: string[];
+}
+
+/** Reads it out of the stored updates of a page. */
+export type ReadPage = (updates: Uint8Array[]) => PageContent;
 
 /** The pages that were edited since they were last projected, longest wait first. */
 export async function listChangedPages(db: Database, limit: number): Promise<string[]> {
@@ -34,11 +42,11 @@ export async function listChangedPages(db: Database, limit: number): Promise<str
 }
 
 /**
- * Brings the tasks and reminders of a page in line with its document. An edit that commits
+ * Brings the tasks, reminders and used images of a page in line with its document. An edit that commits
  * meanwhile keeps its row in the queue, because only the rows seen first are deleted.
  * If `read` throws, nothing changes.
  */
-export async function projectTasks(db: Database, pageId: string, read: ReadTasks): Promise<void> {
+export async function projectPage(db: Database, pageId: string, read: ReadPage): Promise<void> {
   await db.transaction().execute(async (trx) => {
     await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`project:${pageId}`}, 0))`.execute(
       trx,
@@ -51,9 +59,10 @@ export async function projectTasks(db: Database, pageId: string, read: ReadTasks
     if (changes.length === 0) return;
 
     // Read after the queue, so the document holds at least the edits those rows stand for.
-    const tasks = JSON.stringify(read(await readStoredUpdates(trx, pageId)));
-    await saveTasks(trx, pageId, tasks);
+    const { tasks, imageIds } = read(await readStoredUpdates(trx, pageId));
+    await saveTasks(trx, pageId, JSON.stringify(tasks));
     await saveReminders(trx, pageId);
+    await markUsedImages(trx, pageId, imageIds);
     const ids = changes.map((change) => change.id);
     await sql`DELETE FROM page_changes WHERE id = ANY(${ids}::bigint[])`.execute(trx);
   });

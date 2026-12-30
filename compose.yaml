@@ -18,6 +18,24 @@ services:
       timeout: 3s
       retries: 20
 
+  # Keeps images, with the API of Amazon S3.
+  objects:
+    image: chrislusf/seaweedfs:4.59
+    command: ['mini', '-admin.ui=false', '-webdav=false']
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-folio}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-folio-local-only}
+      S3_BUCKET: ${S3_BUCKET:-folio}
+    ports:
+      - '127.0.0.1:8333:8333'
+    volumes:
+      - objects:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8333/healthz']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   # Only with two servers: docker compose --profile scale up -d --wait
   redis:
     image: redis:8-alpine
@@ -34,3 +52,4 @@ services:
 
 volumes:
   postgres-data:
+  objects:

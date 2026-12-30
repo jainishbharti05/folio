@@ -4,10 +4,9 @@ import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { generateVAPIDKeys } from 'web-push';
-import { createApp } from '../src/app';
 import { deviceKeys, FakePushService } from './fake-push-service';
+import { createTestApp, ORIGIN, signIn } from './test-app';
 
-const ORIGIN = 'http://localhost:8080';
 const keys = generateVAPIDKeys();
 const service = new FakePushService();
 
@@ -19,32 +18,17 @@ let ben: string;
 beforeAll(async () => {
   database = await createTestDatabase();
   await service.start();
-  app = createApp({
-    host: '127.0.0.1',
-    port: 0,
-    appOrigin: ORIGIN,
-    databaseUrl: database.url,
-    redisUrl: null,
-    authSecret: 'test-secret-'.repeat(4),
-    google: null,
-    github: null,
-    developmentSignIn: true,
-    developmentPassword: null,
+  app = createTestApp(database, {
     push: { ...keys, subject: 'mailto:test@example.com', extraOrigin: service.origin },
   });
-  asha = await signIn('asha');
-  ben = await signIn('ben');
+  asha = (await signIn(app, 'asha')).cookie;
+  ben = (await signIn(app, 'ben')).cookie;
 });
 afterAll(async () => {
   await app.close();
   service.stop();
   await database.drop();
 });
-
-async function signIn(key: string): Promise<string> {
-  const { cookies } = await post('/api/development/sign-in', '', { key });
-  return cookies.map(({ name, value }) => `${name}=${value}`).join('; ');
-}
 
 function post(url: string, cookie: string, payload: object = {}) {
   return app.inject({ method: 'POST', url, headers: { origin: ORIGIN, cookie }, payload });

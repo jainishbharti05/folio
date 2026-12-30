@@ -92,6 +92,11 @@ test('a reminder starts with a time, and needs one', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'New reminder' });
   await expect(dialog.getByText(/^Reminds you (today|tomorrow)/)).toBeVisible();
 
+  const time = await dialog.getByRole('group', { name: 'Time' }).boundingBox();
+  const remove = await dialog.getByRole('button', { name: 'Remove the time' }).boundingBox();
+  if (!time || !remove) throw new Error('The time is not there.');
+  expect(remove.x).toBeGreaterThanOrEqual(time.x + time.width);
+
   // Midnight today is over, whatever time the test runs.
   await dialog.getByRole('radio', { name: 'Today' }).click();
   await dialog.getByRole('spinbutton', { name: /hour/ }).click();

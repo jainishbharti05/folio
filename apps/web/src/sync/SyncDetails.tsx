@@ -23,7 +23,7 @@ const EXPLANATIONS: Record<ConnectionState, string> = {
 
 export function SyncDetails() {
   const { account, sync } = useNotes();
-  const { connection, lastSyncedAt, unsentPages } = useSyncStatus();
+  const { connection, lastSyncedAt, unsentPages, unsentImages } = useSyncStatus();
   const unsent = usePages().filter((page) => unsentPages.has(page.id));
   const hasUnsentTasks = account.workspaces.some(({ id }) => unsentPages.has(id));
   const now = useNow();
@@ -54,6 +54,11 @@ export function SyncDetails() {
           </ul>
           {unsent.length > SHOWN_NOTES && (
             <p className={styles.soft}>and {unsent.length - SHOWN_NOTES} more</p>
+          )}
+          {unsentImages.length > 0 && (
+            <p className={styles.soft}>
+              {unsentImages.length === 1 ? '1 image' : `${unsentImages.length} images`} to upload
+            </p>
           )}
         </section>
       )}

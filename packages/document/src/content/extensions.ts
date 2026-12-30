@@ -6,6 +6,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { Callout } from './callout';
 import { highlighter } from './code-languages';
 import { Drawing } from './drawing';
+import { Image } from './image';
 import { ColoredText, Highlight } from './marks';
 import { createTable, TABLE_PARTS } from './table';
 import { Task, TaskList } from './task';
@@ -15,6 +16,7 @@ export interface BlockViews {
   callout?: NodeViewRenderer;
   codeBlock?: NodeViewRenderer;
   drawing?: NodeViewRenderer;
+  image?: NodeViewRenderer;
   table?: NodeViewRenderer;
   task?: NodeViewRenderer;
 }
@@ -48,6 +50,7 @@ export function contentExtensions(views: BlockViews = {}): Extensions {
     DetailsSummary,
     DetailsContent,
     withView(Drawing, views.drawing),
+    withView(Image, views.image),
     createTable(views.table),
     ...TABLE_PARTS,
     withView(CodeBlockLowlight, views.codeBlock).configure({

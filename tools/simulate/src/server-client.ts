@@ -31,10 +31,15 @@ export class ServerClient {
   }
 
   request(path: string, cookie: string, body?: unknown): Promise<Response> {
-    return fetch(`http://127.0.0.1:${this.getPort()}${path}`, {
-      headers: { cookie, origin: ORIGIN, 'content-type': 'application/json' },
+    return this.fetch(path, cookie, {
+      headers: { 'content-type': 'application/json' },
       ...(body !== undefined && { method: 'POST', body: JSON.stringify(body) }),
     });
+  }
+
+  fetch(path: string, cookie: string, init: RequestInit = {}): Promise<Response> {
+    const headers = { ...(init.headers as Record<string, string>), cookie, origin: ORIGIN };
+    return fetch(`http://127.0.0.1:${this.getPort()}${path}`, { ...init, headers });
   }
 
   openSocket(cookie: string): WebSocket {
