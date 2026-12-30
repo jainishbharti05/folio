@@ -27,6 +27,7 @@ test('notes from before syncing are kept, and all count as unsent', async () => 
     title: 'Trip',
     people: [],
     post: null,
+    isPinned: false,
     headTag: null,
   });
   const updates = await store.db.getAllFromIndex('updates', 'byPage', 'trip');

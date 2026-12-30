@@ -1,0 +1,35 @@
+.heading {
+  outline-offset: 4px;
+}
+
+.hint {
+  color: var(--ink-soft);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--hair);
+}
+
+.cover {
+  width: 40px;
+  height: 50px;
+  border-radius: 3px 7px 7px 3px;
+}
+
+.text strong {
+  display: block;
+  font: 600 var(--text-row) var(--sans);
+  overflow-wrap: anywhere;
+}
+
+.text p {
+  color: var(--ink-soft);
+}

@@ -9,16 +9,20 @@ import {
   FolderInput,
   LogOut,
   PenLine,
+  Pin,
+  PinOff,
   Trash2,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useBlogDialogs } from '../../blog/BlogDialogs';
 import { canEdit, useIsBlogPost } from '../../data/access';
+import { useNotes } from '../../data/NotesProvider';
 import { useWorkspaceOf } from '../../data/workspaces';
 import { pageTitle } from '../../data/page-title';
 import { useCreateNote } from '../../data/useCreateNote';
 import { IconButton } from '../../design/Button';
 import { Menu, MenuItem } from '../../design/Menu';
+import { useNotice } from '../../design/Notice';
 import { LeaveDialog } from '../../sharing/LeaveDialog';
 import { MoveDialog } from './MoveDialog';
 import { useNoteActions } from './useNoteActions';
@@ -28,7 +32,14 @@ export function NoteMenu({ page }: { page: Page }) {
   const workspace = useWorkspaceOf(page);
   if (!workspace) return <GuestMenu page={page} />;
   // Where a note goes in its workspace is up to the people who can write there.
-  return canEdit(workspace) ? <MemberMenu page={page} /> : null;
+  if (!canEdit(workspace)) {
+    return (
+      <ActionsMenu page={page}>
+        <PinItem page={page} />
+      </ActionsMenu>
+    );
+  }
+  return <MemberMenu page={page} />;
 }
 
 /** For a note that is shared on its own. Its place belongs to the workspace it is from. */
@@ -37,6 +48,7 @@ function GuestMenu({ page }: { page: Page }) {
   return (
     <>
       <ActionsMenu page={page}>
+        <PinItem page={page} />
         <MenuItem icon={<LogOut size={18} />} danger onAction={() => setLeaving(true)}>
           Leave this note
         </MenuItem>
@@ -70,6 +82,26 @@ function ActionsMenu({ page, children }: { page: Page; children: ReactNode }) {
   );
 }
 
+/** A pin is personal, so everyone who can open the note has this. */
+function PinItem({ page }: { page: Page }) {
+  const { list } = useNotes();
+  const showNotice = useNotice();
+  const { isPinned } = page;
+  const change = async () => {
+    await list.setPinned(page.id, !isPinned);
+    // The list may not be on the screen.
+    if (!isPinned) showNotice({ text: `Pinned "${pageTitle(page)}" to the top of Notes` });
+  };
+  return (
+    <MenuItem
+      icon={isPinned ? <PinOff size={18} /> : <Pin size={18} />}
+      onAction={() => void change()}
+    >
+      {isPinned ? 'Unpin' : 'Pin to top'}
+    </MenuItem>
+  );
+}
+
 function MemberMenu({ page }: { page: Page }) {
   const createNote = useCreateNote();
   const { moveUp, moveDown, moveTo, remove } = useNoteActions(page);
@@ -96,6 +128,7 @@ function MemberMenu({ page }: { page: Page }) {
             >
               New drawing inside
             </MenuItem>
+            <PinItem page={page} />
             <MenuItem
               icon={<ArrowUp size={18} />}
               isDisabled={!moveUp}

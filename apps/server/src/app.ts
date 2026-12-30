@@ -52,9 +52,8 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
     },
   });
   const onListChange = (pageId: string) => sync.announceListChange(pageId);
-  registerPageRoutes(app, { db, onListChange });
-
   const announceTo = (userIds: string[]) => sync.announceTo(userIds);
+  registerPageRoutes(app, { db, onListChange, announceTo });
   registerSharingRoutes(app, { db, announceTo });
   registerTeamRoutes(app, { db, announceTo });
   const onTeamJoined = async (teamId: string) => announceTo(await listPeopleAround(db, teamId));

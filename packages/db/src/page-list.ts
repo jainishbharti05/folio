@@ -21,6 +21,8 @@ export interface PageRow {
   cover: unknown;
   schemaVersion: number;
   role: AccessRole;
+  /** By this person. Nobody else sees it. */
+  isPinned: boolean;
   createdAt: Date;
   updatedAt: Date;
   /** Changes with every stored edit and every compaction. Equal tags mean nothing new. */
@@ -47,6 +49,9 @@ export async function listPages(db: Database, userId: string): Promise<PageRow[]
       p.id, p.workspace_id AS "workspaceId", p.parent_id AS "parentId", p.sort_key AS "sortKey",
       p.kind, p.title, p.preview, p.cover, p.schema_version AS "schemaVersion",
       access.role, p.created_at AS "createdAt", p.updated_at AS "updatedAt",
+      EXISTS (
+        SELECT 1 FROM page_pins WHERE page_id = p.id AND user_id = ${userId}
+      ) AS "isPinned",
       concat_ws('-', coalesce(s.generation, 0), u.count, u.last) AS "headTag",
       coalesce(shared.people, '[]') AS people,
       post.public_id AS "publicId", post.slug, revision.created_at AS "publishedAt",

@@ -29,6 +29,11 @@
   font: 650 16px/24px var(--sans);
 }
 
+/* On a phone there is no sidebar, which has it otherwise. */
+.theme {
+  display: none;
+}
+
 .empty p {
   max-width: 46ch;
   margin-bottom: 18px;
@@ -47,6 +52,12 @@
 
   .status {
     position: static;
+    display: flex;
+    align-items: center;
+  }
+
+  .theme {
+    display: block;
   }
 }
 

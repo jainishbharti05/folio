@@ -26,3 +26,4 @@
 | 22 | [Posts are rendered by a small function of our own](0022-own-post-renderer.md) | Changes the plan |
 | 23 | [Notes are shared with people by address, and with everyone by one public link](0023-sharing-with-people.md) | Follows your later message |
 | 24 | [The share dialog suggests everyone with an account](0024-suggest-everyone-with-an-account.md) | Follows your later message |
+| 25 | [Deleted notes stay on the device while they can be restored](0025-deleted-notes-stay-on-the-device.md) | New decision |

@@ -53,7 +53,15 @@ export function NoteList() {
   const now = useNow();
   const createNote = useCreateNote();
   const newestFirst = pages.toSorted((a, b) => b.updatedAt - a.updatedAt);
-  const groups = Map.groupBy(newestFirst, (page) => groupByEdited(page.updatedAt, now));
+  const groups = [
+    ...Map.groupBy(newestFirst, (page) =>
+      page.isPinned ? 'Pinned' : groupByEdited(page.updatedAt, now),
+    ),
+  ];
+  // The others are in order already.
+  const pinnedFirst = groups.toSorted(
+    ([a], [b]) => Number(b === 'Pinned') - Number(a === 'Pinned'),
+  );
 
   return (
     <>
@@ -94,7 +102,7 @@ export function NoteList() {
       {pages.length === 0 && filter === 'shared' && (
         <p className={styles.none}>Notes people share with you appear here.</p>
       )}
-      {[...groups].map(([name, notes]) => (
+      {pinnedFirst.map(([name, notes]) => (
         <section key={name} className={styles.group}>
           <h2>{name}</h2>
           <ul>

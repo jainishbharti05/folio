@@ -8,7 +8,7 @@ import {
   withDescendants,
   type PagePosition,
 } from './page-tree';
-import type { Page, PageKind } from './schema';
+import type { DeletedPage, Page, PageKind } from './schema';
 
 export interface PageListTools {
   newId: () => string;
@@ -30,6 +30,8 @@ interface Outcome {
   rows: Page[];
   change: PageChange;
   firstState?: Uint8Array;
+  /** The page can be restored from now on, or it was. */
+  deletedPage?: DeletedPage | 'restored';
 }
 
 /**
@@ -42,6 +44,7 @@ export class PageList {
   readonly #listeners = new Set<() => void>();
   readonly #stopListening: () => void;
   #pages: readonly Page[] = [];
+  #deletedPages: readonly DeletedPage[] = [];
   #reloading: Promise<void>;
 
   private constructor(store: LocalStore, tools: PageListTools) {
@@ -61,6 +64,9 @@ export class PageList {
 
   /** Notes, drawings and posts that are not deleted. A new array after every change. */
   readonly getPages = (): readonly Page[] => this.#pages;
+
+  /** What can be restored, the latest first. A new array after every change. */
+  readonly getDeletedPages = (): readonly DeletedPage[] => this.#deletedPages;
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
@@ -87,6 +93,7 @@ export class PageList {
         preview: '',
         cover,
         role,
+        isPinned: false,
         people: [],
         post: null,
         createdAt: now,
@@ -121,19 +128,49 @@ export class PageList {
 
   /** Deletes the page and the pages inside it. `restore` brings back the same set. */
   async delete(pageId: string): Promise<void> {
-    await this.#apply((pages) => ({
-      rows: withDescendants(pages, pageId).map((page) => ({ ...page, deletedWith: pageId })),
-      change: { type: 'delete', pageId },
-    }));
+    await this.#apply((pages) => {
+      const removed = withDescendants(pages, pageId);
+      const page = removed.find(({ id }) => id === pageId);
+      if (!page) return null;
+      const { workspaceId, kind, title, cover } = page;
+      return {
+        rows: removed.map((row) => ({ ...row, deletedWith: pageId })),
+        change: { type: 'delete', pageId },
+        deletedPage: {
+          id: pageId,
+          workspaceId,
+          kind,
+          title,
+          cover,
+          deletedAt: this.#tools.now(),
+          pagesInside: removed.length - 1,
+        },
+      };
+    });
   }
 
-  async restore(pageId: string): Promise<void> {
-    await this.#apply((_pages, deleted) => ({
-      rows: deleted
-        .filter((page) => page.deletedWith === pageId)
-        .map((page) => ({ ...page, deletedWith: null })),
-      change: { type: 'restore', pageId },
-    }));
+  /** False if this device doesn't have the page. Then it comes back with the next page list. */
+  async restore(pageId: string): Promise<boolean> {
+    let isHere = false;
+    await this.#apply((_pages, deleted) => {
+      const rows = deleted.filter((page) => page.deletedWith === pageId);
+      isHere = rows.length > 0;
+      return {
+        rows: rows.map((page) => ({ ...page, deletedWith: null })),
+        change: { type: 'restore', pageId },
+        deletedPage: 'restored',
+      };
+    });
+    return isHere;
+  }
+
+  /** Keeps a page at the top of this person's list, or no longer. */
+  async setPinned(pageId: string, isPinned: boolean): Promise<void> {
+    await this.#apply((pages) => {
+      const page = pages.find(({ id }) => id === pageId);
+      if (!page || page.isPinned === isPinned) return null;
+      return { rows: [{ ...page, isPinned }], change: { type: 'pin', pageId, isPinned } };
+    });
   }
 
   close(): void {
@@ -146,7 +183,10 @@ export class PageList {
    * the list, so the decision never uses the copy in memory.
    */
   async #apply(decide: (pages: Page[], deleted: Page[]) => Outcome | null): Promise<boolean> {
-    const transaction = this.#store.db.transaction(['pages', 'updates', 'commands'], 'readwrite');
+    const transaction = this.#store.db.transaction(
+      ['pages', 'updates', 'commands', 'deletedPages'],
+      'readwrite',
+    );
     const rows = (await transaction.objectStore('pages').getAll()).filter(isShown);
     const outcome = decide(
       rows.filter((page) => page.deletedWith === null),
@@ -154,7 +194,7 @@ export class PageList {
     );
     if (!outcome) return false;
 
-    const { change, firstState } = outcome;
+    const { change, firstState, deletedPage } = outcome;
     const writes: Promise<unknown>[] = outcome.rows.map((page) =>
       transaction.objectStore('pages').put(page),
     );
@@ -163,6 +203,14 @@ export class PageList {
       const { pageId } = change;
       writes.push(
         transaction.objectStore('updates').add({ pageId, update: firstState, unsentIn: pageId }),
+      );
+    }
+    if (deletedPage) {
+      const deletedPages = transaction.objectStore('deletedPages');
+      writes.push(
+        deletedPage === 'restored'
+          ? deletedPages.delete(change.pageId)
+          : deletedPages.put(deletedPage),
       );
     }
     await Promise.all([...writes, transaction.done]);
@@ -174,7 +222,12 @@ export class PageList {
   }
 
   async #reload(): Promise<void> {
-    const rows = await this.#store.db.getAll('pages');
+    const transaction = this.#store.db.transaction(['pages', 'deletedPages']);
+    const [rows, deletedPages] = await Promise.all([
+      transaction.objectStore('pages').getAll(),
+      transaction.objectStore('deletedPages').getAll(),
+    ]);
+    this.#deletedPages = deletedPages.sort((a, b) => b.deletedAt - a.deletedAt);
     this.#pages = rows.filter((page) => isShown(page) && page.deletedWith === null);
     for (const listener of this.#listeners) listener();
   }

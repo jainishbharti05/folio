@@ -37,7 +37,7 @@ flowchart LR
 | Web app | Renders pages, applies edits locally, stores them, syncs in the background | Decide who may do what |
 | Service worker | Makes the app open offline, receives push messages | Sync documents |
 | `server` | Sign-in, HTTP API, sync rooms, role checks, public posts | Scheduled work |
-| `worker` | Rebuilds task and title rows, compacts, sends reminders, cleans up images | Accept user requests |
+| `worker` | Rebuilds task and title rows, compacts, sends reminders, cleans up images and notes deleted 30 days ago | Accept user requests |
 | Postgres | The record of truth for everything except image files and post HTML | |
 | Redis | Passes edits and presence between server instances quickly | Hold anything that cannot be lost |
 | Object store | Images, published HTML | |

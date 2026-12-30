@@ -5,10 +5,10 @@ import './design/base.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
-import { applyTheme, readTheme } from './design/theme';
+import { applyTheme } from './design/theme';
 import { keepAppOnDevice } from './update/app-version';
 
-applyTheme(readTheme());
+applyTheme();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no element with the id "root".');

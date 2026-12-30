@@ -1,7 +1,8 @@
 import { coverSchema, DEFAULT_COVER } from '@folio/document';
-import type { ListedPage } from '@folio/protocol';
+import type { ListedDeletedPage, ListedPage, PageListing } from '@folio/protocol';
+import type { IDBPObjectStore, StoreNames } from 'idb';
 import type { LocalStore } from '../local-store';
-import type { Page } from '../schema';
+import type { DeletedPage, LocalSchema, Page } from '../schema';
 
 export interface ListDifference {
   /** Pages with content on the server that this device doesn't have yet. */
@@ -18,7 +19,7 @@ export interface ListDifference {
  */
 export async function applyServerList(
   store: LocalStore,
-  listed: readonly ListedPage[],
+  { pages: listed, deletedPages }: Pick<PageListing, 'pages' | 'deletedPages'>,
 ): Promise<ListDifference | null> {
   const transaction = store.db.transaction(PAGE_STORES, 'readwrite');
   const pages = transaction.objectStore('pages');
@@ -27,9 +28,10 @@ export async function applyServerList(
   if ((await transaction.objectStore('commands').count()) > 0) return null;
 
   const local = new Map((await pages.getAll()).map((page) => [page.id, page]));
+  const canRestore = deletedPages.map((page) => toDeletedPage(page, local.get(page.id)));
   const behind: ListedPage[] = [];
   const refused: string[] = [];
-  let changed = false;
+  let changed = await replaceDeletedPages(transaction.objectStore('deletedPages'), canRestore);
   for (const page of listed) {
     const known = local.get(page.id);
     local.delete(page.id);
@@ -49,6 +51,39 @@ export async function applyServerList(
   if (changed) store.publish({ type: 'pages-changed' });
   const missing = [...local.values()].filter((page) => page.deletedWith === null);
   return { behind, missing: missing.map((page) => page.id), refused };
+}
+
+type DeletedPageStore = IDBPObjectStore<
+  LocalSchema,
+  ArrayLike<StoreNames<LocalSchema>>,
+  'deletedPages',
+  'readwrite'
+>;
+
+/** True if anything is different now. */
+async function replaceDeletedPages(
+  store: DeletedPageStore,
+  next: readonly DeletedPage[],
+): Promise<boolean> {
+  const byId = (a: DeletedPage, b: DeletedPage) => a.id.localeCompare(b.id);
+  const before = await store.getAll();
+  if (JSON.stringify(before.sort(byId)) === JSON.stringify(next.toSorted(byId))) return false;
+  await store.clear();
+  for (const page of next) await store.put(page);
+  return true;
+}
+
+/** Its last words may never have reached the server, so what is here names it better. */
+function toDeletedPage(page: ListedDeletedPage, known: Page | undefined): DeletedPage {
+  return {
+    id: page.id,
+    workspaceId: page.workspaceId,
+    kind: page.kind,
+    title: known?.title ?? page.title,
+    cover: known?.cover ?? coverSchema.safeParse(page.cover).data ?? DEFAULT_COVER,
+    deletedAt: Date.parse(page.deletedAt),
+    pagesInside: page.pagesInside,
+  };
 }
 
 /** The content on this device is newer than the server's copy of its title and first words. */
@@ -74,6 +109,7 @@ function toLocalPage(
       : page.schemaVersion,
     ...summary,
     role: page.role,
+    isPinned: page.isPinned,
     people: page.people,
     post: page.post && {
       ...page.post,
@@ -99,14 +135,18 @@ export async function saveHeadTag(
 }
 
 /** Everything that belongs to a page, and the changes that wait. */
-const PAGE_STORES = ['pages', 'updates', 'commands', 'tasks', 'images'] as const;
+const PAGE_STORES = ['pages', 'updates', 'commands', 'tasks', 'images', 'deletedPages'] as const;
 
-/** Deleted pages stay for Undo until the app is opened again. */
+/**
+ * Deleted pages stay for as long as they can be restored. They may have edits that the server
+ * doesn't have, and this way they come back without a connection too.
+ */
 export async function forgetDeletedPages(store: LocalStore): Promise<void> {
   const transaction = store.db.transaction(PAGE_STORES, 'readwrite');
   if ((await transaction.objectStore('commands').count()) > 0) return;
+  const canRestore = new Set(await transaction.objectStore('deletedPages').getAllKeys());
   for await (const row of transaction.objectStore('pages')) {
-    if (row.value.deletedWith === null) continue;
+    if (row.value.deletedWith === null || canRestore.has(row.value.deletedWith)) continue;
     const updates = transaction.objectStore('updates').index('byPage');
     for await (const update of updates.iterate(row.value.id)) await update.delete();
     const images = transaction.objectStore('images').index('byPage');
