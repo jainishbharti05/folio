@@ -1,6 +1,5 @@
 import { sql } from 'kysely';
 import type { Database } from './database';
-import { revokeInvitesOfFormerOwners } from './invites';
 import { lockTrees } from './page-commands';
 import { queueTaskPages } from './task-pages';
 
@@ -56,7 +55,6 @@ export async function movePageToWorkspace(
         sort_key = CASE WHEN id = ${pageId} THEN ${sortKey} ELSE sort_key END
       WHERE id IN (SELECT id FROM inside)
     `.execute(trx);
-    await revokeInvitesOfFormerOwners(trx, workspaceId);
     await queueTaskPages(trx, workspaceId);
     return true;
   });

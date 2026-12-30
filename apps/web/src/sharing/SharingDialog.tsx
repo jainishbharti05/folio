@@ -4,8 +4,10 @@ import { useNotes } from '../data/NotesProvider';
 import { useSyncStatus } from '../data/useSyncStatus';
 import { Button } from '../design/Button';
 import { Dialog } from '../design/Dialog';
+import { AddPeople } from './AddPeople';
 import { InviteLinks } from './InviteLinks';
 import { PeopleList, type ListedPerson } from './PeopleList';
+import { PublicLink } from './PublicLink';
 import styles from './Sharing.module.css';
 import { useSharing } from './useSharing';
 
@@ -14,28 +16,33 @@ interface SharingDialogProps {
   place: SharedPlace;
   /** Shown until the server has answered. The names are on this device, the addresses aren't. */
   known: readonly ListedPerson[];
-  /** Above the people. It gets the newest list. */
-  describe: (people: readonly ListedPerson[]) => ReactNode;
+  /** Above the people. It gets the newest list, and if anyone with the link can read it too. */
+  describe: (people: readonly ListedPerson[], isPublic: boolean) => ReactNode;
+  /** This person just allowed or refused Google contacts, and goes on here. */
+  isBackFromGoogle: boolean;
   /** Below the links. */
   children?: ReactNode;
   onClose: () => void;
 }
 
-/** For owners: who can open something, what they may do, and links that let more people in. */
+/** For owners: who can open something, what they may do, and how more people get in. */
 export function SharingDialog({
   title,
   place,
   known,
   describe,
+  isBackFromGoogle,
   children,
   onClose,
 }: SharingDialogProps) {
   const { account } = useNotes();
-  const { sharing, newLink, hasFailed, isBusy, setRole, createLink, revokeLink } =
-    useSharing(place);
+  const tools = useSharing(place);
+  const { sharing, hasFailed, isBusy } = tools;
   const isOffline = useSyncStatus().connection === 'offline';
   const isOff = isOffline || isBusy || !sharing;
   const people = sharing?.people ?? known;
+  const waiting = sharing?.waiting ?? [];
+  const publicPath = sharing?.publicPath ?? null;
 
   return (
     <Dialog
@@ -51,18 +58,39 @@ export function SharingDialog({
           The server didn&apos;t answer, so nothing changed. Try again.
         </p>
       )}
+      <AddPeople
+        place={place}
+        taken={[...(sharing?.people ?? []), ...waiting].map(({ email }) => email.toLowerCase())}
+        isOffline={isOffline}
+        isDisabled={isOff}
+        isBackFromGoogle={isBackFromGoogle}
+        onAdd={tools.addPerson}
+      />
       <section className={styles.section}>
         <h3>People</h3>
-        {describe(people)}
-        <PeopleList people={people} myId={account.user.id} isDisabled={isOff} onChange={setRole} />
+        {describe(people, publicPath !== null)}
+        <PeopleList
+          people={people}
+          myId={account.user.id}
+          isDisabled={isOff}
+          onChange={tools.setRole}
+          waiting={waiting}
+          onChangeWaiting={(email, role) =>
+            role ? void tools.addPerson(email, role) : tools.stopWaitingFor(email)
+          }
+        />
       </section>
-      <InviteLinks
-        invites={sharing?.invites ?? []}
-        newLink={newLink}
-        isDisabled={isOff}
-        onCreate={createLink}
-        onRevoke={revokeLink}
-      />
+      {place.type === 'page' ? (
+        <PublicLink path={publicPath} isDisabled={isOff} onChange={tools.setPublicLink} />
+      ) : (
+        <InviteLinks
+          invites={sharing?.invites ?? []}
+          newLink={tools.newLink}
+          isDisabled={isOff}
+          onCreate={tools.createLink}
+          onRevoke={tools.revokeLink}
+        />
+      )}
       {children}
     </Dialog>
   );

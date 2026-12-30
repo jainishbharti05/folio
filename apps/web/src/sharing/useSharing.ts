@@ -1,17 +1,21 @@
-import type { CreatedInvite, LinkRole, Role, Sharing } from '@folio/protocol';
+import type { AddedPerson, CreatedInvite, GuestRole, Role, Sharing } from '@folio/protocol';
 import { useEffect, useMemo, useState } from 'react';
 import { inviteApi, sharingApi, type SharedPlace } from '../data/api';
 
 export interface SharingTools {
   /** Null until the server has answered. */
   sharing: Sharing | null;
-  /** The link that was just made. Its address is shown only now. */
+  /** The link to a team that was just made. Its address is shown only now. */
   newLink: CreatedInvite | null;
   /** The last change or question didn't reach the server. */
   hasFailed: boolean;
   isBusy: boolean;
+  /** Null if it didn't work. */
+  addPerson: (email: string, role: GuestRole) => Promise<AddedPerson | null>;
+  stopWaitingFor: (email: string) => void;
   setRole: (userId: string, role: Role | null) => void;
-  createLink: (role: LinkRole) => void;
+  setPublicLink: (isOn: boolean) => void;
+  createLink: (role: GuestRole) => void;
   revokeLink: (inviteId: string) => void;
 }
 
@@ -34,13 +38,19 @@ export function useSharing({ type, id }: SharedPlace): SharingTools {
     };
   }, [place]);
 
-  const run = (change: () => Promise<unknown>) => {
+  const run = async <Result>(change: () => Promise<Result>): Promise<Result | null> => {
     setIsBusy(true);
     setHasFailed(false);
-    change()
-      .then(async () => setSharing(await sharingApi.read(place)))
-      .catch(() => setHasFailed(true))
-      .finally(() => setIsBusy(false));
+    try {
+      const result = await change();
+      setSharing(await sharingApi.read(place));
+      return result;
+    } catch {
+      setHasFailed(true);
+      return null;
+    } finally {
+      setIsBusy(false);
+    }
   };
 
   return {
@@ -48,10 +58,13 @@ export function useSharing({ type, id }: SharedPlace): SharingTools {
     newLink,
     hasFailed,
     isBusy,
-    setRole: (userId, role) => run(() => sharingApi.setRole(place, userId, role)),
-    createLink: (role) => run(async () => setNewLink(await sharingApi.createLink(place, role))),
+    addPerson: (email, role) => run(() => sharingApi.add(place, email, role)),
+    stopWaitingFor: (email) => void run(() => sharingApi.stopWaitingFor(place, email)),
+    setRole: (userId, role) => void run(() => sharingApi.setRole(place, userId, role)),
+    setPublicLink: (isOn) => void run(() => sharingApi.setPublicLink(id, isOn)),
+    createLink: (role) => void run(async () => setNewLink(await inviteApi.create(id, role))),
     revokeLink: (inviteId) =>
-      run(async () => {
+      void run(async () => {
         await inviteApi.revoke(inviteId);
         if (newLink?.id === inviteId) setNewLink(null);
       }),

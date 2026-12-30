@@ -1,9 +1,11 @@
 import type { Cover } from '@folio/document';
 import {
   accountSchema,
+  addedPersonSchema,
   createdInviteSchema,
   createdTeamSchema,
   postCheckSchema,
+  GOOGLE_CONTACT_SCOPES,
   inviteOfferSchema,
   joinedSchema,
   sharingSchema,
@@ -14,11 +16,12 @@ import {
   pushTestResultSchema,
   signInOptionsSchema,
   signInRedirectSchema,
+  suggestedPeopleSchema,
   type Account,
+  type AddedPerson,
   type CreatedInvite,
   type InviteOffer,
-  type Joined,
-  type LinkRole,
+  type GuestRole,
   type PostCheck,
   type Role,
   type Sharing,
@@ -27,6 +30,7 @@ import {
   type PushTestResult,
   type SignInOptions,
   type SignInProvider,
+  type SuggestedPeople,
   SYNC_PATH,
 } from '@folio/protocol';
 import { createImageApi, SignedOut, type ServerApi } from '@folio/sync-client';
@@ -127,8 +131,35 @@ export const sharingApi = {
   setRole: async (place: SharedPlace, userId: string, role: Role | null): Promise<void> => {
     await sendSignedIn(`${pathOf(place)}/people/${userId}`, { role });
   },
-  createLink: async (place: SharedPlace, role: LinkRole): Promise<CreatedInvite> =>
-    createdInviteSchema.parse(await sendSignedIn(`${pathOf(place)}/invites`, { role })),
+  /** Someone without an account gets in when they sign in with this address. */
+  add: async (place: SharedPlace, email: string, role: GuestRole): Promise<AddedPerson> =>
+    addedPersonSchema.parse(await sendSignedIn(`${pathOf(place)}/people`, { email, role })).result,
+  stopWaitingFor: async (place: SharedPlace, email: string): Promise<void> => {
+    await sendSignedIn(`${pathOf(place)}/waiting/remove`, { email });
+  },
+  /** While it is on, anyone with the address can read the note. */
+  setPublicLink: async (pageId: string, isOn: boolean): Promise<void> => {
+    await sendSignedIn(`/api/pages/${pageId}/public-link`, { isOn });
+  },
+};
+
+/** Who someone may want to share with. */
+export const peopleApi = {
+  search: async (query: string): Promise<SuggestedPeople> =>
+    suggestedPeopleSchema.parse(await sendSignedIn('/api/people/search', { query })),
+  /** The address where Google asks for the permission. It sends people back to `returnTo`. */
+  askForGoogleContacts: async (returnTo: string): Promise<string> => {
+    const answer = await sendSignedIn('/api/auth/link-social', {
+      provider: 'google',
+      scopes: GOOGLE_CONTACT_SCOPES,
+      // Only with both does Google let the server go on reading them after an hour.
+      additionalParams: { access_type: 'offline', prompt: 'consent' },
+      callbackURL: returnTo,
+      errorCallbackURL: returnTo,
+      disableRedirect: true,
+    });
+    return signInRedirectSchema.parse(answer).url;
+  },
 };
 
 export const teamApi = {
@@ -164,15 +195,19 @@ export const blogApi = {
   },
 };
 
+/** Links that let people join a team. */
 export const inviteApi = {
+  create: async (teamId: string, role: GuestRole): Promise<CreatedInvite> =>
+    createdInviteSchema.parse(await sendSignedIn(`/api/teams/${teamId}/invites`, { role })),
   /** Works without being signed in. */
   look: async (token: string): Promise<InviteOffer> => {
     const response = await send('/api/invites/look', { token });
     if (!response.ok) throw new ServerUnavailable(`The server answered ${response.status}.`);
     return inviteOfferSchema.parse(await response.json());
   },
-  accept: async (token: string): Promise<Joined> =>
-    joinedSchema.parse(await sendSignedIn('/api/invites/accept', { token })),
+  /** Returns the id of the team. */
+  accept: async (token: string): Promise<string> =>
+    joinedSchema.parse(await sendSignedIn('/api/invites/accept', { token })).teamId,
   revoke: async (inviteId: string): Promise<void> => {
     await sendSignedIn(`/api/invites/${inviteId}/revoke`, {});
   },

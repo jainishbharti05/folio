@@ -1,27 +1,20 @@
-import {
-  acceptInvite,
-  findInvite,
-  findInviteTarget,
-  revokeInvite,
-  type Database,
-  type InviteTarget,
-} from '@folio/db';
-import { inviteTokenSchema, type InviteOffer, type Joined } from '@folio/protocol';
+import { acceptInvite, findInvite, findInvitedTeam, revokeInvite, type Database } from '@folio/db';
+import { inviteTokenSchema, type InviteOffer } from '@folio/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { requirePageRole, requireTeamRole, requireUser } from './access';
+import { requireTeamRole, requireUser } from './access';
 import { Attempts } from './attempts';
 import { hashInviteToken } from './invite-token';
 
 interface InviteRoutesOptions {
   db: Database;
-  onJoined: (target: InviteTarget) => Promise<void>;
+  onJoined: (teamId: string) => Promise<void>;
 }
 
 const FAILURES_PER_MINUTE = 20;
 const paramsSchema = z.object({ inviteId: z.guid() });
 
-/** What happens with a link after it was made: looking at it, accepting it, and revoking it. */
+/** What happens with a link to a team after it was made: looking at it, accepting it, and revoking it. */
 export function registerInviteRoutes(
   app: FastifyInstance,
   { db, onJoined }: InviteRoutesOptions,
@@ -50,25 +43,25 @@ export function registerInviteRoutes(
         attempts.failed(request.ip);
         return { state: 'unknown' };
       }
-      const { target, name, cover, role, invitedBy, isOpen } = invite;
+      const { name, cover, role, invitedBy, isOpen } = invite;
       if (!isOpen) return { state: 'ended', invitedBy };
-      return { state: 'open', type: target.type, name, cover, role, invitedBy };
+      return { state: 'open', name, cover, role, invitedBy };
     },
   );
 
   app.post(
     '/api/invites/accept',
     { config: { access: 'signed-in' } },
-    async (request, reply): Promise<Joined> => {
+    async (request, reply): Promise<{ teamId: string }> => {
       const hash = await readToken(request, reply);
       if (!hash) return reply;
-      const target = await acceptInvite(db, hash, requireUser(request).id);
-      if (!target) {
+      const teamId = await acceptInvite(db, hash, requireUser(request).id);
+      if (!teamId) {
         attempts.failed(request.ip);
         return reply.code(410).send({ error: 'This link no longer works.' });
       }
-      await onJoined(target);
-      return target;
+      await onJoined(teamId);
+      return { teamId };
     },
   );
 
@@ -77,10 +70,9 @@ export function registerInviteRoutes(
     { config: { access: 'signed-in' } },
     async (request, reply) => {
       const params = paramsSchema.safeParse(request.params);
-      const target = params.success ? await findInviteTarget(db, params.data.inviteId) : null;
-      if (!params.success || !target) return reply.code(404).send({ error: 'No such link.' });
-      const requireRole = target.type === 'page' ? requirePageRole : requireTeamRole;
-      if (!(await requireRole(db, request, reply, target.id, 'owner'))) return reply;
+      const teamId = params.success ? await findInvitedTeam(db, params.data.inviteId) : null;
+      if (!params.success || !teamId) return reply.code(404).send({ error: 'No such link.' });
+      if (!(await requireTeamRole(db, request, reply, teamId, 'owner'))) return reply;
       await revokeInvite(db, params.data.inviteId);
       return {};
     },

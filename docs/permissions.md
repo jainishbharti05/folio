@@ -14,7 +14,7 @@ You have one role per note: the stronger of your workspace role and your role on
 | Change text, tasks, drawings, images, cover | no | yes | yes |
 | Be assigned a task | no | yes | yes |
 | Create, move and delete notes in the workspace | no | team editors | team owners |
-| Share a note, change roles, remove people | no | no | yes |
+| Share a note, turn its public link on or off, change roles, remove people | no | no | yes |
 | Publish, republish, unpublish | no | no | yes |
 | Rename the team, invite members | no | no | team owners |
 | Delete the team | no | no | team owners, after typing its name |
@@ -34,6 +34,7 @@ You have one role per note: the stronger of your workspace role and your role on
 | Every `AWARENESS` | Any role. Name and user id are replaced by the server's. |
 | HTTP routes | One guard for pages, `requirePageRole`, and one for teams, `requireTeamRole`. A test lists all routes and fails if one has neither a guard nor an explicit "public" mark. |
 | Image download | Any role on the image's page |
+| Notes with a public link, `/s/<token>` | The token. No session. Read only. |
 | Page lists | Only workspaces and notes you can open. A guest never learns the names of other notes in the team. |
 | Worker | Rechecks that a reminder's user can still see the page before sending |
 | Client UI | Hides what you cannot do. This is a courtesy, not a check. |
@@ -55,12 +56,42 @@ If you were removed and had nothing unsent, the notes and their local copies are
 
 When someone leaves a team, their notes in it stay. Tasks assigned to them stay, under "No longer in the team" on the overview, so someone can reassign them. A reminder for such a task is not sent.
 
-## Invite links
+## Sharing with a person
 
-- Form: `/invite/<token>`, for one note or one team. The token is 32 random bytes. The database stores only its SHA-256 hash, so a database leak does not leak working links.
-- Role is viewer or editor. To make someone an owner, promote them after they join. A leaked link then can never give away ownership.
+An owner types a name or an address, picks a person, picks **Can view** or **Can edit**, and presses **Share** ([ADR 23](adr/0023-sharing-with-people.md)). It works the same for one note and for a team.
+
+- **They have an account:** the note or team appears in their list at once.
+- **They have none yet:** the address waits in `awaited_people`, and shows in the list as "Hasn't signed in to Folio yet". When someone signs in with that address, they get in and the row goes. An owner can change the role or remove it before.
+- **Only a verified address counts**, both ways. Google and GitHub say if an address is verified.
+- The role is viewer or editor. To make someone an owner, promote them once they are in.
+- Adding someone again never lowers their role.
+- Folio sends no emails. For someone without an account, the dialog shows the address of the note to send them. It leads to the sign-in screen, and back to the note after it.
+
+### Suggestions
+
+While you type, the server looks in two places:
+
+1. **Folio.** People in the teams you own, and guests of your notes. Only owners see addresses, so nobody else is suggested. A person who isn't suggested can still be added by typing the whole address.
+2. **Your Google contacts**, after you press **Connect Google contacts** and allow it. That covers saved contacts and people you only wrote emails to. Google has no way to search all Google accounts.
+
+Folio asks for read access to both lists, looks up what you type, and stores nothing of the answers. Better Auth keeps the token, encrypted, and it never reaches the browser. If Google doesn't answer within 4 seconds, the suggestions from Folio still appear.
+
+## The public link of a note
+
+- Form: `/s/<token>`, with 16 random bytes. **Off by default.** Each note has at most one.
+- Anyone who has it reads the note without an account. It shows the note as it is at that moment, on a page without scripts, in the look of a post.
+- **It is for reading only.** Every edit in Folio has an author, and someone without an account has no name.
+- Turning it off ends it at once. Turning it on again makes a new address, so the old one never comes back.
+- The token is stored as it is, so that an owner can look at the address again. A leak of the database would show the notes themselves, so hiding the token would protect nothing.
+- Search engines are told not to list it, linked sites don't learn the address, and the server's log leaves the token out.
+- It covers this one note, not its subnotes. Teams have no public link.
+
+## Invite links to a team
+
+- Form: `/invite/<token>`. The token is 32 random bytes. The database stores only its SHA-256 hash, so a database leak does not leak working links.
+- Role is viewer or editor. A leaked link can never give away ownership.
 - Valid for 7 days, for any number of people, until revoked.
-- The page shows who invited you, the name of the note or team, and the role, with a sign-in button and an **Accept** button. Opening the link does not join you on its own, so a link preview bot cannot use it.
+- The page shows who invited you, the name of the team, and the role, with a sign-in button and an **Accept** button. Opening the link does not join you on its own, so a link preview bot cannot use it.
 - Accepting adds the signed-in account. **That access is permanent**: it does not end when the link expires or is revoked. An owner can remove the person.
 - Accepting a second link never lowers a role.
 - Attempts are limited to 20 a minute per IP address.

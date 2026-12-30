@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** all four phases are built. It runs on your own computer, not online yet. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. You can share a note by a link, for reading or for editing. A team has its own notes and tasks, which can be assigned to the people in it. A note can be published to a blog as a page that anyone can read, and it stays the same until you republish.
+**Status:** all four phases are built. It runs on your own computer, not online yet. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. You can share a note with people, for reading or for editing, and make a link that anyone can read it with. A team has its own notes and tasks, which can be assigned to the people in it. A note can be published to a blog as a page that anyone can read, and it stays the same until you republish.
 
 ## Run it
 
@@ -27,11 +27,27 @@ If you set up `.env` before images existed, copy the four `S3_` lines from `.env
 
 ### Work on a note as two people
 
-As Asha, open a note, press **Share** and create a link that says **Can edit**. Open the link in a second browser or a private window, continue as Ben and press **Accept**. Open the note in both windows, side by side, and each sees the other's cursor. The same works for a drawing: move a shape in one window and watch it move in the other.
+As Asha, open a note and press **Share**. Type `ben@example.com`, choose it, then **Can edit**, and press **Share**. In a second browser or a private window, continue as Ben, and the note is under Shared with me. Open it in both windows, side by side, and each sees the other's cursor. The same works for a drawing: move a shape in one window and watch it move in the other.
+
+### Let anyone read a note
+
+Press **Share**, then **Create link** under "Anyone with the link". Open the address in a private window: the note is there without signing in. Edit the note and reload, and the change shows. **Turn off** ends the link at once.
+
+### Get suggestions from Google contacts
+
+Without this, Share suggests people from your teams and notes, and takes any whole email address. To search your Google contacts too, all of it free:
+
+1. Set up sign-in with Google, with the steps in `.env.example`.
+2. In the same Google project, enable the **People API**.
+3. Under Google Auth Platform, **Data Access**, add the scopes `contacts.readonly` and `contacts.other.readonly`.
+4. Under **Audience**, add your own Google address as a test user.
+5. Sign in to Folio with Google, open **Share**, and press **Connect Google contacts**.
+
+While the Google project is in testing, Google ends this permission after seven days. The button then comes back.
 
 ### Work as a team
 
-Press **New team** in the sidebar, invite Ben with a link, and write a note in the team. Type `[]` for a task and assign it to Ben. Remove Ben again, and the team's notes disappear from Ben's browser at once.
+Press **New team** in the sidebar, press **Invite and change roles** to add Ben, and write a note in the team. Type `[]` for a task and assign it to Ben. Remove Ben again, and the team's notes disappear from Ben's browser at once.
 
 ### Write a post, or publish a note
 

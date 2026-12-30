@@ -16,7 +16,11 @@ interface ShareDialogProps {
 }
 
 /** For owners of one note. In a team, the members come with the team and only guests are listed. */
-export function ShareDialog({ page, onClose }: ShareDialogProps) {
+export function ShareDialog({
+  page,
+  isBackFromGoogle,
+  onClose,
+}: ShareDialogProps & { isBackFromGoogle: boolean }) {
   const { account } = useNotes();
   const workspace = useWorkspaceOf(page);
   return (
@@ -24,7 +28,8 @@ export function ShareDialog({ page, onClose }: ShareDialogProps) {
       title={`Share "${pageTitle(page)}"`}
       place={{ type: 'page', id: page.id }}
       known={page.people}
-      describe={(people) => {
+      isBackFromGoogle={isBackFromGoogle}
+      describe={(people, isPublic) => {
         if (workspace?.kind === 'team') {
           return (
             <p className={styles.hint}>
@@ -34,7 +39,15 @@ export function ShareDialog({ page, onClose }: ShareDialogProps) {
           );
         }
         const isAlone = people.every(({ id }) => id === account.user.id);
-        return isAlone && <p className={styles.hint}>Only you can open this.</p>;
+        return (
+          isAlone && (
+            <p className={styles.hint}>
+              {isPublic
+                ? 'Only you can change this. Anyone with the link can read it.'
+                : 'Only you can open this.'}
+            </p>
+          )
+        );
       }}
       onClose={onClose}
     >
@@ -43,7 +56,7 @@ export function ShareDialog({ page, onClose }: ShareDialogProps) {
   );
 }
 
-/** Sharing is for people who are named. This is for everyone. */
+/** A link shows the note as it is. This publishes a copy that stays until it is republished. */
 function BlogSection({ page, onLeave }: { page: Page; onLeave: () => void }) {
   const { publish } = useBlogDialogs();
   const isPublic = page.post?.status === 'published';

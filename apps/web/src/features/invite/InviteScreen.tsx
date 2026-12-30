@@ -1,8 +1,7 @@
-import type { Joined } from '@folio/protocol';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { inviteApi } from '../../data/api';
-import { useNotes, usePages } from '../../data/NotesProvider';
+import { useNotes } from '../../data/NotesProvider';
 import { useTeams } from '../../data/workspaces';
 import { Button } from '../../design/Button';
 import { useInviteOffer } from './invite-offer';
@@ -13,14 +12,14 @@ import styles from './InviteScreen.module.css';
 export function InviteScreen({ token }: { token: string }) {
   const { account, sync } = useNotes();
   const offer = useInviteOffer(token);
-  const [joined, setJoined] = useState<Joined | null>(null);
+  const [teamId, setTeamId] = useState<string | null>(null);
   const [state, setState] = useState<'asking' | 'joining' | 'failed'>('asking');
-  useOpenOnceHere(joined);
+  useOpenOnceHere(teamId);
 
   const accept = async () => {
     setState('joining');
     try {
-      setJoined(await inviteApi.accept(token));
+      setTeamId(await inviteApi.accept(token));
       sync.retryNow();
     } catch {
       setState('failed');
@@ -50,17 +49,12 @@ export function InviteScreen({ token }: { token: string }) {
   );
 }
 
-/** What they joined is listed on the server at once, and here a moment later. */
-function useOpenOnceHere(joined: Joined | null): void {
+/** They are in the team on the server at once, and here a moment later. */
+function useOpenOnceHere(teamId: string | null): void {
   const navigate = useNavigate();
-  const isPageHere = usePages().some(({ id }) => id === joined?.id);
-  const isTeamHere = useTeams().some(({ id }) => id === joined?.id);
+  const isHere = useTeams().some(({ id }) => id === teamId);
   useEffect(() => {
-    if (!joined) return;
-    if (isPageHere) {
-      void navigate({ to: '/notes/$pageId', params: { pageId: joined.id }, replace: true });
-    } else if (isTeamHere) {
-      void navigate({ to: '/teams/$teamId', params: { teamId: joined.id }, replace: true });
-    }
-  }, [joined, isPageHere, isTeamHere, navigate]);
+    if (teamId && isHere)
+      void navigate({ to: '/teams/$teamId', params: { teamId }, replace: true });
+  }, [teamId, isHere, navigate]);
 }

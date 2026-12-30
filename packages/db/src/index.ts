@@ -24,13 +24,29 @@ export {
   acceptInvite,
   createInvite,
   findInvite,
-  findInviteTarget,
+  findInvitedTeam,
   listInvites,
   revokeInvite,
   type Invite,
   type InviteOffer,
-  type InviteTarget,
 } from './invites';
+export type { GuestRole, SharedPlace } from './shared-places';
+export {
+  addPerson,
+  claimAwaitedAccess,
+  listAwaitedPeople,
+  stopWaitingFor,
+  type AddedPerson,
+  type AwaitedPerson,
+} from './awaited-people';
+export {
+  findLinkedPage,
+  findPageLink,
+  turnOffPageLink,
+  turnOnPageLink,
+  type LinkedPage,
+} from './page-links';
+export { findGoogleAccount, searchKnownPeople, type KnownPerson } from './known-people';
 export { listPages, listPeopleWithAccess, type PageRow, type PersonWithRole } from './page-list';
 export type { AccessRole, PageKind, WorkspaceKind } from './schema';
 export { movePageToWorkspace, type WorkspaceMove } from './page-move';

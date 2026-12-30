@@ -22,6 +22,8 @@ const PUBLIC = [
   'GET /p/:address',
   'GET /p/files/:publicId/:revisionId/:name',
   'GET /p/fonts/:name',
+  'GET /s/:token',
+  'GET /s/:token/images/:imageId',
 ];
 
 /** They only ever read or change what belongs to the person who asks. */
@@ -29,6 +31,7 @@ const ABOUT_ONESELF = [
   'GET /api/account',
   'GET /api/pages',
   'GET /api/push',
+  'POST /api/people/search',
   'POST /api/push/devices',
   'POST /api/push/devices/:id/remove',
   'POST /api/push/devices/:id/test',
@@ -55,9 +58,17 @@ const PAGE_ROUTES: Record<string, CheckedRoute> = {
   },
   'GET /api/pages/:pageId/images/:imageId': { statuses: [404, 404, 404, 404] },
   'GET /api/pages/:id/sharing': { statuses: [404, 403, 403, 200] },
-  'POST /api/pages/:id/invites': {
+  'POST /api/pages/:id/people': {
     statuses: [404, 403, 403, 200],
-    payload: { role: 'viewer' },
+    payload: { email: 'someone@example.com', role: 'viewer' },
+  },
+  'POST /api/pages/:id/waiting/remove': {
+    statuses: [404, 403, 403, 200],
+    payload: { email: 'someone@example.com' },
+  },
+  'POST /api/pages/:id/public-link': {
+    statuses: [404, 403, 403, 200],
+    payload: { isOn: true },
   },
   'POST /api/pages/:id/people/:userId': {
     statuses: [404, 403, 403, 200],
@@ -69,11 +80,18 @@ const PAGE_ROUTES: Record<string, CheckedRoute> = {
   'POST /api/pages/:id/post/publish': { statuses: [404, 403, 403, 400], payload: {} },
   'POST /api/pages/:id/post/unpublish': { statuses: [404, 403, 403, 200], payload: {} },
   'POST /api/pages/:id/workspace': { statuses: [404, 403, 403, 400], payload: {} },
-  'POST /api/invites/:inviteId/revoke': { statuses: [404, 403, 403, 200], payload: {} },
 };
 
 const TEAM_ROUTES: Record<string, CheckedRoute> = {
   'GET /api/teams/:id/sharing': { statuses: [404, 403, 403, 200] },
+  'POST /api/teams/:id/people': {
+    statuses: [404, 403, 403, 200],
+    payload: { email: 'someone@example.com', role: 'viewer' },
+  },
+  'POST /api/teams/:id/waiting/remove': {
+    statuses: [404, 403, 403, 200],
+    payload: { email: 'someone@example.com' },
+  },
   'POST /api/teams/:id/invites': {
     statuses: [404, 403, 403, 200],
     payload: { role: 'viewer' },
@@ -134,20 +152,17 @@ test('every route is in one of the lists above', () => {
 });
 
 interface Place {
-  type: 'page' | 'team';
   id: string;
   setRole: (userId: string, role: AccessRole) => Promise<unknown>;
   remove: (userId: string) => Promise<unknown>;
 }
 
 const page: Place = {
-  type: 'page',
   id: pageId,
   setRole: (userId, role) => setPageRole(database.db, pageId, userId, role),
   remove: (userId) => changePageMember(database.db, pageId, userId, null),
 };
 const team = (): Place => ({
-  type: 'team',
   id: teamId,
   setRole: (user_id, role) =>
     database.db
@@ -170,7 +185,7 @@ async function checkRoute(place: Place, route: string, check: CheckedRoute): Pro
   const guest = await insertTestUser(db, 'Guest');
   await place.setRole(guest, 'viewer');
   const invite = await createInvite(db, {
-    target: { type: place.type, id: place.id },
+    teamId,
     role: 'viewer',
     createdBy: asha.id,
     tokenHash: randomBytes(32),

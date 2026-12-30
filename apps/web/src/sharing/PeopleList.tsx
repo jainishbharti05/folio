@@ -1,5 +1,5 @@
-import type { Role } from '@folio/protocol';
-import { ChevronDown, Crown, Eye, PenLine, UserMinus } from 'lucide-react';
+import type { GuestRole, Role, WaitingPerson } from '@folio/protocol';
+import { ChevronDown, Crown, Eye, PenLine, UserMinus, type LucideIcon } from 'lucide-react';
 import { ROLE_NAMES } from '../data/access';
 import { Avatar } from '../design/Avatar';
 import { Button } from '../design/Button';
@@ -22,9 +22,19 @@ interface PeopleListProps {
   isDisabled?: boolean;
   /** Null takes the access away. Without this, the roles are only shown. */
   onChange?: (userId: string, role: Role | null) => void;
+  /** Added by their address, and not signed in with it yet. */
+  waiting?: readonly WaitingPerson[];
+  onChangeWaiting?: (email: string, role: GuestRole | null) => void;
 }
 
-export function PeopleList({ people, myId, isDisabled = false, onChange }: PeopleListProps) {
+export function PeopleList({
+  people,
+  myId,
+  isDisabled = false,
+  onChange,
+  waiting = [],
+  onChangeWaiting,
+}: PeopleListProps) {
   return (
     <ul className={styles.people}>
       {people.map((person) => (
@@ -39,7 +49,9 @@ export function PeopleList({ people, myId, isDisabled = false, onChange }: Peopl
           </span>
           {onChange && person.canChange && person.id !== myId ? (
             <RoleMenu
-              person={person}
+              name={person.name}
+              role={person.role}
+              choices={ALL_ROLES}
               isDisabled={isDisabled}
               onChange={(role) => onChange(person.id, role)}
             />
@@ -48,19 +60,41 @@ export function PeopleList({ people, myId, isDisabled = false, onChange }: Peopl
           )}
         </li>
       ))}
+      {waiting.map(({ email, role }) => (
+        <li key={email}>
+          <Avatar name={email} />
+          <span className={styles.person}>
+            <span className={styles.name}>{email}</span>
+            <span className={styles.email}>Hasn&apos;t signed in to Folio yet</span>
+          </span>
+          <RoleMenu
+            name={email}
+            role={role}
+            choices={GUEST_ROLES}
+            isDisabled={isDisabled}
+            onChange={(choice) => onChangeWaiting?.(email, choice)}
+          />
+        </li>
+      ))}
     </ul>
   );
 }
 
-const ROLE_ICONS = { viewer: Eye, editor: PenLine, owner: Crown } as const;
+const ROLE_ICONS: Record<Role, LucideIcon> = { viewer: Eye, editor: PenLine, owner: Crown };
 
-interface RoleMenuProps {
-  person: ListedPerson;
+const GUEST_ROLES = ['viewer', 'editor'] as const;
+const ALL_ROLES = [...GUEST_ROLES, 'owner'] as const;
+
+interface RoleMenuProps<Choice extends Role> {
+  name: string;
+  role: Role;
+  choices: readonly Choice[];
   isDisabled: boolean;
-  onChange: (role: Role | null) => void;
+  onChange: (role: Choice | null) => void;
 }
 
-function RoleMenu({ person: { name, role }, isDisabled, onChange }: RoleMenuProps) {
+function RoleMenu<Choice extends Role>(props: RoleMenuProps<Choice>) {
+  const { name, role, choices, isDisabled, onChange } = props;
   return (
     <Menu
       label={`What ${name} may do`}
@@ -71,8 +105,8 @@ function RoleMenu({ person: { name, role }, isDisabled, onChange }: RoleMenuProp
         </Button>
       }
     >
-      {(['viewer', 'editor', 'owner'] as const).map((choice) => {
-        const Icon = ROLE_ICONS[choice];
+      {choices.map((choice) => {
+        const Icon: LucideIcon = ROLE_ICONS[choice];
         return (
           <MenuItem
             key={choice}

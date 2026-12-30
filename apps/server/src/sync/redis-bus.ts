@@ -28,6 +28,27 @@ export function createRedisBus(url: string, log: FastifyBaseLogger): Bus {
     for (const listener of listeners) listener();
   };
 
+  /** The client keeps a subscription over a lost connection only once Redis has confirmed it. */
+  const unconfirmed = new Set<() => Promise<void>>();
+  /** Listens from now on, or as soon as there is a connection. Returns how to stop. */
+  const listen = (channel: string, receive: (message: Buffer) => void) => {
+    const attempt = async () => {
+      unconfirmed.delete(attempt);
+      try {
+        await subscriber.subscribe(channel, receive, true);
+      } catch {
+        if (!isStopped) unconfirmed.add(attempt);
+      }
+    };
+    let isStopped = false;
+    const stop = () => {
+      isStopped = true;
+      unconfirmed.delete(attempt);
+      void subscriber.unsubscribe(channel, receive, true).catch(() => undefined);
+    };
+    return { confirmed: attempt(), stop };
+  };
+
   let isLost = false;
   let isClosed = false;
   subscriber.on('error', (error: Error) => {
@@ -39,9 +60,10 @@ export function createRedisBus(url: string, log: FastifyBaseLogger): Bus {
     if (!isLost) return;
     isLost = false;
     log.info('Redis is back');
-    tellListeners();
+    // What is told before a subscription counts is lost, so looking for it comes after.
+    void Promise.all([...unconfirmed].map((attempt) => attempt())).then(tellListeners);
   });
-  void subscriber.subscribe(RETURNED, tellListeners).catch(() => undefined);
+  void listen(RETURNED, tellListeners);
   // The two connections break and return each in their own time.
   let couldNotSend = false;
   publisher.on('error', () => (couldNotSend = true));
@@ -67,10 +89,9 @@ export function createRedisBus(url: string, log: FastifyBaseLogger): Bus {
           log.warn({ err: error, channel }, 'News from another server could not be used');
         }
       };
-      // Without a connection, the client does this as soon as it has one.
-      const subscribing = subscriber.subscribe(channel, receive, true).catch(() => undefined);
-      if (subscriber.isReady) await subscribing;
-      return () => void subscriber.unsubscribe(channel, receive, true).catch(() => undefined);
+      const { confirmed, stop } = listen(channel, receive);
+      if (subscriber.isReady) await confirmed;
+      return stop;
     },
     onReturn: (listener) => void listeners.push(listener),
     close: () => {

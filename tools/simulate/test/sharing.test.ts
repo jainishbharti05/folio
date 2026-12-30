@@ -45,10 +45,7 @@ async function openSharedNote(role: 'editor' | 'viewer') {
   note.title.insert(0, 'Trip');
   note.write('Night train');
   await eventually(() => expect(ashas.sync.getPageState(pageId)).toBe('synced'));
-  const { token } = (await post(asha, `/api/pages/${pageId}/invites`, { role })) as {
-    token: string;
-  };
-  await post(ben, '/api/invites/accept', { token });
+  await post(asha, `/api/pages/${pageId}/people`, { email: 'ben@example.com', role });
   const listed = () => bens.list.getPages().find(({ id }) => id === pageId);
   await eventually(() => expect(listed()?.role).toBe(role));
   return { pageId, ashas, bens, note, listed };

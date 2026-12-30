@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   createLink,
+  createTeam,
+  emailOf,
   noteText,
   openForSomeoneElse,
   sharedNotes,
@@ -17,40 +19,153 @@ async function setRole(page: Page, name: string, role: string): Promise<void> {
   await page.getByRole('menuitem', { name: role }).click();
 }
 
-test('a note is shared by a link, and the link can be revoked', async ({ page, browser }) => {
-  // Ben from the sign-in screen is the same person in every test, who may have notes from earlier runs.
-  const title = `Trip ${Date.now()}`;
+const share = (page: Page) => page.getByRole('button', { name: 'Share', exact: true }).click();
+const personField = (page: Page) => page.getByRole('combobox', { name: 'Share with' });
+
+test('a note is shared with a person, who is suggested the next time', async ({
+  page,
+  browser,
+}) => {
+  test.slow();
   await signIn(page);
-  await writeNote(page, title, 'Night train on the 16th');
-  await expect(syncStatus(page, 'Synced')).toBeVisible();
-  await page.getByRole('button', { name: 'Share', exact: true }).click();
-  await expect(page.getByText('Only you can open this.')).toBeVisible();
-  await page.getByRole('button', { name: 'Create link' }).click();
-  const address = await page.getByLabel('Address of the new link').inputValue();
-
-  // Before signing in, the link says what it is for.
   const ben = await (await browser.newContext()).newPage();
-  // The server learns the title about a second after it was written.
-  await expect(async () => {
-    await ben.goto(address);
-    await expect(ben.getByText('Asha Rao invites you to a note')).toBeVisible();
-    await expect(ben.getByRole('heading', { name: title })).toBeVisible({ timeout: 500 });
-  }).toPass();
-  await ben.getByRole('button', { name: 'Continue as Ben Okafor' }).click();
-  await ben.getByRole('button', { name: 'Accept' }).click();
-  await expect(noteText(ben)).toContainText('Night train');
-  await expect(sharedNotes(ben).getByRole('link', { name: title })).toBeVisible();
-  await expect(tree(ben).getByRole('link', { name: title })).toBeHidden();
+  await signIn(ben, 'Ben Roy');
+  const email = await emailOf(ben);
+  await writeNote(page, 'Trip to Hampi', 'Night train on the 16th');
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await share(page);
+  await expect(page.getByText('Only you can open this.')).toBeVisible();
+  await personField(page).fill('ben');
+  await expect(page.getByText('Nobody found.')).toBeVisible();
+  await personField(page).fill(email);
+  await page.getByRole('option', { name: email }).click();
+  await page.getByRole('radio', { name: 'Can edit' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByText(`Shared with ${email}. Can edit.`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ben Roy: Can edit' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await sharedNotes(ben).getByRole('link', { name: 'Trip to Hampi' }).click();
+  await expect(noteText(ben)).toHaveAttribute('contenteditable', 'true');
 
-  await page.getByRole('button', { name: /^Revoke the link/ }).click();
-  await expect(page.getByLabel('Links that work')).toBeHidden();
-  const late = await (await browser.newContext()).newPage();
-  await late.goto(address);
-  await expect(late.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
-  await expect(late.getByText('Ask Asha Rao for a new one.')).toBeVisible();
-  // The access of who joined before doesn't depend on the link.
-  await ben.reload();
-  await expect(noteText(ben)).toContainText('Night train');
+  await writeNote(page, 'Budget');
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await share(page);
+  // With the keyboard alone, and the role that is chosen at first.
+  await personField(page).pressSequentially('ro');
+  await expect(page.getByRole('option', { name: 'Ben Roy' })).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('radio', { name: 'Can view' })).toBeFocused();
+  await page.getByRole('dialog').getByRole('button', { name: 'Share' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Ben Roy: Can view' })).toBeVisible();
+  await expect(sharedNotes(ben).getByRole('link', { name: 'Budget' })).toBeVisible();
+});
+
+test('a note waits for someone who has no account yet', async ({ page, browser }) => {
+  const email = `sunita-${Date.now()}@clinic.test`;
+  await signIn(page);
+  await writeNote(page, 'Trip to Hampi', 'Night train on the 16th');
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await share(page);
+  const choose = async () => {
+    await personField(page).fill(email);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+  };
+  await choose();
+  await page.getByRole('button', { name: 'Choose someone else' }).click();
+  await expect(personField(page)).toBeFocused();
+  await choose();
+  await page.getByRole('dialog').getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByText("Folio doesn't send emails")).toBeVisible();
+  await expect(page.getByText("Hasn't signed in to Folio yet")).toBeVisible();
+  const address = await page.getByLabel('Address of the note').inputValue();
+  expect(address).toBe(page.url());
+  // The button that was pressed is gone, and the keyboard still works.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await share(page);
+
+  // Signed out, the address leads to the sign-in screen, and back to the note after it.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(address);
+  await visitor.getByRole('button', { name: 'Continue as Ben Okafor' }).click();
+  await expect(visitor.getByRole('heading', { name: "This note isn't here" })).toBeVisible();
+  expect(visitor.url()).toBe(address);
+
+  await page.getByRole('button', { name: `${email}: Can view` }).click();
+  await page.getByRole('menuitem', { name: 'Remove' }).click();
+  await expect(page.getByText("Hasn't signed in to Folio yet")).toBeHidden();
+});
+
+test('anyone reads a note with its link, without an account, until it is turned off', async ({
+  page,
+  browser,
+}) => {
+  await signIn(page);
+  await writeNote(page, 'Trip to Hampi', 'Night train on the 16th');
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await share(page);
+  await page.getByRole('button', { name: 'Create link' }).click();
+  const address = await page.getByLabel('Link for anyone').inputValue();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const reader = await context.newPage();
+  await reader.goto(address);
+  await expect(reader.getByRole('heading', { name: 'Trip to Hampi' })).toBeVisible();
+  await expect(reader.getByText('Night train on the 16th')).toBeVisible();
+  await noteText(page).getByText('Night train').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(', platform 4');
+  await expect(async () => {
+    await reader.reload();
+    await expect(reader.getByText('platform 4')).toBeVisible({ timeout: 500 });
+  }).toPass();
+  // The browser of someone who uses Folio shows the same page, not the app.
+  await page.goto(address);
+  await expect(page.getByText('Shared by Asha Rao')).toBeVisible();
+
+  await page.goBack();
+  await share(page);
+  await expect(page.getByLabel('Link for anyone')).toHaveValue(address);
+  await page.getByRole('button', { name: 'Turn off' }).click();
+  await expect(page.getByLabel('Link for anyone')).toBeHidden();
+  expect((await reader.goto(address))?.status()).toBe(404);
+  await expect(reader.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
+});
+
+test.describe('with an answer of its own for the search', () => {
+  // WebKit doesn't show tests the requests that pass a service worker.
+  test.use({ serviceWorkers: 'block' });
+
+  test('Google contacts are suggested once they are connected', async ({ page }) => {
+    // Google can't be reached from a test, so this answers as the server would.
+    let googleContacts = 'available';
+    const contact = { name: 'Sunita Iyer', email: 'sunita@clinic.test' };
+    await page.route('**/api/people/search', (route) =>
+      route.fulfill({
+        json: { people: googleContacts === 'connected' ? [contact] : [], googleContacts },
+      }),
+    );
+    let asked: unknown;
+    await page.route('**/api/auth/link-social', (route) => {
+      asked = route.request().postDataJSON();
+      googleContacts = 'connected';
+      return route.fulfill({ json: { url: page.url(), redirect: false } });
+    });
+    await signIn(page);
+    await writeNote(page, 'Trip to Hampi');
+    await expect(syncStatus(page, 'Synced')).toBeVisible();
+    await share(page);
+    await page.getByRole('button', { name: 'Connect Google contacts' }).click();
+    // Google sends people back here, and they go on where they were.
+    await expect(page.getByRole('dialog', { name: 'Share "Trip to Hampi"' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Connect Google contacts' })).toBeHidden();
+    expect(asked).toMatchObject({ provider: 'google', callbackURL: new URL(page.url()).pathname });
+    await personField(page).fill('sun');
+    await expect(page.getByRole('option', { name: 'Sunita Iyer' })).toBeVisible();
+  });
 });
 
 test('a viewer reads and follows along, without any way to edit', async ({ page, browser }) => {
@@ -130,10 +245,9 @@ test('leaving a note', async ({ page, browser }) => {
   await expect(noteText(page)).toContainText('Night train');
 });
 
-test('a link that never existed', async ({ page }) => {
+test('a link to a team that never existed', async ({ page }) => {
   await signIn(page);
-  await writeNote(page, 'Trip');
-  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  await createTeam(page, 'Clinic team');
   const address = await createLink(page, 'viewer');
   await page.goto(`${address.slice(0, -4)}AAAA`);
   await expect(page.getByRole('heading', { name: "This link doesn't work" })).toBeVisible();

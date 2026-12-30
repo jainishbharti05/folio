@@ -5,12 +5,15 @@ import { html, join, text, trusted, type Html } from './html';
 import { renderIcon } from './icons';
 import { FONT_STYLES } from './post-fonts';
 
-export interface PostPage {
+interface PageText {
   title: string;
-  /** The first words, for link previews. */
-  description: string;
   look: NoteLook;
   body: Html;
+}
+
+export interface PostPage extends PageText {
+  /** The first words, for link previews. */
+  description: string;
   author: string;
   publishedAt: Date;
   /** Null for the first version. */
@@ -39,11 +42,35 @@ const STYLES = [
   .replace(/\s+/g, ' ')
   .replace(/ ?([{};,]) ?/g, '$1');
 
-/** A whole page without scripts. Its colours follow the reader's system. */
+/** A post as readers get it. */
 export function renderPostPage(post: PostPage): string {
-  const { look } = post;
-  const title = post.title || 'Untitled';
-  const page = html(
+  const title = titleOf(post);
+  return renderPage(post, renderByline(post), [
+    ...(post.isPreview ? [html('base', { target: '_blank' })] : []),
+    html('meta', { name: 'description', content: post.description }),
+    html('meta', { name: 'author', content: post.author }),
+    html('link', { rel: 'canonical', href: post.address }),
+    html('meta', { property: 'og:type', content: 'article' }),
+    html('meta', { property: 'og:title', content: title }),
+    html('meta', { property: 'og:description', content: post.description }),
+    html('meta', { property: 'og:url', content: post.address }),
+    ...(post.picture ? [html('meta', { property: 'og:image', content: post.picture })] : []),
+  ]);
+}
+
+/** A note for whoever has its address. It says who shared it, and has nothing for link previews. */
+export function renderSharedPage({ sharedBy, ...note }: PageText & { sharedBy: string }): string {
+  const byline = html('p', { class: 'post-byline' }, text(`Shared by ${sharedBy}`));
+  return renderPage(note, byline, [html('meta', { name: 'robots', content: 'noindex, nofollow' })]);
+}
+
+const titleOf = ({ title }: PageText) => title || 'Untitled';
+
+/** A whole page without scripts. Its colours follow the reader's system. */
+function renderPage(page: PageText, byline: Html, about: Html[]): string {
+  const { look, body } = page;
+  const title = titleOf(page);
+  const document = html(
     'html',
     { lang: 'und' },
     html(
@@ -51,16 +78,8 @@ export function renderPostPage(post: PostPage): string {
       {},
       html('meta', { charset: 'utf-8' }),
       html('meta', { name: 'viewport', content: 'width=device-width, initial-scale=1' }),
-      ...(post.isPreview ? [html('base', { target: '_blank' })] : []),
       html('title', {}, text(title)),
-      html('meta', { name: 'description', content: post.description }),
-      html('meta', { name: 'author', content: post.author }),
-      html('link', { rel: 'canonical', href: post.address }),
-      html('meta', { property: 'og:type', content: 'article' }),
-      html('meta', { property: 'og:title', content: title }),
-      html('meta', { property: 'og:description', content: post.description }),
-      html('meta', { property: 'og:url', content: post.address }),
-      ...(post.picture ? [html('meta', { property: 'og:image', content: post.picture })] : []),
+      ...about,
       html('style', {}, trusted(STYLES)),
     ),
     html(
@@ -79,13 +98,13 @@ export function renderPostPage(post: PostPage): string {
           {},
           look.icon ? html('div', { class: 'post-icon' }, renderIcon(look.icon, 32)) : join([]),
           html('h1', { class: 'post-title' }, text(title)),
-          renderByline(post),
-          html('div', { class: 'note-text' }, post.body),
+          byline,
+          html('div', { class: 'note-text' }, body),
         ),
       ),
     ),
   );
-  return `<!doctype html>${page}`;
+  return `<!doctype html>${document}`;
 }
 
 function renderByline({ author, publishedAt, updatedAt }: PostPage): Html {

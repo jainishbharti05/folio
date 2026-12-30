@@ -31,7 +31,7 @@ Then, by subject:
 | --- | --- |
 | 1, 3, 5 to 8: defaults | Applied as written in the question list. |
 | 2: no team workspaces | **Replaced** by your later message. There are now team workspaces, and single notes can still be shared ([ADR 15](adr/0015-team-workspaces.md)). |
-| 4: invites, and access is permanent for that account | Accepting an invite adds the signed-in account to the page or team. Access stays after the link expires or is revoked. An owner can still remove the person. |
+| 4: invites, and access is permanent for that account | **Changed** by your later message. Notes are shared with people by address, and one public link opens a note without signing in ([ADR 23](adr/0023-sharing-with-people.md)). Teams keep their invite links, and access stays after a link ends. An owner can still remove the person. |
 | 9: pages and posts can have images and drawings | Text pages can hold image blocks and drawing blocks. A drawing can also be a page of its own. Both kinds can be published. This replaces "rich text or a canvas" in the brief. |
 | 10: no costs, run locally in Docker | Everything runs in Docker Compose. AWS is out of the plan. Free ways to go online are listed in [ADR 13](adr/0013-local-hosting.md) for a later discussion. |
 | Later: notes, tasks, reminders, blog, team workspace, shared notes, more formatting | Each has its own place in the sidebar and in the [work plan](work-plan.md). Formatting is in [writing.md](writing.md). |
