@@ -144,6 +144,8 @@ The demo runs on free plans: Vercel for the app, the server and images, [Neon](h
 
 Every merge to `main` then builds, applies new migrations and goes live. `pnpm build:vercel` makes the same build on your computer, in `.vercel/output`.
 
+To start the site with what is on your computer, put `LIVE_DATABASE_URL` (Neon's address without `-pooler`), `LIVE_BLOB_TOKEN` (the value of `BLOB_READ_WRITE_TOKEN`) and `LIVE_ORIGIN` (the address of the site) in `.env.live`, which git ignores. `pnpm copy-to-live` shows what would be copied. `pnpm copy-to-live --replace` does it, and **deletes everything that is on the site**. Everyone has to sign in there again.
+
 ## Check it
 
 ```sh
