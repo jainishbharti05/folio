@@ -6,8 +6,7 @@ import {
   type Workspace,
 } from '@folio/sync-client';
 import { useState } from 'react';
-import { canEdit, peopleWithAccess } from '../../data/access';
-import { usePages } from '../../data/NotesProvider';
+import { canEdit, peopleWithAccess, useNotePages } from '../../data/access';
 import { pageTitle } from '../../data/page-title';
 import { useSyncStatus } from '../../data/useSyncStatus';
 import { useWorkspaces } from '../../data/workspaces';
@@ -42,7 +41,7 @@ const topOf = ({ id, name }: Workspace): Option => ({
 });
 
 export function MoveDialog({ page, onClose, onMove }: MoveDialogProps) {
-  const pages = usePages().filter(({ workspaceId }) => workspaceId === page.workspaceId);
+  const pages = useNotePages().filter(({ workspaceId }) => workspaceId === page.workspaceId);
   const { from, others } = useOtherWorkspaces(page);
   const isOnline = useSyncStatus().connection === 'online';
   const [target, setTarget] = useState<Destination>(page);

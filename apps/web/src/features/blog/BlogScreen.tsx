@@ -6,6 +6,8 @@ import { useRemoveDraft } from '../../blog/useRemoveDraft';
 import { ReadLink } from '../../blog/ReadLink';
 import { formatEdited } from '../../data/format-date';
 import { usePages } from '../../data/NotesProvider';
+import { useCreateNote } from '../../data/useCreateNote';
+import { useRemovePage } from '../../data/useRemovePage';
 import { pageTitle } from '../../data/page-title';
 import { useNow } from '../../data/useNow';
 import { useSyncStatus } from '../../data/useSyncStatus';
@@ -27,7 +29,9 @@ const GROUP_NAMES: Record<PostGroup, string> = {
 /** The posts of this person and their teams. The list is on this device, publishing isn't. */
 export function BlogScreen() {
   const groups = groupPosts(usePages());
-  const { startPost } = useBlogDialogs();
+  const createNote = useCreateNote();
+  const { chooseNote } = useBlogDialogs();
+  const writePost = () => void createNote({ kind: 'post' });
   const isOffline = useSyncStatus().connection === 'offline';
   return (
     <div className={styles.screen}>
@@ -44,13 +48,19 @@ export function BlogScreen() {
       )}
       {groups.length === 0 ? (
         <div className={styles.empty}>
-          <p>Publish a note and it appears here.</p>
-          <Button look="main" onPress={startPost}>
-            Choose a note
-          </Button>
+          <p>Write a post here, or publish a note you already have.</p>
+          <div className={styles.start}>
+            <Button look="main" onPress={writePost}>
+              Write a post
+            </Button>
+            <Button onPress={chooseNote}>Publish a note</Button>
+          </div>
         </div>
       ) : (
-        <NewItemRow label="New post" onPress={startPost} />
+        <div className={styles.more}>
+          <NewItemRow label="New post" onPress={writePost} />
+          <Button onPress={chooseNote}>Publish a note</Button>
+        </div>
       )}
       {groups.map(({ group, pages }) => (
         <section key={group} aria-labelledby={`posts-${group}`}>
@@ -75,20 +85,25 @@ interface PostRowProps {
 function PostRow({ page, group, isOffline }: PostRowProps) {
   const { publish, unpublish } = useBlogDialogs();
   const removeDraft = useRemoveDraft();
+  const removePage = useRemovePage();
+  const isWrittenHere = page.kind === 'post';
   const team = useWorkspaceOf(page);
   const now = useNow();
   const title = pageTitle(page);
   const { post } = page;
-  if (!post) return null;
-  const isPublic = post.status === 'published';
-  const when = post.publishedAt
+  const isPublic = post?.status === 'published';
+  const when = post?.publishedAt
     ? `Published ${formatEdited(Date.parse(post.publishedAt), now)}`
     : `Edited ${formatEdited(page.updatedAt, now)}`;
   return (
     <li className={styles.post}>
       <Cover cover={page.cover} className={styles.cover} />
       <div className={styles.text}>
-        <Link to="/notes/$pageId" params={{ pageId: page.id }} className={styles.title}>
+        <Link
+          to={isWrittenHere ? '/blog/$pageId' : '/notes/$pageId'}
+          params={{ pageId: page.id }}
+          className={styles.title}
+        >
           {title}
         </Link>
         <p>{team?.kind === 'team' ? `${team.name}. ${when}` : when}</p>
@@ -105,13 +120,18 @@ function PostRow({ page, group, isOffline }: PostRowProps) {
             {isPublic ? 'Republish' : 'Publish'}
           </Button>
         )}
-        {group === 'draft' && (
+        {group === 'draft' && !isWrittenHere && (
           <Button
             isDisabled={isOffline}
             aria-label={`Remove "${title}" from drafts`}
             onPress={() => void removeDraft(page.id)}
           >
             Remove
+          </Button>
+        )}
+        {!isPublic && isWrittenHere && (
+          <Button aria-label={`Delete "${title}"`} onPress={() => void removePage(page)}>
+            Delete
           </Button>
         )}
         {isPublic && (

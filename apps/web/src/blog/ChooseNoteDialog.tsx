@@ -1,26 +1,23 @@
 import { useState } from 'react';
-import { usePages } from '../data/NotesProvider';
+import { useNotePages } from '../data/access';
 import { pageTitle } from '../data/page-title';
-import { useCreateNote } from '../data/useCreateNote';
 import { useWorkspaces } from '../data/workspaces';
 import { Button } from '../design/Button';
 import { Cover } from '../design/Cover';
 import { Dialog } from '../design/Dialog';
-import { NewItemRow } from '../design/NewItemRow';
 import { Button as RowButton } from 'react-aria-components';
-import styles from './NewPostDialog.module.css';
+import styles from './ChooseNoteDialog.module.css';
 
-interface NewPostDialogProps {
+interface ChooseNoteDialogProps {
   onChoose: (pageId: string) => void;
   onClose: () => void;
 }
 
-/** A post is an ordinary note, so this offers the ones that aren't posts yet. */
-export function NewPostDialog({ onChoose, onClose }: NewPostDialogProps) {
-  const createNote = useCreateNote();
+/** Offers the notes that aren't posts yet. The note stays where it is, and its post is a copy. */
+export function ChooseNoteDialog({ onChoose, onClose }: ChooseNoteDialogProps) {
   const workspaces = useWorkspaces();
   const [search, setSearch] = useState('');
-  const notes = usePages()
+  const notes = useNotePages()
     .filter(({ role, post }) => role === 'owner' && !post)
     .toSorted((a, b) => b.updatedAt - a.updatedAt);
   const words = search.trim().toLocaleLowerCase();
@@ -28,19 +25,13 @@ export function NewPostDialog({ onChoose, onClose }: NewPostDialogProps) {
 
   return (
     <Dialog
-      title="New post"
+      title="Publish a note"
       isOpen
       onClose={onClose}
       actions={<Button onPress={onClose}>Cancel</Button>}
     >
-      <p>A post is a copy of a note. Pick the note to publish.</p>
-      <NewItemRow
-        label="Write a new note first"
-        onPress={() => {
-          onClose();
-          void createNote();
-        }}
-      />
+      <p>Readers get a copy. The note stays among your notes.</p>
+      {notes.length === 0 && <p>You have no notes that aren&apos;t posts already.</p>}
       {notes.length > 0 && (
         <input
           type="search"

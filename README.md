@@ -33,7 +33,9 @@ As Asha, open a note, press **Share** and create a link that says **Can edit**. 
 
 Press **New team** in the sidebar, invite Ben with a link, and write a note in the team. Type `[]` for a task and assign it to Ben. Remove Ben again, and the team's notes disappear from Ben's browser at once.
 
-### Publish a note
+### Write a post, or publish a note
+
+Open **Blog** and press **New post**. Write, then press **Publish** at the top. Anyone with the address can read it, without an account. Notes can be published too:
 
 Open the note's menu and choose **Publish to blog**. The dialog shows the address and a preview. Edit the note afterwards and reload the post: it hasn't changed. Open **Blog** and press **Republish**, and it has. The page works with JavaScript off.
 

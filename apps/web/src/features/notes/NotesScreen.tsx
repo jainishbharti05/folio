@@ -1,5 +1,5 @@
 import { Outlet, useParams } from '@tanstack/react-router';
-import { usePages } from '../../data/NotesProvider';
+import { useNotePages } from '../../data/access';
 import { useCreateNote } from '../../data/useCreateNote';
 import { Button } from '../../design/Button';
 import { SyncStatus } from '../../sync/SyncStatus';
@@ -10,7 +10,7 @@ import { useNoteListVisible } from './useNoteListVisible';
 /** The list with the open note beside it. On narrow screens, one or the other. */
 export function NotesScreen() {
   const { pageId } = useParams({ strict: false });
-  const hasNotes = usePages().length > 0;
+  const hasNotes = useNotePages().length > 0;
   const listVisible = useNoteListVisible();
   const createNote = useCreateNote();
 

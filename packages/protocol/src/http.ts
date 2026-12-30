@@ -41,8 +41,8 @@ export const developmentSignInSchema = z.object({
 });
 
 export const roleSchema = z.enum(['viewer', 'editor', 'owner']);
-/** `tasks` holds the tasks of a workspace that are not in a note. */
-const kindSchema = z.enum(['text', 'drawing', 'tasks']);
+/** `tasks` holds the tasks of a workspace that are not in a note. `post` was started in the blog. */
+const kindSchema = z.enum(['text', 'drawing', 'tasks', 'post']);
 /** Positions among pages with the same parent, from the fractional-indexing library. */
 export const sortKeySchema = z.string().regex(/^[\dA-Za-z]{1,200}$/);
 

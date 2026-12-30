@@ -1,4 +1,6 @@
-import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, Navigate } from '@tanstack/react-router';
+import { useIsBlogPost } from '../data/access';
+import { usePages } from '../data/NotesProvider';
 import { BlogScreen } from '../features/blog/BlogScreen';
 import { Home } from '../features/home/Home';
 import { InviteScreen } from '../features/invite/InviteScreen';
@@ -39,6 +41,14 @@ const note = createRoute({
   component: function OpenNote() {
     const { pageId } = note.useParams();
     const { task } = note.useSearch();
+    const page = usePages().find(({ id }) => id === pageId);
+    const isBlogPost = useIsBlogPost();
+    // Tasks, reminders and shared addresses lead here without knowing what kind of page it is.
+    if (page && isBlogPost(page)) {
+      return (
+        <Navigate to="/blog/$pageId" params={{ pageId }} search={task ? { task } : {}} replace />
+      );
+    }
     // A new key per note gives each one a fresh editor.
     return <NoteScreen key={pageId} pageId={pageId} taskId={task} />;
   },
@@ -61,6 +71,17 @@ const reminders = createRoute({
 });
 
 const blog = createRoute({ getParentRoute: () => root, path: '/blog', component: BlogScreen });
+const post = createRoute({
+  getParentRoute: () => root,
+  path: '/blog/$pageId',
+  validateSearch: readTaskSearch,
+  errorComponent: () => <NoteUnavailable reason="not-loaded" />,
+  component: function OpenPost() {
+    const { pageId } = post.useParams();
+    const { task } = post.useSearch();
+    return <NoteScreen key={pageId} pageId={pageId} taskId={task} />;
+  },
+});
 
 const team = createRoute({
   getParentRoute: () => root,
@@ -87,6 +108,7 @@ export const router = createRouter({
     tasks,
     reminders,
     blog,
+    post,
     team,
     invite,
   ]),

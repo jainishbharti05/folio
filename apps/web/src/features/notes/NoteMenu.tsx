@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useBlogDialogs } from '../../blog/BlogDialogs';
-import { canEdit } from '../../data/access';
+import { canEdit, useIsBlogPost } from '../../data/access';
 import { useWorkspaceOf } from '../../data/workspaces';
 import { pageTitle } from '../../data/page-title';
 import { useCreateNote } from '../../data/useCreateNote';
@@ -75,43 +75,49 @@ function MemberMenu({ page }: { page: Page }) {
   const { moveUp, moveDown, moveTo, remove } = useNoteActions(page);
   const [moving, setMoving] = useState(false);
   const { publish, unpublish } = useBlogDialogs();
+  // A post has no place among the notes.
+  const isBlogPost = useIsBlogPost()(page);
   const isPublic = page.post?.status === 'published';
 
   return (
     <>
       <ActionsMenu page={page}>
-        <MenuItem
-          icon={<FilePlus size={18} />}
-          onAction={() => void createNote({ parentId: page.id })}
-        >
-          New note inside
-        </MenuItem>
-        <MenuItem
-          icon={<PenLine size={18} />}
-          onAction={() => void createNote({ parentId: page.id, kind: 'drawing' })}
-        >
-          New drawing inside
-        </MenuItem>
-        <MenuItem
-          icon={<ArrowUp size={18} />}
-          isDisabled={!moveUp}
-          onAction={() => void moveUp?.()}
-        >
-          Move up
-        </MenuItem>
-        <MenuItem
-          icon={<ArrowDown size={18} />}
-          isDisabled={!moveDown}
-          onAction={() => void moveDown?.()}
-        >
-          Move down
-        </MenuItem>
-        <MenuItem icon={<FolderInput size={18} />} onAction={() => setMoving(true)}>
-          Move somewhere else
-        </MenuItem>
+        {!isBlogPost && (
+          <>
+            <MenuItem
+              icon={<FilePlus size={18} />}
+              onAction={() => void createNote({ parentId: page.id })}
+            >
+              New note inside
+            </MenuItem>
+            <MenuItem
+              icon={<PenLine size={18} />}
+              onAction={() => void createNote({ parentId: page.id, kind: 'drawing' })}
+            >
+              New drawing inside
+            </MenuItem>
+            <MenuItem
+              icon={<ArrowUp size={18} />}
+              isDisabled={!moveUp}
+              onAction={() => void moveUp?.()}
+            >
+              Move up
+            </MenuItem>
+            <MenuItem
+              icon={<ArrowDown size={18} />}
+              isDisabled={!moveDown}
+              onAction={() => void moveDown?.()}
+            >
+              Move down
+            </MenuItem>
+            <MenuItem icon={<FolderInput size={18} />} onAction={() => setMoving(true)}>
+              Move somewhere else
+            </MenuItem>
+          </>
+        )}
         {page.role === 'owner' && (
           <MenuItem icon={<BookOpenText size={18} />} onAction={() => publish(page.id)}>
-            {isPublic ? 'Republish' : 'Publish to blog'}
+            {isPublic ? 'Republish' : isBlogPost ? 'Publish' : 'Publish to blog'}
           </MenuItem>
         )}
         {isPublic && (

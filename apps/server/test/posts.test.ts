@@ -118,6 +118,24 @@ async function addImage(alt = 'A temple'): Promise<string> {
   return imageId;
 }
 
+test('a post that was started in the blog is listed as one, and is published like a note', async () => {
+  await changeList({
+    type: 'create',
+    pageId: (pageId = randomUUID()),
+    workspaceId: team,
+    parentId: null,
+    sortKey: 'a1',
+    kind: 'post',
+    schemaVersion: 1,
+  });
+  await edit(() => getTitle(doc).insert(0, 'Written here: '));
+  const response = await app.inject({ url: '/api/pages', headers: { cookie: asha.cookie } });
+  const { pages } = pageListSchema.parse(response.json());
+  expect(pages.find(({ id }) => id === pageId)).toMatchObject({ kind: 'post', post: null });
+  expect(await publish('written-here')).toBe(200);
+  expect((await read(await readAddress())).statusCode).toBe(200);
+});
+
 test('a post stays the same until it is published again', async () => {
   expect(await publish()).toBe(200);
   const address = await readAddress();

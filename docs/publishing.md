@@ -1,6 +1,9 @@
 # Publishing
 
-**Blog** in the sidebar lists your posts and those of your teams: drafts you started to publish, published posts, and published posts with newer changes. A post is an ordinary note, written with the same tools.
+**Blog** in the sidebar lists your posts and those of your teams: drafts, published posts, and published posts with newer changes. There are two ways to a post:
+
+- **New post** on the Blog page starts one there. It has the same editor as a note, works offline, and is listed only in the blog. In the database it is a page of kind `post`. It is a draft until you publish it.
+- **Publish a note** makes a copy of a note you already have. The note stays among your notes.
 
 A post is a copy of a page at one moment. Editing the page never changes the post. The reader sees the new text only after **Republish**.
 

@@ -10,8 +10,25 @@ export function canEdit({ role }: { role: Role }): boolean {
 
 /** Notes from workspaces that this person isn't a member of. */
 export function useSharedPages(): Page[] {
+  const isMine = useIsMine();
+  return usePages().filter((page) => !isMine(page));
+}
+
+/** What is listed as a note. The blog has its own list of the posts that were started there. */
+export function useNotePages(): Page[] {
+  const isBlogPost = useIsBlogPost();
+  return usePages().filter((page) => !isBlogPost(page));
+}
+
+/** Someone else's post, shared before it is published, is among the shared notes. */
+export function useIsBlogPost(): (page: Page) => boolean {
+  const isMine = useIsMine();
+  return (page) => page.kind === 'post' && isMine(page);
+}
+
+function useIsMine(): (page: Page) => boolean {
   const mine = new Set(useWorkspaces().map(({ id }) => id));
-  return usePages().filter(({ workspaceId }) => !mine.has(workspaceId));
+  return ({ workspaceId }) => mine.has(workspaceId);
 }
 
 const RANK: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };

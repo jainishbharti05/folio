@@ -59,7 +59,7 @@ export class PageList {
     return list;
   }
 
-  /** Notes and drawings that are not deleted. A new array after every change. */
+  /** Notes, drawings and posts that are not deleted. A new array after every change. */
   readonly getPages = (): readonly Page[] => this.#pages;
 
   readonly subscribe = (listener: () => void): (() => void) => {

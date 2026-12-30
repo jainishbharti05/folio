@@ -2,7 +2,8 @@ import type { OpenDocument, Page, Workspace } from '@folio/sync-client';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { PostBadge } from '../../blog/PostBadge';
-import { canEdit } from '../../data/access';
+import { PublishButton } from '../../blog/PublishButton';
+import { canEdit, useIsBlogPost } from '../../data/access';
 import { useWorkspaceOf } from '../../data/workspaces';
 import { usePages } from '../../data/NotesProvider';
 import { pageTitle } from '../../data/page-title';
@@ -20,9 +21,14 @@ interface NoteHeaderProps {
 export function NoteHeader({ page, document }: NoteHeaderProps) {
   const workspace = useWorkspaceOf(page);
   const parent = usePages().find((candidate) => candidate.id === page.parentId);
+  const isBlogPost = useIsBlogPost()(page);
   return (
     <header className={styles.header}>
-      <Link to="/notes" className={styles.back} aria-label="Back to all notes">
+      <Link
+        to={isBlogPost ? '/blog' : '/notes'}
+        className={styles.back}
+        aria-label={isBlogPost ? 'Back to the blog' : 'Back to all notes'}
+      >
         <ArrowLeft size={20} aria-hidden />
       </Link>
       <div className={styles.path}>
@@ -31,13 +37,14 @@ export function NoteHeader({ page, document }: NoteHeaderProps) {
             {pageTitle(parent)}
           </Link>
         ) : (
-          <Place workspace={workspace} />
+          <Place workspace={workspace} isBlogPost={isBlogPost} />
         )}
         <span aria-hidden>/</span>
         <strong>{pageTitle(page)}</strong>
       </div>
       {!canEdit(page) && <span className={styles.viewOnly}>View only</span>}
       <PostBadge page={page} />
+      {isBlogPost && <PublishButton page={page} />}
       <SyncStatus {...(document && { document })} />
       <People document={document} />
       <ShareButton page={page} />
@@ -46,7 +53,13 @@ export function NoteHeader({ page, document }: NoteHeaderProps) {
   );
 }
 
-function Place({ workspace }: { workspace: Workspace | undefined }) {
+interface PlaceProps {
+  workspace: Workspace | undefined;
+  isBlogPost: boolean;
+}
+
+function Place({ workspace, isBlogPost }: PlaceProps) {
+  if (isBlogPost) return <Link to="/blog">Blog</Link>;
   if (workspace?.kind !== 'team') return <span>{workspace?.name ?? 'Shared with me'}</span>;
   return (
     <Link to="/teams/$teamId" params={{ teamId: workspace.id }}>

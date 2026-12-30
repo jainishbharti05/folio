@@ -2,8 +2,11 @@ import type { Cover, PageTask } from '@folio/document';
 import type { PageCommand, PersonWithRole, Post, Role } from '@folio/protocol';
 import type { DBSchema, IDBPDatabase, IDBPTransaction, StoreNames } from 'idb';
 
-/** `tasks` holds a workspace's tasks that are not in a note. It is not shown as a note. */
-export type PageKind = 'text' | 'drawing' | 'tasks';
+/**
+ * `tasks` holds a workspace's tasks that are not in a note. `post` was started in the blog. Neither
+ * is listed as a note.
+ */
+export type PageKind = 'text' | 'drawing' | 'tasks' | 'post';
 
 /** One row of the page list. Title, preview and cover are copies from the document. */
 export interface Page {
@@ -64,7 +67,7 @@ export interface StoredImage {
 export interface RefusedPage extends Pick<Page, 'title' | 'preview' | 'cover' | 'schemaVersion'> {
   /** Not that of the page. The same page can be refused again. */
   id: string;
-  kind: Exclude<PageKind, 'tasks'>;
+  kind: Extract<PageKind, 'text' | 'drawing'>;
   /** The page is still there to read. Otherwise it is gone for this person. */
   canStillRead: boolean;
   /** Zero if only the title, a task's fields or images were changed. */
