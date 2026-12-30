@@ -30,6 +30,7 @@ packages/
   db/                  migrations, typed queries
 tools/
   simulate/            50-client script
+  vercel/              builds the online demo
 e2e/                   Playwright tests
 docs/                  this plan
 infra/                 Dockerfiles, Caddyfile

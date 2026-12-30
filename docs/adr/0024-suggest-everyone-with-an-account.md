@@ -19,4 +19,4 @@ Folio suggested only people someone shared with before. For everyone else the wh
 
 ## Consequences
 
-- Anyone with an account can find the names and addresses of the others. That fits a team or a group of friends on one server. **It does not fit a public site**, where strangers sign up. Before Folio goes online, this has to be decided again, for example by suggesting only people from the same teams.
+- Anyone with an account can find the names and addresses of the others. That fits a team or a group of friends on one server. It fits a public site less, where strangers sign up. Jainish decided on 30 December 2026 to keep it for the online demo. If Folio gets many users, suggesting only people from the same teams would be the next step.

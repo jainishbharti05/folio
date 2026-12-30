@@ -29,6 +29,7 @@ const environmentSchema = z
     S3_BUCKET: optionalText,
     S3_ACCESS_KEY: optionalText,
     S3_SECRET_KEY: optionalText,
+    BLOB_READ_WRITE_TOKEN: optionalText,
   })
   .refine((env) => !(env.DEV_SIGN_IN && env.NODE_ENV === 'production'), {
     path: ['DEV_SIGN_IN'],
@@ -86,6 +87,8 @@ export interface Config {
   push: PushConfig | null;
   /** Where images are kept. Null means that they stay on the device that adds them. */
   objectStore: ObjectStoreConfig | null;
+  /** For Vercel Blob, which is used in place of `objectStore` if it is set. */
+  blobToken: string | null;
 }
 
 /** Reads settings once, at start. Throws a message that names every setting that is wrong. */
@@ -127,6 +130,7 @@ export function loadConfig(environment: Record<string, string | undefined>): Con
             secretKey: env.S3_SECRET_KEY,
           }
         : null,
+    blobToken: env.BLOB_READ_WRITE_TOKEN ?? null,
   };
 }
 

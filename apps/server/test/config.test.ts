@@ -16,6 +16,11 @@ test('refuses development sign-in in production', () => {
   expect(() => loadConfig(environment)).toThrow('DEV_SIGN_IN');
 });
 
+test('offers the test people only where development sign-in is turned on', () => {
+  expect(loadConfig({ ...valid, NODE_ENV: 'production' }).developmentSignIn).toBe(false);
+  expect(loadConfig({ ...valid, DEV_SIGN_IN: 'true' }).developmentSignIn).toBe(true);
+});
+
 test('turns a provider on only when both its values are set', () => {
   const config = loadConfig({
     ...valid,

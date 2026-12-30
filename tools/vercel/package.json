@@ -1,0 +1,14 @@
+{
+  "name": "@folio/vercel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@folio/db": "workspace:*",
+    "@folio/server": "workspace:*",
+    "esbuild": "^0.28.2"
+  }
+}

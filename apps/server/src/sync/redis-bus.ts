@@ -8,6 +8,8 @@ const LONGEST_PAUSE_MS = 2_000;
 /** Says that a server can send again, so the others look for what it could not tell them. */
 const RETURNED = 'server-returned';
 const PING_EVERY_MS = 10_000;
+/** Finds connections that died without a word, for example while a function slept. */
+const SILENT_FOR_MS = 25_000;
 
 /** Redis pub/sub. Redis stores nothing here, so it can stop and start again at any time. */
 export function createRedisBus(url: string, log: FastifyBaseLogger): Bus {
@@ -16,7 +18,10 @@ export function createRedisBus(url: string, log: FastifyBaseLogger): Bus {
   const options = {
     url,
     pingInterval: PING_EVERY_MS,
-    socket: { reconnectStrategy: (tries: number) => Math.min(50 * 2 ** tries, LONGEST_PAUSE_MS) },
+    socket: {
+      socketTimeout: SILENT_FOR_MS,
+      reconnectStrategy: (tries: number) => Math.min(50 * 2 ** tries, LONGEST_PAUSE_MS),
+    },
   };
   // What can't be sent now is old by the time it could be.
   const publisher = createClient({ ...options, disableOfflineQueue: true });

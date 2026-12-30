@@ -58,6 +58,8 @@ Just before sending, check that the reminder still has this generation, the task
 
 The server only calls addresses of the known push services (Google, Mozilla, Apple, Microsoft), over HTTPS, and follows no redirects. The address comes from the browser, so without this check anyone could make the server call any host.
 
+On Vercel there is no worker that runs all the time, so a reminder can be up to about 15 minutes late while nobody has Folio open. [ADR 26](adr/0026-demo-on-vercel.md) explains how it is woken up.
+
 ## How duplicates are avoided with two workers
 
 - `SKIP LOCKED` gives each due row to one worker. I ran the statement with 8 connections and 2,000 reminders: every delivery was created exactly once.

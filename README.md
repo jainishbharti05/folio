@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** all four phases are built. It runs on your own computer, not online yet. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. You can share a note with people, for reading or for editing, and make a link that anyone can read it with. A team has its own notes and tasks, which can be assigned to the people in it. A note can be published to a blog as a page that anyone can read, and it stays the same until you republish.
+**Status:** all four phases are built. It runs on your own computer, and as a small demo on Vercel. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. You can share a note with people, for reading or for editing, and make a link that anyone can read it with. A team has its own notes and tasks, which can be assigned to the people in it. A note can be published to a blog as a page that anyone can read, and it stays the same until you republish.
 
 ## Run it
 
@@ -132,6 +132,17 @@ Then run `pnpm preview`, open **Reminders** and turn on notifications. `pnpm dev
 4. Open the address in Safari, tap Share, then Add to Home Screen. Open Folio from there, sign in and turn on notifications.
 
 Stop both commands when you are done. The address changes each time.
+
+## Put it online
+
+The demo runs on free plans: Vercel for the app, the server and images, [Neon](https://neon.com) for Postgres and [Upstash](https://upstash.com) for Redis. [ADR 26](docs/adr/0026-demo-on-vercel.md) says how, and what the limits are.
+
+1. Create a Vercel project from this repository. `vercel.json` has the build settings.
+2. Under Storage, add a private Blob store, Neon and Upstash for Redis, and connect each to the project. They set `BLOB_READ_WRITE_TOKEN`, `DATABASE_URL` and `REDIS_URL`.
+3. Add `APP_ORIGIN` (the address of the site), a new `AUTH_SECRET`, the ids and secrets for Google and GitHub, and the three `VAPID_` values, for Production only. Leave `DEV_SIGN_IN` out: the server refuses to start with it.
+4. Add the site's two callback addresses at Google and GitHub, as under "Sign in with Google and GitHub".
+
+Every merge to `main` then builds, applies new migrations and goes live. `pnpm build:vercel` makes the same build on your computer, in `.vercel/output`.
 
 ## Check it
 

@@ -2,6 +2,7 @@ import type { TestDatabase } from '@folio/db/testing';
 import type { FastifyInstance } from 'fastify';
 import { createApp } from '../src/app';
 import type { Config } from '../src/config';
+import type { Hosting } from '../src/hosting';
 
 export const ORIGIN = 'http://localhost:8080';
 
@@ -11,14 +12,19 @@ export interface Person {
 }
 
 /** The app with only what every test needs. `change` adds the rest. */
-export function createTestApp(database: TestDatabase, change: Partial<Config> = {}) {
-  return createApp({
+export function createTestApp(
+  database: TestDatabase,
+  change: Partial<Config> = {},
+  hosting: Hosting = {},
+) {
+  const config: Config = {
     host: '127.0.0.1',
     port: 0,
     appOrigin: ORIGIN,
     databaseUrl: database.url,
     redisUrl: null,
     objectStore: null,
+    blobToken: null,
     authSecret: 'test-secret-'.repeat(4),
     google: null,
     github: null,
@@ -26,7 +32,8 @@ export function createTestApp(database: TestDatabase, change: Partial<Config> = 
     developmentPassword: null,
     push: null,
     ...change,
-  });
+  };
+  return createApp(config, {}, hosting);
 }
 
 export async function signIn(app: FastifyInstance, key: 'asha' | 'ben'): Promise<Person> {
