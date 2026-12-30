@@ -100,7 +100,7 @@ test('a reminder starts with a time, and needs one', async ({ page }) => {
   // Midnight today is over, whatever time the test runs.
   await dialog.getByRole('radio', { name: 'Today' }).click();
   await dialog.getByRole('spinbutton', { name: /hour/ }).click();
-  await page.keyboard.type('1200AM');
+  await page.keyboard.type('0000');
   await expect(dialog.getByText('That time has passed. Pick a later one.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Add reminder' })).toBeDisabled();
   await dialog.getByRole('radio', { name: 'Tomorrow' }).click();
