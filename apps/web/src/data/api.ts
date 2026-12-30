@@ -3,6 +3,7 @@ import {
   accountSchema,
   createdInviteSchema,
   createdTeamSchema,
+  postCheckSchema,
   inviteOfferSchema,
   joinedSchema,
   sharingSchema,
@@ -18,6 +19,7 @@ import {
   type InviteOffer,
   type Joined,
   type LinkRole,
+  type PostCheck,
   type Role,
   type Sharing,
   type PushRegistration,
@@ -143,6 +145,22 @@ export const teamApi = {
   /** Moves a note, with everything inside it, to the top level of another workspace. */
   moveNote: async (pageId: string, to: { workspaceId: string; sortKey: string }): Promise<void> => {
     await sendSignedIn(`/api/pages/${pageId}/workspace`, to);
+  },
+};
+
+/** Turning a note into a post. Every answer comes from the server's copy of the note. */
+export const blogApi = {
+  check: async (pageId: string): Promise<PostCheck> =>
+    postCheckSchema.parse(await sendSignedIn(`/api/pages/${pageId}/post`)),
+  previewPath: (pageId: string): string => `/api/pages/${pageId}/post/preview`,
+  saveDraft: async (pageId: string, slug: string): Promise<void> => {
+    await sendSignedIn(`/api/pages/${pageId}/post/draft`, { slug });
+  },
+  publish: async (pageId: string, slug: string): Promise<void> => {
+    await sendSignedIn(`/api/pages/${pageId}/post/publish`, { slug });
+  },
+  unpublish: async (pageId: string): Promise<void> => {
+    await sendSignedIn(`/api/pages/${pageId}/post/unpublish`, {});
   },
 };
 

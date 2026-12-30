@@ -3,8 +3,11 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // One origin for the app and the API, as in production, so the session cookie just works.
+const target = process.env['API_ADDRESS'] ?? 'http://127.0.0.1:3000';
 const proxy = {
-  '/api': { target: process.env['API_ADDRESS'] ?? 'http://127.0.0.1:3000', ws: true },
+  '/api': { target, ws: true },
+  // Published posts. They are pages of the server, not of the app.
+  '/p/': { target },
 };
 
 /** Vite answers only for hosts it knows. This adds the public address of a phone test. */

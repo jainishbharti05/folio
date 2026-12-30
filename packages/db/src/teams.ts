@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import type { Database } from './database';
 import { revokeInvitesOfFormerOwners } from './invites';
 import type { PageMember } from './page-members';
+import { unpublishPages } from './posts';
 import type { AccessRole } from './schema';
 import { queueTaskPages } from './task-pages';
 
@@ -75,7 +76,7 @@ export async function renameTeam(db: Database, teamId: string, name: string): Pr
   await db.updateTable('workspaces').set({ name }).where('id', '=', teamId).execute();
 }
 
-/** Nobody can open the team's notes from now on. The rows stay. */
+/** Nobody can open the team's notes and posts from now on. The rows stay. */
 export async function deleteTeam(db: Database, teamId: string): Promise<void> {
   await db.transaction().execute(async (trx) => {
     await trx
@@ -83,6 +84,15 @@ export async function deleteTeam(db: Database, teamId: string): Promise<void> {
       .set({ deleted_at: sql<Date>`now()` })
       .where('id', '=', teamId)
       .execute();
+    const pages = await trx
+      .selectFrom('pages')
+      .select('id')
+      .where('workspace_id', '=', teamId)
+      .execute();
+    await unpublishPages(
+      trx,
+      pages.map(({ id }) => id),
+    );
     await queueTaskPages(trx, teamId);
   });
 }

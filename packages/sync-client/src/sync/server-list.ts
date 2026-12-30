@@ -75,6 +75,10 @@ function toLocalPage(
     ...summary,
     role: page.role,
     people: page.people,
+    post: page.post && {
+      ...page.post,
+      hasNewerChanges: page.post.hasNewerChanges || (isUnsent && page.post.status === 'published'),
+    },
     createdAt: Date.parse(page.createdAt),
     updatedAt: known && isUnsent ? Math.max(updatedAt, known.updatedAt) : updatedAt,
     deletedWith: null,

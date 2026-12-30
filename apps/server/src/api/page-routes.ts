@@ -27,6 +27,10 @@ export function registerPageRoutes(
           ...row,
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
+          post: row.post && {
+            ...row.post,
+            publishedAt: row.post.publishedAt?.toISOString() ?? null,
+          },
         })),
       };
     },

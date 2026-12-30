@@ -19,6 +19,9 @@ const PUBLIC = [
   'GET /api/sign-in-options',
   'POST /api/development/sign-in',
   'POST /api/invites/look',
+  'GET /p/:address',
+  'GET /p/files/:publicId/:revisionId/:name',
+  'GET /p/fonts/:name',
 ];
 
 /** They only ever read or change what belongs to the person who asks. */
@@ -60,6 +63,11 @@ const PAGE_ROUTES: Record<string, CheckedRoute> = {
     statuses: [404, 403, 403, 200],
     payload: { role: 'editor' },
   },
+  'GET /api/pages/:id/post': { statuses: [404, 403, 403, 200] },
+  'GET /api/pages/:id/post/preview': { statuses: [404, 403, 403, 200] },
+  'POST /api/pages/:id/post/draft': { statuses: [404, 403, 403, 400], payload: {} },
+  'POST /api/pages/:id/post/publish': { statuses: [404, 403, 403, 400], payload: {} },
+  'POST /api/pages/:id/post/unpublish': { statuses: [404, 403, 403, 200], payload: {} },
   'POST /api/pages/:id/workspace': { statuses: [404, 403, 403, 400], payload: {} },
   'POST /api/invites/:inviteId/revoke': { statuses: [404, 403, 403, 200], payload: {} },
 };

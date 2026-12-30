@@ -120,6 +120,8 @@ export async function saveSummary(
     ...(edit && {
       schemaVersion: Math.max(page.schemaVersion, edit.schemaVersion),
       updatedAt: edit.updatedAt,
+      // The server says the same once it has the edit.
+      post: page.post && { ...page.post, hasNewerChanges: page.post.status === 'published' },
     }),
   };
   const pageChanged = next && !isEqual(next, page);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { postSchema } from './posts';
 
 /** HTTP messages shared by the app and the server. Both sides check them with these schemas. */
 
@@ -118,6 +119,8 @@ export const pageListSchema = z.object({
       headTag: z.string(),
       /** Whom this one page is shared with, and in a personal workspace also its owner. */
       people: z.array(personSchema),
+      /** Null if nobody started to publish it. Only its owners are told. */
+      post: postSchema.nullable(),
     }),
   ),
 });

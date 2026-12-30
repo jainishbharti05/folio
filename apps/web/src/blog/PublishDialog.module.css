@@ -1,0 +1,120 @@
+.address {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.address label {
+  color: var(--ink-soft);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  background: var(--panel);
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  color: var(--ink-soft);
+  font: var(--text-ui) var(--mono);
+}
+
+.field:focus-within {
+  outline: 2px solid var(--here);
+  outline-offset: 2px;
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--ink);
+}
+
+.ending {
+  flex: none;
+}
+
+.checks {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  padding-left: 12px;
+  box-shadow: inset 3px 0 var(--amber);
+}
+
+.state:not(:empty) {
+  margin-top: 14px;
+  color: var(--ink-soft);
+}
+
+.problem {
+  margin-top: 14px;
+  color: var(--red);
+}
+
+.preview {
+  display: block;
+  width: 100%;
+  height: min(420px, 44dvh);
+  margin-top: 16px;
+  background: var(--panel);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--hair);
+}
+
+.done {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.done input {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 12px;
+  background: var(--list);
+  border: 0;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--control);
+  font: var(--text-ui) var(--mono);
+  text-overflow: ellipsis;
+}
+
+.done p {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 700px) {
+  .done {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .done input {
+    grid-column: 1 / -1;
+  }
+
+  .done a {
+    justify-content: center;
+  }
+}
+
+@media (pointer: coarse) {
+  .field,
+  .done input {
+    min-height: 44px;
+  }
+
+  /* Smaller text makes iPhones zoom in on the field. */
+  .field input,
+  .done input {
+    font-size: 16px;
+  }
+}

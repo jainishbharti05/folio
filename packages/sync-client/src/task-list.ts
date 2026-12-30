@@ -70,6 +70,7 @@ function newTaskList(workspaceId: string, now: number): Page {
     schemaVersion: SCHEMA_VERSION,
     role: 'owner',
     people: [],
+    post: null,
     createdAt: now,
     updatedAt: now,
     deletedWith: null,

@@ -1,4 +1,5 @@
 import type { Page } from '@folio/sync-client';
+import { useBlogDialogs } from '../blog/BlogDialogs';
 import { peopleWithAccess, ROLE_NAMES } from '../data/access';
 import { useNotes } from '../data/NotesProvider';
 import { pageTitle } from '../data/page-title';
@@ -36,7 +37,35 @@ export function ShareDialog({ page, onClose }: ShareDialogProps) {
         return isAlone && <p className={styles.hint}>Only you can open this.</p>;
       }}
       onClose={onClose}
-    />
+    >
+      <BlogSection page={page} onLeave={onClose} />
+    </SharingDialog>
+  );
+}
+
+/** Sharing is for people who are named. This is for everyone. */
+function BlogSection({ page, onLeave }: { page: Page; onLeave: () => void }) {
+  const { publish } = useBlogDialogs();
+  const isPublic = page.post?.status === 'published';
+  return (
+    <section className={styles.section}>
+      <h3>Blog</h3>
+      <div className={styles.blog}>
+        <p className={styles.hint}>
+          {isPublic
+            ? 'This note is published. Anyone with the address can read the post.'
+            : 'Publish a copy that anyone can read without signing in.'}
+        </p>
+        <Button
+          onPress={() => {
+            onLeave();
+            publish(page.id);
+          }}
+        >
+          {isPublic ? 'Republish' : 'Publish to blog'}
+        </Button>
+      </div>
+    </section>
   );
 }
 

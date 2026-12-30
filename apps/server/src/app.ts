@@ -3,9 +3,11 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { enforceRouteAccess, enforceSameOrigin } from './api/access';
 import { registerAccountRoutes } from './api/account-routes';
 import { registerAuthRoutes } from './api/auth-routes';
+import { registerBlogRoutes } from './api/blog-routes';
 import { registerImageRoutes } from './api/image-routes';
 import { registerPageRoutes } from './api/page-routes';
 import { registerInviteRoutes } from './api/invite-routes';
+import { registerPublicPostRoutes } from './api/public-post-routes';
 import { registerPushRoutes } from './api/push-routes';
 import { registerSharingRoutes } from './api/sharing-routes';
 import { registerTeamRoutes } from './api/team-routes';
@@ -47,7 +49,8 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
       return session && { id: session.user.id, name: session.user.name };
     },
   });
-  registerPageRoutes(app, { db, onListChange: (pageId) => sync.announceListChange(pageId) });
+  const onListChange = (pageId: string) => sync.announceListChange(pageId);
+  registerPageRoutes(app, { db, onListChange });
 
   const announceTo = (userIds: string[]) => sync.announceTo(userIds);
   registerSharingRoutes(app, { db, announceTo });
@@ -55,17 +58,19 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
   registerInviteRoutes(app, {
     db,
     onJoined: async ({ type, id }) =>
-      type === 'page' ? sync.announceListChange(id) : announceTo(await listPeopleAround(db, id)),
+      type === 'page' ? onListChange(id) : announceTo(await listPeopleAround(db, id)),
   });
 
   if (!config.objectStore) {
-    app.log.warn('Images stay on the device that adds them, because the S3 settings are missing');
+    app.log.warn(
+      'Images stay on the device that adds them, and nothing can be published, because the S3 ' +
+        'settings are missing',
+    );
   }
-  registerImageRoutes(app, {
-    db,
-    store: config.objectStore && createS3Store(config.objectStore),
-    onAdded: (pageId) => sync.announceListChange(pageId),
-  });
+  const store = config.objectStore && createS3Store(config.objectStore);
+  registerImageRoutes(app, { db, store, onAdded: onListChange });
+  registerBlogRoutes(app, { db, store, appOrigin: config.appOrigin, onListChange });
+  registerPublicPostRoutes(app, { db, store });
 
   // The pool is shared with Better Auth, and Kysely only closes a pool it has used.
   app.addHook('onClose', () => pool.end());

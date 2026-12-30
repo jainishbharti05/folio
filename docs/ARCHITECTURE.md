@@ -109,11 +109,13 @@ sequenceDiagram
   participant PG as Postgres
   participant OS as Object store
   participant R as Reader
-  O->>S: publish (page, slug, what I have synced)
-  S->>S: owner? has the server got everything the owner sees?
+  O->>O: wait until every edit of the note is confirmed
+  O->>S: publish (page, slug)
+  S->>S: owner?
   S->>PG: load document
   S->>S: render HTML, turn drawings into SVG
-  S->>OS: write HTML and copies of the images under a new revision
+  S->>PG: add a revision, not readable yet
+  S->>OS: write HTML and copies of the images under it
   S->>PG: point the post at the new revision
   R->>S: GET /p/slug-publicid
   S->>PG: current revision?

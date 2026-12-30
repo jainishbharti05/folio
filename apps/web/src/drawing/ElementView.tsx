@@ -1,4 +1,5 @@
 import { drawElement, type DrawingElement } from '@folio/document';
+import '@folio/document/styles/drawing.css';
 import { memo } from 'react';
 import styles from './Canvas.module.css';
 
@@ -25,7 +26,7 @@ export const ElementView = memo(function ElementView({
               key={index}
               d={shape.d}
               strokeWidth={shape.width}
-              className={shape.filled ? styles.filled : styles.line}
+              className={shape.filled ? 'drawing-filled' : 'drawing-line'}
             />
           );
         }
@@ -33,7 +34,7 @@ export const ElementView = memo(function ElementView({
         return (
           <text
             key={index}
-            className={styles.text}
+            className="drawing-text"
             fontSize={shape.fontSize}
             textAnchor={shape.centered ? 'middle' : 'start'}
           >

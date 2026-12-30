@@ -1,6 +1,6 @@
 import '@fontsource-variable/hanken-grotesk';
 import '@fontsource-variable/literata/opsz.css';
-import './design/tokens.css';
+import '@folio/document/styles/tokens.css';
 import './design/base.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

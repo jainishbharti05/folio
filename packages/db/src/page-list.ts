@@ -1,5 +1,6 @@
 import { sql } from 'kysely';
 import type { Database } from './database';
+import type { PostRow } from './posts';
 import type { AccessRole, PageKind } from './schema';
 
 /** Someone who can open a page. */
@@ -29,11 +30,13 @@ export interface PageRow {
    * a team its members are not.
    */
   people: PersonWithRole[];
+  /** Null if nobody started to publish it, or this person isn't an owner. */
+  post: PostRow | null;
 }
 
 /** Every page this person can open, from their workspaces and shared with them directly. */
 export async function listPages(db: Database, userId: string): Promise<PageRow[]> {
-  const result = await sql<PageRow>`
+  const result = await sql<Omit<PageRow, 'post'> & StoredPost>`
     WITH reachable AS (
       SELECT p.id FROM pages p
       JOIN workspace_members m ON m.workspace_id = p.workspace_id AND m.user_id = ${userId}
@@ -45,7 +48,10 @@ export async function listPages(db: Database, userId: string): Promise<PageRow[]
       p.kind, p.title, p.preview, p.cover, p.schema_version AS "schemaVersion",
       access.role, p.created_at AS "createdAt", p.updated_at AS "updatedAt",
       concat_ws('-', coalesce(s.generation, 0), u.count, u.last) AS "headTag",
-      coalesce(shared.people, '[]') AS people
+      coalesce(shared.people, '[]') AS people,
+      post.public_id AS "publicId", post.slug, revision.created_at AS "publishedAt",
+      post.first_published_at IS NULL AS "isDraft",
+      coalesce(s.merged_updates, 0) + u.count > revision.edit_count AS "hasNewerChanges"
     FROM reachable
     JOIN pages p ON p.id = reachable.id
     CROSS JOIN LATERAL (SELECT effective_role(p.id, ${userId}) AS role) access
@@ -54,6 +60,8 @@ export async function listPages(db: Database, userId: string): Promise<PageRow[]
       FROM page_updates WHERE page_id = p.id
     ) u
     LEFT JOIN page_snapshots s ON s.page_id = p.id
+    LEFT JOIN posts post ON post.page_id = p.id AND access.role = 'owner'
+    LEFT JOIN post_revisions revision ON revision.id = post.current_revision_id
     CROSS JOIN LATERAL (
       SELECT jsonb_agg(
         jsonb_build_object('id', person.id, 'name', person.name, 'role', effective_role(p.id, person.id))
@@ -71,7 +79,30 @@ export async function listPages(db: Database, userId: string): Promise<PageRow[]
     WHERE access.role IS NOT NULL
     ORDER BY p.sort_key, p.id
   `.execute(db);
-  return result.rows;
+  return result.rows.map(
+    ({ publicId, slug, publishedAt, isDraft, hasNewerChanges, ...page }): PageRow => ({
+      ...page,
+      post:
+        publicId === null || slug === null
+          ? null
+          : {
+              publicId,
+              slug,
+              status: isDraft ? 'draft' : publishedAt ? 'published' : 'unpublished',
+              publishedAt,
+              hasNewerChanges: hasNewerChanges ?? false,
+            },
+    }),
+  );
+}
+
+/** Null where there is no post, or no version of it that readers get. */
+interface StoredPost {
+  publicId: string | null;
+  slug: string | null;
+  publishedAt: Date | null;
+  isDraft: boolean;
+  hasNewerChanges: boolean | null;
 }
 
 /** Everyone who has the page in their list, to tell them that it changed. */

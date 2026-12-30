@@ -2,6 +2,8 @@ import type { Page } from '@folio/sync-client';
 import {
   ArrowDown,
   ArrowUp,
+  BookOpenText,
+  BookX,
   Ellipsis,
   FilePlus,
   FolderInput,
@@ -10,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { useBlogDialogs } from '../../blog/BlogDialogs';
 import { canEdit } from '../../data/access';
 import { useWorkspaceOf } from '../../data/workspaces';
 import { pageTitle } from '../../data/page-title';
@@ -71,6 +74,8 @@ function MemberMenu({ page }: { page: Page }) {
   const createNote = useCreateNote();
   const { moveUp, moveDown, moveTo, remove } = useNoteActions(page);
   const [moving, setMoving] = useState(false);
+  const { publish, unpublish } = useBlogDialogs();
+  const isPublic = page.post?.status === 'published';
 
   return (
     <>
@@ -104,6 +109,16 @@ function MemberMenu({ page }: { page: Page }) {
         <MenuItem icon={<FolderInput size={18} />} onAction={() => setMoving(true)}>
           Move somewhere else
         </MenuItem>
+        {page.role === 'owner' && (
+          <MenuItem icon={<BookOpenText size={18} />} onAction={() => publish(page.id)}>
+            {isPublic ? 'Republish' : 'Publish to blog'}
+          </MenuItem>
+        )}
+        {isPublic && (
+          <MenuItem icon={<BookX size={18} />} onAction={() => unpublish(page.id)}>
+            Unpublish
+          </MenuItem>
+        )}
         <MenuItem icon={<Trash2 size={18} />} danger onAction={() => void remove()}>
           Delete
         </MenuItem>
