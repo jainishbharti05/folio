@@ -88,6 +88,31 @@
   grid-column: 1 / -1;
 }
 
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+
+.contacts p {
+  flex: 1 1 260px;
+}
+
+.chosen {
+  padding: 12px;
+  background: var(--list);
+  border-radius: 12px;
+}
+
+.chosenPerson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .blog {
   display: flex;
   flex-wrap: wrap;

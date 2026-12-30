@@ -19,6 +19,14 @@ interface UserTable {
   updatedAt: UpdatedAt;
 }
 
+/** Also Better Auth's. The tokens in it are encrypted, and only Better Auth reads them. */
+interface AccountTable {
+  id: string;
+  userId: string;
+  providerId: string;
+  scope: string | null;
+}
+
 interface UserSettingsTable {
   user_id: string;
   time_zone: Generated<string>;
@@ -156,16 +164,30 @@ interface PageMembersTable {
   page_id: string;
   user_id: string;
   role: AccessRole;
-  invite_id: string | null;
   created_at: CreatedAt;
   updated_at: UpdatedAt;
 }
 
-interface InvitesTable {
-  id: Generated<string>;
+interface PageLinksTable {
+  page_id: string;
+  token: string;
+  created_by: string;
+  created_at: CreatedAt;
+}
+
+interface AwaitedPeopleTable {
+  email: string;
   /** One of the two is set. */
   page_id: string | null;
   workspace_id: string | null;
+  role: AccessRole;
+  invited_by: string;
+  created_at: CreatedAt;
+}
+
+interface InvitesTable {
+  id: Generated<string>;
+  workspace_id: string;
   role: AccessRole;
   token_hash: Buffer;
   created_by: string;
@@ -200,11 +222,14 @@ interface PostRevisionsTable {
 
 export interface Schema {
   user: UserTable;
+  account: AccountTable;
   user_settings: UserSettingsTable;
   workspaces: WorkspacesTable;
   workspace_members: WorkspaceMembersTable;
   pages: PagesTable;
   page_members: PageMembersTable;
+  page_links: PageLinksTable;
+  awaited_people: AwaitedPeopleTable;
   invites: InvitesTable;
   page_pins: PagePinsTable;
   applied_commands: AppliedCommandsTable;

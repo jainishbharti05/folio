@@ -8,7 +8,7 @@ The Postgres schema is in [schema.sql](schema.sql). The app says "note" and the 
 | --- | --- | --- |
 | `page_updates`, `page_snapshots` | The documents | Yes. Clients that still hold the pages would send them back. |
 | `workspaces`, `workspace_members` | Personal and team workspaces | Yes |
-| `pages`, `page_members`, `invites`, `page_pins` | Page list and access | Yes |
+| `pages`, `page_members`, `awaited_people`, `page_links`, `invites`, `page_pins` | Page list and access | Yes |
 | `page_changes` | Queue for the worker | No, a full rebuild refills it |
 | `tasks` | Copy of tasks found in documents | No, rebuilt from documents |
 | `reminders`, `notification_deliveries`, `push_subscriptions` | What to send, what was sent | Yes |

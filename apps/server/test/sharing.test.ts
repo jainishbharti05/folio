@@ -1,5 +1,5 @@
 import { createTestDatabase, type TestDatabase } from '@folio/db/testing';
-import { pageListSchema, type CreatedInvite, type Role, type Sharing } from '@folio/protocol';
+import { pageListSchema, type GuestRole, type Sharing } from '@folio/protocol';
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
@@ -43,18 +43,14 @@ beforeEach(async () => {
   });
 });
 
-async function post(person: Person | null, url: string, payload: object = {}) {
-  const headers = { origin: ORIGIN, ...(person && { cookie: person.cookie }) };
+async function post(person: Person, url: string, payload: object = {}) {
+  const headers = { origin: ORIGIN, cookie: person.cookie };
   const response = await app.inject({ method: 'POST', url, headers, payload });
   return { status: response.statusCode, body: response.json<unknown>() };
 }
 
-async function invite(role: 'viewer' | 'editor' = 'editor'): Promise<CreatedInvite> {
-  return (await post(asha, `/api/pages/${pageId}/invites`, { role })).body as CreatedInvite;
-}
-
-const accept = (person: Person, token: string) => post(person, '/api/invites/accept', { token });
-const look = async (token: string) => (await post(null, '/api/invites/look', { token })).body;
+const add = (email: string, role: GuestRole) =>
+  post(asha, `/api/pages/${pageId}/people`, { email, role });
 
 async function pageOf(person: Person) {
   const response = await app.inject({ url: '/api/pages', headers: { cookie: person.cookie } });
@@ -73,21 +69,28 @@ const connect = (person: Person) =>
     cookie: person.cookie,
   });
 
-test('someone joins with a link, and both see who the note is shared with', async () => {
-  expect((await pageOf(asha))?.people).toEqual([]);
-  const { token, id } = await invite('viewer');
-  expect(await look(token)).toEqual({
-    state: 'open',
-    type: 'page',
-    name: '',
-    cover: null,
-    role: 'viewer',
-    invitedBy: 'Asha Rao',
+/** Signs up with this address. Only `verified` says that it is really theirs. */
+async function signUp(name: string, email: string, verified: boolean): Promise<Person> {
+  const { db } = database;
+  const response = await app.inject({
+    method: 'POST',
+    url: '/api/auth/sign-up/email',
+    headers: { origin: ORIGIN },
+    payload: { name, email, password: randomUUID() },
   });
-  expect(await pageOf(ben)).toBeUndefined();
+  const { id } = response.json<{ user: { id: string } }>().user;
+  await db.updateTable('user').set({ emailVerified: verified }).where('id', '=', id).execute();
+  const cookie = response.cookies.map((one) => `${one.name}=${one.value}`).join('; ');
+  return { id, cookie };
+}
 
-  const listening = await connect(asha);
-  expect(await accept(ben, token)).toEqual({ status: 200, body: { type: 'page', id: pageId } });
+test('a note is shared with an address, and both see who it is shared with', async () => {
+  expect((await pageOf(asha))?.people).toEqual([]);
+  const listening = await connect(ben);
+  expect(await add(' Ben@Example.com ', 'viewer')).toEqual({
+    status: 200,
+    body: { result: 'added' },
+  });
   await listening.next('list-changed');
   listening.close();
   const people = [
@@ -96,102 +99,73 @@ test('someone joins with a link, and both see who the note is shared with', asyn
   ];
   expect(await pageOf(ben)).toMatchObject({ role: 'viewer', people });
   expect(await pageOf(asha)).toMatchObject({ role: 'owner', people });
-  expect(await readSharing()).toMatchObject({
+  expect(await readSharing()).toEqual({
     people: [
-      { name: 'Asha Rao', role: 'owner', canChange: false },
-      { name: 'Ben Okafor', email: 'ben@example.com', role: 'viewer', canChange: true },
+      { ...people[0], email: 'asha@example.com', canChange: false },
+      { ...people[1], email: 'ben@example.com', canChange: true },
     ],
-    invites: [{ id, role: 'viewer' }],
+    waiting: [],
+    invites: [],
+    publicPath: null,
   });
-});
-
-test('the token is not in the database, and the link lasts a week', async () => {
-  const { token, id, expiresAt } = await invite();
-  const row = await database.db
-    .selectFrom('invites')
-    .selectAll()
-    .where('id', '=', id)
-    .executeTakeFirstOrThrow();
-  expect(row.token_hash.toString('base64url')).not.toBe(token);
-  const days = (Date.parse(expiresAt) - Date.now()) / 86_400_000;
-  expect(days).toBeGreaterThan(6.99);
-  expect(days).toBeLessThan(7.01);
-});
-
-test('a second link never lowers a role, and a stronger one raises it', async () => {
-  const [viewer, editor] = [await invite('viewer'), await invite('editor')];
-  await accept(ben, viewer.token);
-  await accept(ben, editor.token);
+  // Adding someone again can raise their role, and never lowers it.
+  expect((await add('ben@example.com', 'editor')).body).toEqual({ result: 'added' });
+  expect((await add('ben@example.com', 'viewer')).body).toEqual({ result: 'has-access' });
+  expect((await add('asha@example.com', 'viewer')).body).toEqual({ result: 'has-access' });
   expect((await pageOf(ben))?.role).toBe('editor');
-  await accept(ben, viewer.token);
-  expect((await pageOf(ben))?.role).toBe('editor');
-  // Opening one's own link changes nothing.
-  expect((await accept(asha, viewer.token)).status).toBe(200);
-  expect((await readSharing()).people).toHaveLength(2);
+  expect((await add('ben', 'viewer')).status).toBe(400);
+  expect((await add('ben@example.com', 'owner' as GuestRole)).status).toBe(400);
 });
 
-test('expired, revoked and made up links let nobody in, and access already given stays', async () => {
-  const { db } = database;
-  const [revoked, expired] = [await invite(), await invite()];
-  await accept(ben, revoked.token);
-  await post(asha, `/api/invites/${revoked.id}/revoke`);
-  await db
-    .updateTable('invites')
-    .set({ expires_at: new Date(Date.now() - 1_000) })
-    .where('id', '=', expired.id)
+test('someone without an account gets in when they sign in with the address', async () => {
+  const email = `sunita-${randomUUID()}@clinic.test`;
+  expect((await add(email.toUpperCase(), 'viewer')).body).toEqual({ result: 'waiting' });
+  await add(email, 'editor');
+  expect((await readSharing()).waiting).toEqual([{ email, role: 'editor' }]);
+
+  const sunita = await signUp('Sunita Iyer', email, true);
+  await app.inject({ url: '/api/account', headers: { cookie: sunita.cookie } });
+  expect((await pageOf(sunita))?.role).toBe('editor');
+  expect(await readSharing()).toMatchObject({ people: [{}, { email }], waiting: [] });
+
+  // Once taken away, signing in again doesn't bring it back.
+  await post(asha, `/api/pages/${pageId}/people/${sunita.id}`, { role: null });
+  await app.inject({ url: '/api/account', headers: { cookie: sunita.cookie } });
+  expect(await pageOf(sunita)).toBeUndefined();
+});
+
+test('an address that nobody verified gets nothing, and waiting can be stopped', async () => {
+  const email = `sunita-${randomUUID()}@clinic.test`;
+  const pretender = await signUp('Not Sunita', email, false);
+  expect((await add(email, 'viewer')).body).toEqual({ result: 'waiting' });
+  await app.inject({ url: '/api/account', headers: { cookie: pretender.cookie } });
+  expect(await pageOf(pretender)).toBeUndefined();
+
+  await post(asha, `/api/pages/${pageId}/waiting/remove`, { email });
+  expect((await readSharing()).waiting).toEqual([]);
+  await database.db
+    .updateTable('user')
+    .set({ emailVerified: true })
+    .where('id', '=', pretender.id)
     .execute();
-  expect((await pageOf(ben))?.role).toBe('editor');
-  expect((await readSharing()).invites).toEqual([]);
-
-  await post(asha, `/api/pages/${pageId}/people/${ben.id}`, { role: null });
-  for (const { token } of [revoked, expired]) {
-    expect(await look(token)).toEqual({ state: 'ended', invitedBy: 'Asha Rao' });
-    expect((await accept(ben, token)).status).toBe(410);
-  }
-  expect(await look('a'.repeat(43))).toEqual({ state: 'unknown' });
-  expect((await accept(ben, 'a'.repeat(43))).status).toBe(410);
-  expect(await pageOf(ben)).toBeUndefined();
+  await app.inject({ url: '/api/account', headers: { cookie: pretender.cookie } });
+  expect(await pageOf(pretender)).toBeUndefined();
 });
 
-test('trying out tokens is stopped after 20 a minute', async () => {
-  const own = createTestApp(database);
-  const tryOne = async () => {
-    const response = await own.inject({
-      method: 'POST',
-      url: '/api/invites/look',
-      headers: { origin: ORIGIN },
-      payload: { token: 'b'.repeat(43) },
-    });
-    return response.statusCode;
-  };
-  const statuses: number[] = [];
-  for (let count = 0; count < 45; count += 1) statuses.push(await tryOne());
-  await own.close();
-  // A new minute may start on the way.
-  expect(statuses.slice(0, 20)).toEqual(Array(20).fill(200));
-  expect(statuses).toContain(429);
-});
-
-test('an owner who is made less loses the links they made', async () => {
-  const { token } = await invite('editor');
-  await accept(ben, token);
-  const setRole = (role: Role) => post(asha, `/api/pages/${pageId}/people/${ben.id}`, { role });
-  await setRole('owner');
-  const made = await post(ben, `/api/pages/${pageId}/invites`, { role: 'viewer' });
-  expect(made.status).toBe(200);
-  const { token: theirs } = made.body as CreatedInvite;
-  expect(await look(theirs)).toMatchObject({ state: 'open', invitedBy: 'Ben Okafor' });
-  await setRole('viewer');
-  expect(await look(theirs)).toMatchObject({ state: 'ended' });
-  // Asha owns the workspace, so nobody can take the note away from her.
-  await setRole('owner');
-  const against = await post(ben, `/api/pages/${pageId}/people/${asha.id}`, { role: null });
-  expect(against.status).toBe(404);
+test('a team also waits for people', async () => {
+  const created = await post(asha, '/api/teams', { name: 'Clinic team', cover: null });
+  const { id } = created.body as { id: string };
+  const email = `ravi-${randomUUID()}@clinic.test`;
+  await post(asha, `/api/teams/${id}/people`, { email, role: 'editor' });
+  const ravi = await signUp('Ravi Nair', email, true);
+  await app.inject({ url: '/api/account', headers: { cookie: ravi.cookie } });
+  const response = await app.inject({ url: '/api/pages', headers: { cookie: ravi.cookie } });
+  const { workspaces } = pageListSchema.parse(response.json());
+  expect(workspaces.find((workspace) => workspace.id === id)?.role).toBe('editor');
 });
 
 test('a role that changes while the note is open counts from the next edit', async () => {
-  const { token } = await invite('editor');
-  await accept(ben, token);
+  await add('ben@example.com', 'editor');
   const client = await connect(ben);
   expect(await client.open(pageId)).toMatchObject({ role: 'editor' });
 
@@ -209,14 +183,13 @@ test('a role that changes while the note is open counts from the next edit', asy
 });
 
 test('someone can leave a note that is shared with them', async () => {
-  const { token } = await invite('viewer');
-  await accept(ben, token);
+  await add('ben@example.com', 'viewer');
   expect((await post(ben, `/api/pages/${pageId}/people/${ben.id}`, { role: null })).status).toBe(
     200,
   );
   expect(await pageOf(ben)).toBeUndefined();
   // But not raise their own role on the way.
-  await accept(ben, token);
+  await add('ben@example.com', 'viewer');
   expect((await post(ben, `/api/pages/${pageId}/people/${ben.id}`, { role: 'owner' })).status).toBe(
     403,
   );

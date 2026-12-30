@@ -1,4 +1,4 @@
-import { createdInviteSchema, INVITE_PATH, type LinkRole } from '@folio/protocol';
+import { accountSchema, createdInviteSchema, INVITE_PATH, type GuestRole } from '@folio/protocol';
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
 import { APP_ORIGIN } from '../ports';
 
@@ -29,20 +29,30 @@ export async function openSecondBrowser(
   return second;
 }
 
-/** Another person, who joined the page that is open here by a link and has it open too. */
+/** Another person, who the note that is open here is shared with, and who has it open too. */
 export async function openForSomeoneElse(
   browser: Browser,
   page: Page,
   name: string,
-  role: LinkRole = 'editor',
+  role: GuestRole = 'editor',
 ): Promise<Page> {
   await expect(syncStatus(page, 'Synced')).toBeVisible();
   const other = await (await browser.newContext()).newPage();
   await signIn(other, name);
-  await other.goto(await createLink(page, role));
-  await other.getByRole('button', { name: 'Accept' }).click();
-  await expect(other).toHaveURL(page.url());
+  const pageId = new URL(page.url()).pathname.split('/')[2];
+  const response = await page.request.post(`/api/pages/${pageId}/people`, {
+    data: { email: await emailOf(other), role },
+    headers: { origin: APP_ORIGIN },
+  });
+  expect(await response.json()).toEqual({ result: 'added' });
+  await expect(sharedNotes(other)).toBeVisible();
+  await other.goto(page.url());
   return other;
+}
+
+/** The address someone signed in with. */
+export async function emailOf(page: Page): Promise<string> {
+  return accountSchema.parse(await (await page.request.get('/api/account')).json()).user.email;
 }
 
 /** A team with this name, open on its overview. */
@@ -58,7 +68,7 @@ export async function openTeamForSomeoneElse(
   browser: Browser,
   page: Page,
   name: string,
-  role: LinkRole = 'editor',
+  role: GuestRole = 'editor',
 ): Promise<Page> {
   const other = await (await browser.newContext()).newPage();
   await signIn(other, name);
@@ -68,16 +78,13 @@ export async function openTeamForSomeoneElse(
   return other;
 }
 
-/** The address of a link to the note or team that is open. The dialog has tests of its own. */
-export async function createLink(page: Page, role: LinkRole): Promise<string> {
-  const [, section, id] = new URL(page.url()).pathname.split('/');
-  const response = await page.request.post(
-    `/api/${section === 'teams' ? 'teams' : 'pages'}/${id}/invites`,
-    {
-      data: { role },
-      headers: { origin: APP_ORIGIN },
-    },
-  );
+/** The address of a link to the team that is open. The dialog has tests of its own. */
+export async function createLink(page: Page, role: GuestRole): Promise<string> {
+  const teamId = new URL(page.url()).pathname.split('/')[2];
+  const response = await page.request.post(`/api/teams/${teamId}/invites`, {
+    data: { role },
+    headers: { origin: APP_ORIGIN },
+  });
   expect(response.ok()).toBe(true);
   return INVITE_PATH + createdInviteSchema.parse(await response.json()).token;
 }

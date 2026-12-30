@@ -75,7 +75,6 @@ CREATE TABLE page_members (
   page_id    uuid NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
   user_id    text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
   role       access_role NOT NULL,
-  invite_id  uuid,                            -- which invite granted access, if any
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (page_id, user_id)
@@ -211,22 +210,42 @@ CREATE TABLE images (
 CREATE INDEX images_cleanup_idx ON images (unreferenced_since) WHERE unreferenced_since IS NOT NULL;
 
 -- ------------------------------------------------- sharing and publishing (phase 4)
--- An invite is for one page or for one team workspace, never both.
-CREATE TABLE invites (
-  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+-- Someone who was given access by their address, and has no account with it yet. The first sign-in
+-- with this address turns the row into a membership.
+CREATE TABLE awaited_people (
+  email        text NOT NULL CHECK (email = lower(email)),
   page_id      uuid REFERENCES pages(id) ON DELETE CASCADE,
   workspace_id uuid REFERENCES workspaces(id) ON DELETE CASCADE,
+  role         access_role NOT NULL CHECK (role IN ('viewer', 'editor')),
+  invited_by   text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  CHECK (num_nonnulls(page_id, workspace_id) = 1),
+  UNIQUE NULLS NOT DISTINCT (email, page_id, workspace_id)
+);
+CREATE INDEX awaited_people_page_idx ON awaited_people (page_id) WHERE page_id IS NOT NULL;
+CREATE INDEX awaited_people_workspace_idx ON awaited_people (workspace_id)
+  WHERE workspace_id IS NOT NULL;
+
+-- Anyone with the address reads the page without an account. Without a row nobody can.
+CREATE TABLE page_links (
+  page_id    uuid PRIMARY KEY REFERENCES pages(id) ON DELETE CASCADE,
+  token      text NOT NULL UNIQUE,            -- as it is, because owners look at the address again
+  created_by text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Links that let people join a team.
+CREATE TABLE invites (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
   role         access_role NOT NULL CHECK (role IN ('viewer', 'editor')),
   token_hash   bytea NOT NULL UNIQUE,         -- SHA-256 of the token; the token itself is never stored
   created_by   text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
   created_at   timestamptz NOT NULL DEFAULT now(),
   expires_at   timestamptz NOT NULL,
-  revoked_at   timestamptz,
-  CHECK (num_nonnulls(page_id, workspace_id) = 1)
+  revoked_at   timestamptz
 );
-CREATE INDEX invites_page_idx ON invites (page_id) WHERE page_id IS NOT NULL;
 CREATE INDEX invites_workspace_idx ON invites (workspace_id) WHERE workspace_id IS NOT NULL;
-ALTER TABLE page_members ADD FOREIGN KEY (invite_id) REFERENCES invites(id) ON DELETE SET NULL;
 ALTER TABLE workspace_members ADD FOREIGN KEY (invite_id) REFERENCES invites(id) ON DELETE SET NULL;
 
 CREATE TABLE posts (

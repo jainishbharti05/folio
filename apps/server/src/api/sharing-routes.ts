@@ -1,22 +1,33 @@
 import {
+  addPerson,
   changePageMember,
   changeTeamMember,
   createInvite,
+  findPageLink,
+  listAwaitedPeople,
   listInvites,
   listPageMembers,
   listPeopleAround,
   listPeopleWithAccess,
   listTeamMembers,
+  stopWaitingFor,
+  turnOffPageLink,
+  turnOnPageLink,
   type AccessRole,
   type Database,
-  type InviteTarget,
   type MemberChange,
   type PageMember,
+  type SharedPlace,
 } from '@folio/db';
 import {
   INVITE_DAYS,
   newInviteSchema,
+  newPersonSchema,
+  publicLinkSchema,
   roleChangeSchema,
+  SHARED_NOTE_PATH,
+  stopWaitingSchema,
+  type AddedPerson,
   type CreatedInvite,
   type Sharing,
 } from '@folio/protocol';
@@ -33,10 +44,11 @@ interface SharingRoutesOptions {
 
 /** What differs between sharing one note and sharing a team. */
 interface Shared {
-  type: InviteTarget['type'];
+  type: SharedPlace['type'];
   path: '/api/pages/:id' | '/api/teams/:id';
   requireRole: typeof requirePageRole;
   listMembers: (db: Database, id: string) => Promise<PageMember[]>;
+  readLinks: (db: Database, id: string) => Promise<Pick<Sharing, 'invites' | 'publicPath'>>;
   changeMember: (
     db: Database,
     id: string,
@@ -52,6 +64,10 @@ const PAGE: Shared = {
   path: '/api/pages/:id',
   requireRole: requirePageRole,
   listMembers: listPageMembers,
+  readLinks: async (db, id) => {
+    const token = await findPageLink(db, id);
+    return { invites: [], publicPath: token && `${SHARED_NOTE_PATH}/${token}` };
+  },
   changeMember: async (...change) =>
     (await changePageMember(...change)) ? 'changed' : 'not-a-member',
   listPeople: listPeopleWithAccess,
@@ -61,6 +77,13 @@ const TEAM: Shared = {
   path: '/api/teams/:id',
   requireRole: requireTeamRole,
   listMembers: listTeamMembers,
+  readLinks: async (db, id) => {
+    const invites = await listInvites(db, id);
+    return {
+      invites: invites.map((invite) => ({ ...invite, expiresAt: invite.expiresAt.toISOString() })),
+      publicPath: null,
+    };
+  },
   changeMember: changeTeamMember,
   listPeople: listPeopleAround,
 };
@@ -74,6 +97,8 @@ const NOT_FOUND = { error: 'There is nothing at this address.' };
 export function registerSharingRoutes(app: FastifyInstance, options: SharingRoutesOptions): void {
   registerFor(app, PAGE, options);
   registerFor(app, TEAM, options);
+  registerPublicLink(app, options);
+  registerInviteLinks(app, options);
 }
 
 function registerFor(
@@ -81,41 +106,45 @@ function registerFor(
   shared: Shared,
   { db, announceTo }: SharingRoutesOptions,
 ): void {
-  const { type, path, requireRole, listMembers, changeMember, listPeople } = shared;
+  const { type, path, requireRole, listMembers, readLinks, changeMember, listPeople } = shared;
 
   app.get(`${path}/sharing`, { config }, async (request, reply) => {
     const params = idSchema.safeParse(request.params);
     if (!params.success) return reply.code(404).send(NOT_FOUND);
     const { id } = params.data;
     if (!(await requireRole(db, request, reply, id, 'owner'))) return reply;
-    const [people, invites] = await Promise.all([
+    const [people, waiting, links] = await Promise.all([
       listMembers(db, id),
-      listInvites(db, { type, id }),
+      listAwaitedPeople(db, { type, id }),
+      readLinks(db, id),
     ]);
-    const answer: Sharing = {
-      people,
-      invites: invites.map((invite) => ({ ...invite, expiresAt: invite.expiresAt.toISOString() })),
-    };
+    const answer: Sharing = { people, waiting, ...links };
     return answer;
   });
 
-  app.post(`${path}/invites`, { config }, async (request, reply) => {
+  app.post(`${path}/people`, { config }, async (request, reply) => {
     const params = idSchema.safeParse(request.params);
-    const body = newInviteSchema.safeParse(request.body);
+    const body = newPersonSchema.safeParse(request.body);
     if (!params.success) return reply.code(404).send(NOT_FOUND);
-    if (!body.success) return reply.code(400).send({ error: 'Choose what the link allows.' });
+    if (!body.success) return reply.code(400).send({ error: 'This is not an email address.' });
     const { id } = params.data;
     if (!(await requireRole(db, request, reply, id, 'owner'))) return reply;
-    const token = createInviteToken();
-    const invite = await createInvite(db, {
-      target: { type, id },
-      role: body.data.role,
-      createdBy: requireUser(request).id,
-      tokenHash: hashInviteToken(token),
-      validForDays: INVITE_DAYS,
-    });
-    const answer: CreatedInvite = { ...invite, expiresAt: invite.expiresAt.toISOString(), token };
+    const invitedBy = requireUser(request).id;
+    const result = await addPerson(db, { place: { type, id }, ...body.data, invitedBy });
+    if (result === 'added') await announceTo(await listPeople(db, id));
+    const answer: { result: AddedPerson } = { result };
     return answer;
+  });
+
+  app.post(`${path}/waiting/remove`, { config }, async (request, reply) => {
+    const params = idSchema.safeParse(request.params);
+    const body = stopWaitingSchema.safeParse(request.body);
+    if (!params.success) return reply.code(404).send(NOT_FOUND);
+    if (!body.success) return reply.code(400).send({ error: 'This is not an email address.' });
+    const { id } = params.data;
+    if (!(await requireRole(db, request, reply, id, 'owner'))) return reply;
+    await stopWaitingFor(db, { type, id }, body.data.email);
+    return {};
   });
 
   app.post(`${path}/people/:userId`, { config }, async (request, reply) => {
@@ -139,5 +168,43 @@ function registerFor(
         await announceTo([...new Set([...(await listPeople(db, id)), userId])]);
         return {};
     }
+  });
+}
+
+/** Turns on or off that anyone with the address can read a note. */
+function registerPublicLink(app: FastifyInstance, { db }: SharingRoutesOptions): void {
+  app.post('/api/pages/:id/public-link', { config }, async (request, reply) => {
+    const params = idSchema.safeParse(request.params);
+    const body = publicLinkSchema.safeParse(request.body);
+    if (!params.success) return reply.code(404).send(NOT_FOUND);
+    if (!body.success) return reply.code(400).send({ error: 'Say if the link is on.' });
+    const { id } = params.data;
+    if (!(await requirePageRole(db, request, reply, id, 'owner'))) return reply;
+    await (body.data.isOn
+      ? turnOnPageLink(db, id, requireUser(request).id)
+      : turnOffPageLink(db, id));
+    return {};
+  });
+}
+
+/** Links that let people join a team after signing in. */
+function registerInviteLinks(app: FastifyInstance, { db }: SharingRoutesOptions): void {
+  app.post('/api/teams/:id/invites', { config }, async (request, reply) => {
+    const params = idSchema.safeParse(request.params);
+    const body = newInviteSchema.safeParse(request.body);
+    if (!params.success) return reply.code(404).send(NOT_FOUND);
+    if (!body.success) return reply.code(400).send({ error: 'Choose what the link allows.' });
+    const { id } = params.data;
+    if (!(await requireTeamRole(db, request, reply, id, 'owner'))) return reply;
+    const token = createInviteToken();
+    const invite = await createInvite(db, {
+      teamId: id,
+      role: body.data.role,
+      createdBy: requireUser(request).id,
+      tokenHash: hashInviteToken(token),
+      validForDays: INVITE_DAYS,
+    });
+    const answer: CreatedInvite = { ...invite, expiresAt: invite.expiresAt.toISOString(), token };
+    return answer;
   });
 }

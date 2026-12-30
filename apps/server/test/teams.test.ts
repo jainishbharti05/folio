@@ -43,7 +43,7 @@ async function join(person: Person, role: 'viewer' | 'editor'): Promise<void> {
   const { token } = (await post(asha, `/api/teams/${teamId}/invites`, { role }))
     .body as CreatedInvite;
   const { status, body } = await post(person, '/api/invites/accept', { token });
-  expect({ status, body }).toEqual({ status: 200, body: { type: 'team', id: teamId } });
+  expect({ status, body }).toEqual({ status: 200, body: { teamId } });
 }
 
 const setRole = (by: Person, person: Person, role: Role | null) =>
@@ -93,10 +93,10 @@ test('members get the notes of the team, and only editors can add to them', asyn
 test('someone who is removed loses open notes at once, but not a note shared on its own', async () => {
   const [{ pageId }, shared] = [await createPage(asha, teamId), await createPage(asha, teamId)];
   await join(ben, 'editor');
-  const { token } = (await post(asha, `/api/pages/${shared.pageId}/invites`, { role: 'viewer' }))
-    .body as CreatedInvite;
+  const share = () =>
+    post(asha, `/api/pages/${shared.pageId}/people`, { email: 'ben@example.com', role: 'viewer' });
   // As an editor of the team, Ben has a stronger role already. So this adds nothing.
-  await post(ben, '/api/invites/accept', { token });
+  expect((await share()).body).toEqual({ result: 'has-access' });
   const phone = await connect(ben);
   const stateVector = Y.encodeStateVector(new Y.Doc());
   phone.send({ type: 'open', pageId, mode: 'live', stateVector });
@@ -108,7 +108,7 @@ test('someone who is removed loses open notes at once, but not a note shared on 
   expect((await listFor(ben)).team).toBeUndefined();
   expect((await listFor(ben)).find(pageId)).toBeUndefined();
 
-  await post(ben, '/api/invites/accept', { token });
+  await share();
   expect((await listFor(ben)).find(shared.pageId)?.role).toBe('viewer');
   expect((await listFor(ben)).find(pageId)).toBeUndefined();
 });
@@ -125,17 +125,10 @@ test('a team always keeps an owner, also when two leave at once', async () => {
 test('links made by an owner end when they stop being one', async () => {
   await join(ben, 'editor');
   await setRole(asha, ben, 'owner');
-  const { pageId } = await createPage(asha, teamId);
-  const make = async (url: string) =>
-    ((await post(ben, url, { role: 'editor' })).body as CreatedInvite).token;
-  const tokens = [
-    await make(`/api/teams/${teamId}/invites`),
-    await make(`/api/pages/${pageId}/invites`),
-  ];
+  const made = await post(ben, `/api/teams/${teamId}/invites`, { role: 'editor' });
   await setRole(asha, ben, null);
-  for (const token of tokens) {
-    expect((await post(ben, '/api/invites/accept', { token })).status).toBe(410);
-  }
+  const { token } = made.body as CreatedInvite;
+  expect((await post(ben, '/api/invites/accept', { token })).status).toBe(410);
 });
 
 test('a team is deleted only with its name', async () => {

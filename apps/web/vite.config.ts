@@ -8,6 +8,8 @@ const proxy = {
   '/api': { target, ws: true },
   // Published posts. They are pages of the server, not of the app.
   '/p/': { target },
+  // Notes that anyone with the link can read. Also pages of the server.
+  '/s/': { target },
 };
 
 /** Vite answers only for hosts it knows. This adds the public address of a phone test. */

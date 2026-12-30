@@ -7,13 +7,16 @@ import { registerBlogRoutes } from './api/blog-routes';
 import { registerImageRoutes } from './api/image-routes';
 import { registerPageRoutes } from './api/page-routes';
 import { registerInviteRoutes } from './api/invite-routes';
+import { registerPeopleRoutes } from './api/people-routes';
 import { registerPublicPostRoutes } from './api/public-post-routes';
 import { registerPushRoutes } from './api/push-routes';
+import { registerSharedNoteRoutes } from './api/shared-note-routes';
 import { registerSharingRoutes } from './api/sharing-routes';
 import { registerTeamRoutes } from './api/team-routes';
 import { toWebHeaders } from './api/web-http';
 import { createAuth } from './auth';
 import type { Config } from './config';
+import { GoogleContacts } from './contacts/google-contacts';
 import { createS3Store } from './images/object-store';
 import { createPushSender } from './push/push-sender';
 import { ONE_SERVER } from './sync/bus';
@@ -32,7 +35,6 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
   enforceRouteAccess(app, auth);
   app.get('/api/health', { config: { access: 'public' } }, () => ({ ok: true }));
   registerAuthRoutes(app, auth, config);
-  registerAccountRoutes(app, db);
   registerPushRoutes(app, {
     db,
     publicKey: config.push?.publicKey ?? null,
@@ -55,10 +57,15 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
   const announceTo = (userIds: string[]) => sync.announceTo(userIds);
   registerSharingRoutes(app, { db, announceTo });
   registerTeamRoutes(app, { db, announceTo });
-  registerInviteRoutes(app, {
+  const onTeamJoined = async (teamId: string) => announceTo(await listPeopleAround(db, teamId));
+  registerInviteRoutes(app, { db, onJoined: onTeamJoined });
+  registerAccountRoutes(app, {
     db,
-    onJoined: async ({ type, id }) =>
-      type === 'page' ? onListChange(id) : announceTo(await listPeopleAround(db, id)),
+    onJoined: ({ type, id }) => (type === 'page' ? onListChange(id) : onTeamJoined(id)),
+  });
+  registerPeopleRoutes(app, {
+    db,
+    contacts: config.google && new GoogleContacts(db, auth, app.log),
   });
 
   if (!config.objectStore) {
@@ -71,6 +78,7 @@ export function createApp(config: Config, options: FastifyServerOptions = {}): F
   registerImageRoutes(app, { db, store, onAdded: onListChange });
   registerBlogRoutes(app, { db, store, appOrigin: config.appOrigin, onListChange });
   registerPublicPostRoutes(app, { db, store });
+  registerSharedNoteRoutes(app, { db, store });
 
   // The pool is shared with Better Auth, and Kysely only closes a pool it has used.
   app.addHook('onClose', () => pool.end());

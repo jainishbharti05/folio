@@ -21,7 +21,8 @@ export function App() {
   if (session.state === 'signed-out') {
     const token = inviteTokenOf(window.location.pathname);
     if (token && session.reachable) return <InviteSignIn token={token} />;
-    return <SignIn reachable={session.reachable} />;
+    // Someone who was sent the address of a note or a team comes back to it after signing in.
+    return <SignIn reachable={session.reachable} returnTo={window.location.pathname} />;
   }
   return (
     <NoticeProvider>

@@ -24,3 +24,4 @@
 | 20 | [Refused edits are put aside until the person decides](0020-refused-edits-are-put-aside.md) | New decision |
 | 21 | [Moving a note between workspaces needs an owner and a connection](0021-moving-a-note-between-workspaces.md) | New decision |
 | 22 | [Posts are rendered by a small function of our own](0022-own-post-renderer.md) | Changes the plan |
+| 23 | [Notes are shared with people by address, and with everyone by one public link](0023-sharing-with-people.md) | Follows your later message |

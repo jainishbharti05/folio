@@ -9,6 +9,7 @@ import { Cover } from '../../design/Cover';
 import { NewItemRow } from '../../design/NewItemRow';
 import { NoteCards } from '../../note-cards/NoteCards';
 import { PeopleList } from '../../sharing/PeopleList';
+import { useIsBackFromGoogle } from '../../sharing/sharing-return';
 import { SharingDialog } from '../../sharing/SharingDialog';
 import { SyncStatus } from '../../sync/SyncStatus';
 import { TeamMenu } from './TeamMenu';
@@ -55,7 +56,8 @@ function NoTeam() {
 
 function People({ team }: { team: Workspace }) {
   const { account } = useNotes();
-  const [isInviting, setIsInviting] = useState(false);
+  const isBackFromGoogle = useIsBackFromGoogle(team.id);
+  const [isInviting, setIsInviting] = useState(isBackFromGoogle);
   const isOwner = team.role === 'owner';
   return (
     <section aria-labelledby="team-people" className={styles.people}>
@@ -69,10 +71,9 @@ function People({ team }: { team: Workspace }) {
           title={`People in ${team.name}`}
           place={{ type: 'team', id: team.id }}
           known={team.people}
+          isBackFromGoogle={isBackFromGoogle}
           describe={(people) =>
-            people.length === 1 && (
-              <p className={styles.hint}>Only you are here. Invite someone with a link.</p>
-            )
+            people.length === 1 && <p className={styles.hint}>Only you are here.</p>
           }
           onClose={() => setIsInviting(false)}
         />

@@ -5,12 +5,12 @@ import { drawMarket } from './pictures';
 import {
   chooseAction,
   chooseLook,
+  createLink,
   createTeam,
   noteText,
   openForSomeoneElse,
   openSecondBrowser,
   openTeamForSomeoneElse,
-  sharedNotes,
   signIn,
   syncStatus,
   titleField,
@@ -171,6 +171,13 @@ test('sharing a note', async ({ page, browser }) => {
   await share();
   await expect(page.getByText('Only you can open this.')).toBeVisible();
   await checkScreen(page, 'share-dialog-empty', true);
+  const personField = page.getByRole('combobox', { name: 'Share with' });
+  await personField.fill('sunita@clinic.test');
+  await page.getByRole('option', { name: 'sunita@clinic.test' }).click();
+  await checkScreen(page, 'share-choose-role', true);
+  await page.getByRole('dialog').getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByText("Folio doesn't send emails")).toBeVisible();
+  await checkScreen(page, 'share-waiting', true);
   await page.keyboard.press('Escape');
 
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -178,26 +185,38 @@ test('sharing a note', async ({ page, browser }) => {
   await expect(ben.getByText('View only')).toBeVisible();
   await expect(noteText(ben)).toContainText('The old host');
   await checkScreen(ben, 'view-only');
+  const contact = (name: string, email: string) => ({ name, email });
+  await page.route('**/api/people/search', (route) =>
+    route.fulfill({
+      json: {
+        people: [
+          contact('Sushil Menon', 'sushil.menon@clinic.test'),
+          contact(
+            'Susan Whitcombe-Featherstonehaugh',
+            'susan.whitcombe-featherstonehaugh@clinic.test',
+          ),
+          contact('', 'suppliers@clinic.test'),
+        ],
+        googleContacts: 'available',
+      },
+    }),
+  );
   await share();
   await page.getByRole('button', { name: 'Create link' }).click();
-  await expect(page.getByLabel('Address of the new link')).toBeVisible();
+  const address = await page.getByLabel('Link for anyone').inputValue();
   await checkScreen(page, 'share-dialog', true);
-  const address = await page.getByLabel('Address of the new link').inputValue();
-
-  await ben.goto(address);
-  await expect(ben.getByRole('button', { name: 'Accept' })).toBeVisible();
-  await checkScreen(ben, 'invite');
+  await personField.fill('su');
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(3);
+  await checkScreen(page, 'share-suggestions', true);
+  await page.keyboard.press('Escape');
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(address);
-  await expect(visitor.getByText('Asha Rao invites you to a note')).toBeVisible();
-  await expect(visitor.getByRole('button', { name: 'Continue as Asha Rao' })).toBeVisible();
-  await checkScreen(visitor, 'invite-signed-out');
+  await expect(visitor.getByText('Shared by Asha Rao')).toBeVisible();
+  await checkScreen(visitor, 'shared-note');
 
   await page.getByRole('button', { name: /^Ben Roy: / }).click();
   await page.getByRole('menuitem', { name: 'Can edit' }).click();
   await expect(page.getByRole('button', { name: 'Ben Roy: Can edit' })).toBeEnabled();
-  await sharedNotes(ben).getByRole('link', { name: 'Website move' }).click();
-  await expect(ben.getByRole('button', { name: 'Accept' })).toBeHidden();
   await expect(ben.getByText('View only')).toBeHidden();
   await ben.context().setOffline(true);
   await noteText(ben).getByText('The old host').click();
@@ -223,6 +242,16 @@ test('teams, empty and full', async ({ page, browser }) => {
   await checkScreen(page, 'team-empty');
 
   await page.setViewportSize({ width: 1440, height: 900 });
+  const link = await createLink(page, 'viewer');
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(link);
+  await expect(visitor.getByText('Asha Rao invites you to a team')).toBeVisible();
+  await expect(visitor.getByRole('button', { name: 'Continue as Asha Rao' })).toBeVisible();
+  await checkScreen(visitor, 'invite-signed-out');
+  await signIn(visitor, 'Ravi Nair');
+  await visitor.goto(link);
+  await expect(visitor.getByRole('button', { name: 'Accept' })).toBeVisible();
+  await checkScreen(visitor, 'invite');
   const ben = await openTeamForSomeoneElse(browser, page, 'Ben Roy');
   const overview = page.url();
   await writeNote(page, 'Opening hours', 'Monday to Friday', 'Clinic team');

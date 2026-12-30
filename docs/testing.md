@@ -36,7 +36,7 @@ Playwright's offline switch and a server stop, because they fail differently.
 - A table of every role against every HTTP route and message, checked against a real server. A new route without an entry fails the test.
 - Raw WebSocket client as a viewer sends edits: refused, no row in Postgres, nothing sent to others.
 - Demoted during a session: the next edit is refused. Removed: the page closes.
-- Expired, revoked and wrong invite tokens. Session revoked while connected.
+- Expired, revoked and wrong invite tokens. A public link that was turned off, and an address nobody verified. Session revoked while connected.
 - Every image address with every role.
 - Team role and note role together: the stronger wins, for every pair.
 - Removed from a team during a session: all its notes close, except those shared with you directly.
