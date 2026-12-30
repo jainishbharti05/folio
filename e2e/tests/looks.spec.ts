@@ -156,79 +156,84 @@ test('someone else in the same note', async ({ page, browser }) => {
   await checkScreen(page, 'someone-else');
 });
 
-test('sharing a note', async ({ page, browser }) => {
-  test.slow();
-  await signIn(page);
-  await writeNote(
-    page,
-    'Website move',
-    'The old host stops at the end of January.\n[] Copy the patient forms across\n',
-  );
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('```bash dig example.com');
-  await expect(syncStatus(page, 'Synced')).toBeVisible();
-  const share = () => page.getByRole('button', { name: 'Share', exact: true }).click();
-  await share();
-  await expect(page.getByText('Only you can open this.')).toBeVisible();
-  await checkScreen(page, 'share-dialog-empty', true);
-  const personField = page.getByRole('combobox', { name: 'Share with' });
-  await personField.fill('sunita@clinic.test');
-  await page.getByRole('option', { name: 'sunita@clinic.test' }).click();
-  await checkScreen(page, 'share-choose-role', true);
-  await page.getByRole('dialog').getByRole('button', { name: 'Share' }).click();
-  await expect(page.getByText("Folio doesn't send emails")).toBeVisible();
-  await checkScreen(page, 'share-waiting', true);
-  await page.keyboard.press('Escape');
+test.describe('with an answer of its own for the search', () => {
+  // WebKit doesn't show tests the requests that pass a service worker.
+  test.use({ serviceWorkers: 'block' });
 
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const ben = await openForSomeoneElse(browser, page, 'Ben Roy', 'viewer');
-  await expect(ben.getByText('View only')).toBeVisible();
-  await expect(noteText(ben)).toContainText('The old host');
-  await checkScreen(ben, 'view-only');
-  const contact = (name: string, email: string) => ({ name, email });
-  await page.route('**/api/people/search', (route) =>
-    route.fulfill({
-      json: {
-        people: [
-          contact('Sushil Menon', 'sushil.menon@clinic.test'),
-          contact(
-            'Susan Whitcombe-Featherstonehaugh',
-            'susan.whitcombe-featherstonehaugh@clinic.test',
-          ),
-          contact('', 'suppliers@clinic.test'),
-        ],
-        googleContacts: 'available',
-      },
-    }),
-  );
-  await share();
-  await page.getByRole('button', { name: 'Create link' }).click();
-  const address = await page.getByLabel('Link for anyone').inputValue();
-  await checkScreen(page, 'share-dialog', true);
-  await personField.fill('su');
-  await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(3);
-  await checkScreen(page, 'share-suggestions', true);
-  await page.keyboard.press('Escape');
-  const visitor = await (await browser.newContext()).newPage();
-  await visitor.goto(address);
-  await expect(visitor.getByText('Shared by Asha Rao')).toBeVisible();
-  await checkScreen(visitor, 'shared-note');
+  test('sharing a note', async ({ page, browser }) => {
+    test.slow();
+    await signIn(page);
+    await writeNote(
+      page,
+      'Website move',
+      'The old host stops at the end of January.\n[] Copy the patient forms across\n',
+    );
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('```bash dig example.com');
+    await expect(syncStatus(page, 'Synced')).toBeVisible();
+    const share = () => page.getByRole('button', { name: 'Share', exact: true }).click();
+    await share();
+    await expect(page.getByText('Only you can open this.')).toBeVisible();
+    await checkScreen(page, 'share-dialog-empty', true);
+    const personField = page.getByRole('combobox', { name: 'Share with' });
+    await personField.fill('sunita@clinic.test');
+    await page.getByRole('option', { name: 'sunita@clinic.test' }).click();
+    await checkScreen(page, 'share-choose-role', true);
+    await page.getByRole('dialog').getByRole('button', { name: 'Share' }).click();
+    await expect(page.getByText("Folio doesn't send emails")).toBeVisible();
+    await checkScreen(page, 'share-waiting', true);
+    await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: /^Ben Roy: / }).click();
-  await page.getByRole('menuitem', { name: 'Can edit' }).click();
-  await expect(page.getByRole('button', { name: 'Ben Roy: Can edit' })).toBeEnabled();
-  await expect(ben.getByText('View only')).toBeHidden();
-  await ben.context().setOffline(true);
-  await noteText(ben).getByText('The old host').click();
-  await ben.keyboard.press('End');
-  await ben.keyboard.type(' Ask Sunita.');
-  await expect(syncStatus(ben, 'Offline, saved on this device')).toBeVisible();
-  await page.getByRole('button', { name: /^Ben Roy: / }).click();
-  await page.getByRole('menuitem', { name: 'Can view' }).click();
-  await expect(page.getByRole('button', { name: 'Ben Roy: Can view' })).toBeEnabled();
-  await ben.context().setOffline(false);
-  await expect(ben.getByRole('dialog', { name: /weren't added/ })).toBeVisible();
-  await checkScreen(ben, 'refused-edits', true);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const ben = await openForSomeoneElse(browser, page, 'Ben Roy', 'viewer');
+    await expect(ben.getByText('View only')).toBeVisible();
+    await expect(noteText(ben)).toContainText('The old host');
+    await checkScreen(ben, 'view-only');
+    const contact = (name: string, email: string) => ({ name, email });
+    await page.route('**/api/people/search', (route) =>
+      route.fulfill({
+        json: {
+          people: [
+            contact('Sushil Menon', 'sushil.menon@clinic.test'),
+            contact(
+              'Susan Whitcombe-Featherstonehaugh',
+              'susan.whitcombe-featherstonehaugh@clinic.test',
+            ),
+            contact('', 'suppliers@clinic.test'),
+          ],
+          googleContacts: 'available',
+        },
+      }),
+    );
+    await share();
+    await page.getByRole('button', { name: 'Create link' }).click();
+    const address = await page.getByLabel('Link for anyone').inputValue();
+    await checkScreen(page, 'share-dialog', true);
+    await personField.fill('su');
+    await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(3);
+    await checkScreen(page, 'share-suggestions', true);
+    await page.keyboard.press('Escape');
+    const visitor = await (await browser.newContext()).newPage();
+    await visitor.goto(address);
+    await expect(visitor.getByText('Shared by Asha Rao')).toBeVisible();
+    await checkScreen(visitor, 'shared-note');
+
+    await page.getByRole('button', { name: /^Ben Roy: / }).click();
+    await page.getByRole('menuitem', { name: 'Can edit' }).click();
+    await expect(page.getByRole('button', { name: 'Ben Roy: Can edit' })).toBeEnabled();
+    await expect(ben.getByText('View only')).toBeHidden();
+    await ben.context().setOffline(true);
+    await noteText(ben).getByText('The old host').click();
+    await ben.keyboard.press('End');
+    await ben.keyboard.type(' Ask Sunita.');
+    await expect(syncStatus(ben, 'Offline, saved on this device')).toBeVisible();
+    await page.getByRole('button', { name: /^Ben Roy: / }).click();
+    await page.getByRole('menuitem', { name: 'Can view' }).click();
+    await expect(page.getByRole('button', { name: 'Ben Roy: Can view' })).toBeEnabled();
+    await ben.context().setOffline(false);
+    await expect(ben.getByRole('dialog', { name: /weren't added/ })).toBeVisible();
+    await checkScreen(ben, 'refused-edits', true);
+  });
 });
 
 test('teams, empty and full', async ({ page, browser }) => {

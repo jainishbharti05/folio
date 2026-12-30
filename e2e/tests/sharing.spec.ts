@@ -125,32 +125,37 @@ test('anyone reads a note with its link, without an account, until it is turned 
   await expect(reader.getByRole('heading', { name: 'This link no longer works' })).toBeVisible();
 });
 
-test('Google contacts are suggested once they are connected', async ({ page }) => {
-  // Google can't be reached from a test, so this answers as the server would.
-  let googleContacts = 'available';
-  const contact = { name: 'Sunita Iyer', email: 'sunita@clinic.test' };
-  await page.route('**/api/people/search', (route) =>
-    route.fulfill({
-      json: { people: googleContacts === 'connected' ? [contact] : [], googleContacts },
-    }),
-  );
-  let asked: unknown;
-  await page.route('**/api/auth/link-social', (route) => {
-    asked = route.request().postDataJSON();
-    googleContacts = 'connected';
-    return route.fulfill({ json: { url: page.url(), redirect: false } });
+test.describe('with an answer of its own for the search', () => {
+  // WebKit doesn't show tests the requests that pass a service worker.
+  test.use({ serviceWorkers: 'block' });
+
+  test('Google contacts are suggested once they are connected', async ({ page }) => {
+    // Google can't be reached from a test, so this answers as the server would.
+    let googleContacts = 'available';
+    const contact = { name: 'Sunita Iyer', email: 'sunita@clinic.test' };
+    await page.route('**/api/people/search', (route) =>
+      route.fulfill({
+        json: { people: googleContacts === 'connected' ? [contact] : [], googleContacts },
+      }),
+    );
+    let asked: unknown;
+    await page.route('**/api/auth/link-social', (route) => {
+      asked = route.request().postDataJSON();
+      googleContacts = 'connected';
+      return route.fulfill({ json: { url: page.url(), redirect: false } });
+    });
+    await signIn(page);
+    await writeNote(page, 'Trip to Hampi');
+    await expect(syncStatus(page, 'Synced')).toBeVisible();
+    await share(page);
+    await page.getByRole('button', { name: 'Connect Google contacts' }).click();
+    // Google sends people back here, and they go on where they were.
+    await expect(page.getByRole('dialog', { name: 'Share "Trip to Hampi"' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Connect Google contacts' })).toBeHidden();
+    expect(asked).toMatchObject({ provider: 'google', callbackURL: new URL(page.url()).pathname });
+    await personField(page).fill('sun');
+    await expect(page.getByRole('option', { name: 'Sunita Iyer' })).toBeVisible();
   });
-  await signIn(page);
-  await writeNote(page, 'Trip to Hampi');
-  await expect(syncStatus(page, 'Synced')).toBeVisible();
-  await share(page);
-  await page.getByRole('button', { name: 'Connect Google contacts' }).click();
-  // Google sends people back here, and they go on where they were.
-  await expect(page.getByRole('dialog', { name: 'Share "Trip to Hampi"' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Connect Google contacts' })).toBeHidden();
-  expect(asked).toMatchObject({ provider: 'google', callbackURL: new URL(page.url()).pathname });
-  await personField(page).fill('sun');
-  await expect(page.getByRole('option', { name: 'Sunita Iyer' })).toBeVisible();
 });
 
 test('a viewer reads and follows along, without any way to edit', async ({ page, browser }) => {
