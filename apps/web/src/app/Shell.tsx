@@ -4,6 +4,7 @@ import { preloadEditor } from '../features/notes/load-editor';
 import { PhoneTabs } from './PhoneTabs';
 import { Sidebar } from './Sidebar';
 import styles from './Shell.module.css';
+import { RefusedEditsDialog } from '../sharing/RefusedEditsDialog';
 import { TaskDialogProvider } from '../tasks/TaskDialogProvider';
 import { useNewItemShortcut } from './useNewItem';
 import { useOpenFromNotification } from './useOpenFromNotification';
@@ -30,6 +31,7 @@ function Screens() {
         <Outlet />
       </main>
       <PhoneTabs />
+      <RefusedEditsDialog />
     </div>
   );
 }

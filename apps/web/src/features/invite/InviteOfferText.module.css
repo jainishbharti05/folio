@@ -1,0 +1,6 @@
+.cover {
+  width: 84px;
+  height: 104px;
+  margin-bottom: 20px;
+  border-radius: var(--book-corners);
+}

@@ -33,7 +33,7 @@ const MESSAGE_OVERHEAD_BYTES = 1024;
 const HEARTBEAT_MS = 30_000;
 /** How late an edit can be when the news of it was lost between servers. */
 const CATCH_UP_MS = 10_000;
-/** The channel for changes in lists. A message is the id of the page. */
+/** The channel for changes in lists. A message is the ids of the people who should look. */
 const LISTS = 'lists';
 
 interface Client {
@@ -85,16 +85,21 @@ export class SyncServer {
     }
   }
 
-  /** Tells everyone who has the page in their list, and checks what they may still do. */
+  /** Tells everyone who has the page in their list. */
   async announceListChange(pageId: string): Promise<void> {
-    this.#options.bus.publish(LISTS, Buffer.from(pageId));
-    await this.#announceHere(pageId);
+    await this.announceTo(await listPeopleWithAccess(this.#options.db, pageId));
+  }
+
+  /** Tells these people that their list changed, and checks at once what they may still do. */
+  async announceTo(userIds: readonly string[]): Promise<void> {
+    this.#options.bus.publish(LISTS, Buffer.from(userIds.join()));
+    await this.#announceHere(userIds);
   }
 
   #listenToServers(): void {
     const { bus } = this.#options;
     void bus.subscribe(LISTS, (message) => {
-      this.#announceHere(Buffer.from(message).toString()).catch((error: unknown) =>
+      this.#announceHere(Buffer.from(message).toString().split(',')).catch((error: unknown) =>
         this.#log.warn({ err: error }, 'A list change could not be passed on'),
       );
     });
@@ -118,8 +123,8 @@ export class SyncServer {
     for (const { connection } of this.#clients) connection.send({ type: 'list-changed' });
   }
 
-  async #announceHere(pageId: string): Promise<void> {
-    const people = new Set(await listPeopleWithAccess(this.#options.db, pageId));
+  async #announceHere(userIds: readonly string[]): Promise<void> {
+    const people = new Set(userIds);
     await Promise.all(
       [...this.#clients]
         .filter(({ connection }) => people.has(connection.userId))

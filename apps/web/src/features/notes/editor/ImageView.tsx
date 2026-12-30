@@ -47,29 +47,34 @@ export function ImageView({ node, editor, getPos, selected, updateAttributes }: 
         ) : (
           <NoImage state={image.state} addedBy={addedBy} />
         )}
-        <ImageSizeHandle
-          size={size}
-          onDrag={setDraggedSize}
-          onChange={(next) => {
-            setDraggedSize(null);
-            if (next !== attributes.size) updateAttributes({ size: next });
-          }}
-        />
+        {editor.isEditable && (
+          <ImageSizeHandle
+            size={size}
+            onDrag={setDraggedSize}
+            onChange={(next) => {
+              setDraggedSize(null);
+              if (next !== attributes.size) updateAttributes({ size: next });
+            }}
+          />
+        )}
       </div>
-      <div className="image-words">
-        <CaptionField
-          caption={caption}
-          onChange={(next) => updateAttributes({ caption: next })}
-          onLeave={leave}
-        />
-        <Button
-          className="image-alt"
-          data-missing={alt === '' || undefined}
-          onPress={() => setIsDescribing(true)}
-        >
-          {alt === '' ? 'Add alt text' : 'Alt text'}
-        </Button>
-      </div>
+      {!editor.isEditable && caption && <p className="image-caption">{caption}</p>}
+      {editor.isEditable && (
+        <div className="image-words">
+          <CaptionField
+            caption={caption}
+            onChange={(next) => updateAttributes({ caption: next })}
+            onLeave={leave}
+          />
+          <Button
+            className="image-alt"
+            data-missing={alt === '' || undefined}
+            onPress={() => setIsDescribing(true)}
+          >
+            {alt === '' ? 'Add alt text' : 'Alt text'}
+          </Button>
+        </div>
+      )}
       {isDescribing && (
         <AltTextDialog
           alt={alt}

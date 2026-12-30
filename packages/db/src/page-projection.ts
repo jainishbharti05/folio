@@ -12,7 +12,7 @@ export interface TaskRow {
   id: string;
   body: string;
   done: boolean;
-  /** As the document says. It may name someone who has no access, or nobody at all. */
+  /** As the document says. It may name someone who can't change the page, or nobody at all. */
   assigneeId: string | null;
   due: TaskDue | null;
   hasDueConflict: boolean;
@@ -80,7 +80,7 @@ async function saveTasks(trx: Database, pageId: string, tasks: string): Promise<
       page_id, task_id, body, done, assignee_id, due_at, due_on, time_zone, due_conflict, remind_at
     )
     SELECT ${pageId}, id, body, done,
-      CASE WHEN effective_role(${pageId}, "assigneeId") IS NOT NULL THEN "assigneeId" END,
+      CASE WHEN effective_role(${pageId}, "assigneeId") >= 'editor' THEN "assigneeId" END,
       (due->>'at')::timestamptz, (due->>'onDay')::date, due->>'timeZone',
       "hasDueConflict", "remindAt"
     FROM jsonb_to_recordset(${tasks}::jsonb) AS task (

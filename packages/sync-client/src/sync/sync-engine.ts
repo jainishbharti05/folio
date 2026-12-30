@@ -4,6 +4,7 @@ import { listUnsentPages } from '../document-rows';
 import { dropImagesNotSeenSince, listUnsentImages, type ImageKey } from '../image-rows';
 import type { LocalStore, StoreEvent } from '../local-store';
 import type { Presence } from '../presence';
+import { setAside } from '../refused-pages';
 import { Connection } from './connection';
 import { ImageUploads } from './image-uploads';
 import {
@@ -15,14 +16,7 @@ import {
 } from './page-sync';
 import { ReceivedEdits } from './received-edits';
 import { SignedOut, type ServerApi } from './server-api';
-import {
-  applyServerList,
-  forgetDeletedPages,
-  removePage,
-  saveHeadTag,
-  type KeepTools,
-  type KeptCopy,
-} from './server-list';
+import { applyServerList, forgetDeletedPages, saveHeadTag } from './server-list';
 
 /**
  * `connecting` is the first try after opening the app, `reconnecting` the first one after
@@ -43,14 +37,13 @@ export interface SyncStatus {
 
 export type PageState = 'synced' | 'syncing' | 'refused';
 
-export interface SyncOptions extends KeepTools {
+export interface SyncOptions {
   store: LocalStore;
   api: ServerApi;
   openSocket: () => WebSocket;
   now: () => number;
   random: () => number;
-  /** A deleted page had edits that never left this device. They are a new note now. */
-  onCopyKept?: (copy: KeptCopy) => void;
+  newId: () => string;
   onError?: (error: unknown) => void;
 }
 
@@ -411,6 +404,7 @@ export class SyncEngine {
       if (watched && !watched.sync && canOpen(schemaVersion)) this.#openPage(id, watched);
     }
     for (const pageId of difference.missing) await this.#checkMissing(pageId);
+    for (const pageId of difference.refused) await this.#checkRefused(pageId);
 
     const unsent = (await listUnsentPages(store)).filter((id) => !this.#watched.has(id));
     for (const pageId of unsent) await this.#sendClosedPage(pageId);
@@ -434,8 +428,27 @@ export class SyncEngine {
   /** The list may be older than a page that another tab just made, so this asks once more. */
   async #checkMissing(pageId: string): Promise<void> {
     if (!this.#isReady || (await this.#fetchPage(pageId)) || !this.#isReadyNow()) return;
-    const copy = await removePage(this.#options.store, pageId, this.#options);
-    if (copy) this.#options.onCopyKept?.(copy);
+    const { store, newId } = this.#options;
+    await setAside(store, pageId, { canStillRead: false, newId });
+    void this.#countUnsent();
+  }
+
+  /**
+   * This person may only read the page now. What was sent before that may still be confirmed, so
+   * the server decides about every edit before the rest is put aside.
+   */
+  async #checkRefused(pageId: string): Promise<void> {
+    await this.#sendClosedPage(pageId);
+    if (!this.#isReadyNow()) return;
+    const { store, newId } = this.#options;
+    await setAside(store, pageId, { canStillRead: true, newId });
+    void this.#countUnsent();
+    const watched = this.#watched.get(pageId);
+    if (watched) {
+      this.#closePage(pageId);
+      this.#connection?.send({ type: 'close', pageId });
+      this.#openPage(pageId, watched);
+    } else await this.#fetchPage(pageId);
   }
 
   /** Reading it through a method keeps TypeScript from remembering the value across `await`. */

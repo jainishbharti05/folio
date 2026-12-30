@@ -1,4 +1,7 @@
-.section {
+.sections {
+  display: grid;
+  align-content: start;
+  gap: 16px;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -8,6 +11,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 32px;
   padding-left: 8px;
 }
 

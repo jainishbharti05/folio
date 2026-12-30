@@ -160,6 +160,19 @@ interface PageMembersTable {
   updated_at: UpdatedAt;
 }
 
+interface InvitesTable {
+  id: Generated<string>;
+  /** One of the two is set. */
+  page_id: string | null;
+  workspace_id: string | null;
+  role: AccessRole;
+  token_hash: Buffer;
+  created_by: string;
+  created_at: CreatedAt;
+  expires_at: Timestamp;
+  revoked_at: Timestamp | null;
+}
+
 interface PagePinsTable {
   user_id: string;
   page_id: string;
@@ -172,6 +185,7 @@ export interface Schema {
   workspace_members: WorkspaceMembersTable;
   pages: PagesTable;
   page_members: PageMembersTable;
+  invites: InvitesTable;
   page_pins: PagePinsTable;
   applied_commands: AppliedCommandsTable;
   page_updates: PageUpdatesTable;

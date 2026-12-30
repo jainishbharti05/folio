@@ -23,3 +23,4 @@ export {
 } from './presence';
 export * from './images';
 export * from './push';
+export * from './sharing';

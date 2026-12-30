@@ -39,6 +39,15 @@
   color: var(--ink);
 }
 
+.viewOnly {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--hover);
+  color: var(--ink-soft);
+  font: 600 var(--text-small) var(--sans);
+}
+
 @media (max-width: 860px) {
   .back {
     display: grid;
@@ -46,6 +55,11 @@
 }
 
 @media (max-width: 700px) {
+  .header {
+    gap: 2px;
+    padding-right: 6px;
+  }
+
   .path > :not(strong) {
     display: none;
   }

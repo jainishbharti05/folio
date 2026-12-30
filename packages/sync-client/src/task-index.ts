@@ -5,6 +5,7 @@ import type { LocalStore } from './local-store';
 export interface ListedTask extends PageTask {
   pageId: string;
   isInNote: boolean;
+  canEdit: boolean;
 }
 
 /**
@@ -61,8 +62,13 @@ export class TaskIndex {
     const tasks = rows
       .filter(({ pageId }) => present.has(pageId))
       .flatMap(({ pageId, tasks }) => {
-        const isInNote = present.get(pageId)?.kind !== 'tasks';
-        return tasks.map((task) => ({ pageId, isInNote, ...task }));
+        const page = present.get(pageId);
+        const place = {
+          pageId,
+          isInNote: page?.kind !== 'tasks',
+          canEdit: page?.role !== 'viewer',
+        };
+        return tasks.map((task) => ({ ...place, ...task }));
       });
     const missingPages = [...present.keys()].filter((id) => !withContent.has(id)).length;
 

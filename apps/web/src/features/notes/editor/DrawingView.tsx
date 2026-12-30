@@ -57,7 +57,8 @@ export function DrawingView({ node, editor, getPos }: NodeViewProps) {
           Done
         </Button>
       ) : (
-        drawing && <OpenButton drawing={drawing} onPress={() => setIsActive(true)} />
+        drawing &&
+        editor.isEditable && <OpenButton drawing={drawing} onPress={() => setIsActive(true)} />
       )}
     </NodeViewWrapper>
   );

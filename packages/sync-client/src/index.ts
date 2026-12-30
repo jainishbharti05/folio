@@ -14,7 +14,8 @@ export {
   type PageNode,
   type PagePosition,
 } from './page-tree';
-export type { Page, PageKind } from './schema';
+export { RefusedPages } from './refused-pages';
+export type { Page, PageKind, RefusedPage } from './schema';
 export { editTaskList, type TaskListTools } from './task-list';
 export { TaskIndex, type ListedTask } from './task-index';
 export { findUnsentBlocks } from './unsent-blocks';

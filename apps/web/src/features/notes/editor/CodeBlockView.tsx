@@ -6,7 +6,7 @@ import { Button } from 'react-aria-components';
 type CopyState = 'Copy' | 'Copied' | "Couldn't copy";
 const SHOW_RESULT_MS = 2_000;
 
-export function CodeBlockView({ node, updateAttributes }: NodeViewProps) {
+export function CodeBlockView({ node, editor, updateAttributes }: NodeViewProps) {
   const stored = node.attrs['language'] as string | null;
   // Pasted or typed code can name a language that has no colours here.
   const known = CODE_LANGUAGES.some(({ id }) => id === stored);
@@ -31,6 +31,7 @@ export function CodeBlockView({ node, updateAttributes }: NodeViewProps) {
         <select
           aria-label="Language"
           value={stored ?? 'plaintext'}
+          disabled={!editor.isEditable}
           onChange={(event) => updateAttributes({ language: event.target.value })}
         >
           {!known && stored && <option value={stored}>{stored}</option>}

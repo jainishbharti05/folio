@@ -39,7 +39,7 @@ export const developmentSignInSchema = z.object({
   password: z.string().default(''),
 });
 
-const roleSchema = z.enum(['viewer', 'editor', 'owner']);
+export const roleSchema = z.enum(['viewer', 'editor', 'owner']);
 /** `tasks` holds the tasks of a workspace that are not in a note. */
 const kindSchema = z.enum(['text', 'drawing', 'tasks']);
 /** Positions among pages with the same parent, from the fractional-indexing library. */
@@ -101,7 +101,10 @@ export const pageListSchema = z.object({
       createdAt: z.iso.datetime(),
       updatedAt: z.iso.datetime(),
       headTag: z.string(),
+      /** Whom this one page is shared with, and in a personal workspace also its owner. */
+      people: z.array(z.object({ id: z.string(), name: z.string(), role: roleSchema })),
     }),
   ),
 });
 export type ListedPage = z.infer<typeof pageListSchema>['pages'][number];
+export type PagePerson = ListedPage['people'][number];

@@ -1,0 +1,33 @@
+.screen {
+  height: 100%;
+  padding: min(16vh, 140px) 24px 40px;
+  overflow: auto;
+}
+
+.invite {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.invite h1 {
+  font: 640 34px/42px var(--serif);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.invite p {
+  font: var(--text-row) var(--sans);
+  color: var(--ink-soft);
+}
+
+.invite button {
+  min-height: 44px;
+  margin-top: 16px;
+}
+
+.invite .account {
+  font: var(--text-small) var(--sans);
+}

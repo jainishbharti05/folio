@@ -13,6 +13,8 @@ interface DueButtonProps {
   task: TaskFields;
   /** The text of the task, so that a screen reader says which one this is. */
   text: string;
+  /** Only says when it is due. */
+  isReadOnly?: boolean;
   onChange: (change: DueChange) => void;
 }
 
@@ -20,7 +22,7 @@ interface DueButtonProps {
  * Shows when a task is due and opens the picker. The choices are stored together when it closes.
  * In a list by date, storing each one would move the task away from under the open picker.
  */
-export function DueButton({ task: stored, text, onChange }: DueButtonProps) {
+export function DueButton({ task: stored, text, isReadOnly = false, onChange }: DueButtonProps) {
   const [draft, setDraft] = useState<TaskFields | null>(null);
   const change = useRef<DueChange | null>(null);
   const offerReach = useOfferReach();
@@ -48,6 +50,16 @@ export function DueButton({ task: stored, text, onChange }: DueButtonProps) {
   const label = words
     ? `Due ${words}${status.length > 0 ? ` (${status.join(', ')})` : ''}: ${name}`
     : `Add a due date: ${name}`;
+  if (isReadOnly) {
+    return (
+      words && (
+        <span className={styles.button} data-late={isLate || undefined}>
+          <CalendarDays size={14} aria-hidden />
+          <span>{words}</span>
+        </span>
+      )
+    );
+  }
   return (
     <DialogTrigger onOpenChange={(isOpen) => !isOpen && store()}>
       <Button

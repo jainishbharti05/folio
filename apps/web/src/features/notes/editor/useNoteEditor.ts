@@ -87,6 +87,7 @@ export function useNoteEditor(
       BlockData.configure({ tasks, drawings }),
       Keyboard.configure({ onLink, onToolbar }),
     ],
+    editable: !document.isReadOnly,
     // A second guard behind the version check: never delete blocks this version doesn't know.
     enableContentCheck: true,
     onContentError: ({ disableCollaboration }) => {
@@ -100,8 +101,10 @@ export function useNoteEditor(
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-label': 'Note text',
+        // Without a cursor, the keyboard still has to reach the text to scroll it.
+        ...(document.isReadOnly && { 'aria-readonly': 'true', tabindex: '0' }),
       },
-      handleClick: (_view, _pos, event) => openLinkInNewTab(event),
+      handleClick: ({ editable }, _pos, event) => openLinkInNewTab(event, editable),
     },
   });
 
@@ -121,11 +124,12 @@ function hint(node: Node): string {
   return '';
 }
 
-/** A plain click puts the cursor in the link, so opening it takes Ctrl or Cmd. */
-function openLinkInNewTab(event: MouseEvent): boolean {
-  if (!event.ctrlKey && !event.metaKey) return false;
+/** While writing, a plain click puts the cursor in the link, so opening it takes Ctrl or Cmd. */
+function openLinkInNewTab(event: MouseEvent, isWriting: boolean): boolean {
+  if (isWriting && !event.ctrlKey && !event.metaKey) return false;
   const link = event.target instanceof Element ? event.target.closest('a') : null;
   if (!link) return false;
+  event.preventDefault();
   window.open(link.href, '_blank', 'noopener,noreferrer');
   return true;
 }

@@ -1,6 +1,7 @@
 import { canOpen } from '@folio/document';
 import { OpenDocument, type Page } from '@folio/sync-client';
 import { Suspense } from 'react';
+import { canEdit } from '../../data/access';
 import { usePages } from '../../data/NotesProvider';
 import { useSharedPresence } from '../../presence/usePresence';
 import { useSyncStatus } from '../../data/useSyncStatus';
@@ -16,11 +17,12 @@ export function NoteScreen({ pageId, taskId }: { pageId: string; taskId?: string
   if (!page) return <NoteUnavailable reason="missing" />;
   // Checked before the document reaches the editor, which would delete blocks it doesn't know.
   if (!canOpen(page.schemaVersion)) return <NoteUnavailable reason="newer-version" />;
-  return <OpenNote page={page} taskId={taskId} />;
+  // Getting or losing the right to edit starts over, because the editor is a different one.
+  return <OpenNote key={String(canEdit(page))} page={page} taskId={taskId} />;
 }
 
 function OpenNote({ page, taskId }: { page: Page; taskId: string | undefined }) {
-  const document = useOpenDocument(page.id);
+  const document = useOpenDocument(page.id, !canEdit(page));
   const ready = document instanceof OpenDocument ? document : null;
   const { connection } = useSyncStatus();
   useSharedPresence(ready);

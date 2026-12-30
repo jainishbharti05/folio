@@ -16,7 +16,7 @@ interface TitleFieldProps {
 export function TitleField({ document, isNew, onLeave, isSmall }: TitleFieldProps) {
   const text = getTitle(document.doc);
   const field = useRef<HTMLTextAreaElement>(null);
-  const focusOnOpen = useRef(isNew);
+  const focusOnOpen = useRef(isNew && !document.isReadOnly);
 
   const value = useSyncExternalStore(
     (listener) => {
@@ -68,6 +68,7 @@ export function TitleField({ document, isNew, onLeave, isSmall }: TitleFieldProp
         ref={field}
         rows={1}
         value={value}
+        readOnly={document.isReadOnly}
         placeholder="Untitled"
         aria-label="Title"
         onChange={(event) => {

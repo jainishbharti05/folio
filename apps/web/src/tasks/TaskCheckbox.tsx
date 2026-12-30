@@ -4,15 +4,17 @@ import styles from './TaskCheckbox.module.css';
 interface TaskCheckboxProps {
   text: string;
   done: boolean;
+  isReadOnly?: boolean;
   onChange: (done: boolean) => void;
 }
 
-export function TaskCheckbox({ text, done, onChange }: TaskCheckboxProps) {
+export function TaskCheckbox({ text, done, isReadOnly = false, onChange }: TaskCheckboxProps) {
   return (
     <label className={styles.checkbox}>
       <input
         type="checkbox"
         checked={done}
+        disabled={isReadOnly}
         aria-label={text || 'Untitled task'}
         onChange={(event) => onChange(event.target.checked)}
       />

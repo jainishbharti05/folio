@@ -26,8 +26,17 @@ export function childrenOf(pages: readonly Page[], parentId: string | null): Pag
   return pages.filter((page) => page.parentId === parentId).toSorted(byPosition);
 }
 
-export function buildTree(pages: readonly Page[], parentId: string | null = null): PageNode[] {
-  return childrenOf(pages, parentId).map((page) => ({ page, children: buildTree(pages, page.id) }));
+/** A page whose parent isn't among these pages is at the top. A shared page can come without. */
+export function buildTree(pages: readonly Page[]): PageNode[] {
+  const ids = new Set(pages.map(({ id }) => id));
+  const byParent = Map.groupBy(pages, ({ parentId }) =>
+    parentId !== null && ids.has(parentId) ? parentId : null,
+  );
+  const build = (parentId: string | null): PageNode[] =>
+    (byParent.get(parentId) ?? [])
+      .toSorted(byPosition)
+      .map((page) => ({ page, children: build(page.id) }));
+  return build(null);
 }
 
 /** The page and everything below it. */

@@ -40,6 +40,7 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
     onToolbar: focusToolbar,
   });
 
+  const canWrite = !document.isReadOnly;
   const noteDrawings = useMemo(() => ({ document, drawings }), [document, drawings]);
 
   useEffect(() => {
@@ -48,10 +49,12 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
 
   if (!editor) return <NoteUnavailable reason="newer-version" />;
   return (
-    <div className={screen.body}>
-      <Toolbar editor={editor} toolbarRef={toolbar} onLink={openLink}>
-        <LookMenu look={look} onChange={change} />
-      </Toolbar>
+    <div className={screen.body} data-read-only={!canWrite}>
+      {canWrite && (
+        <Toolbar editor={editor} toolbarRef={toolbar} onLink={openLink}>
+          <LookMenu look={look} onChange={change} />
+        </Toolbar>
+      )}
       <div className={screen.scroll}>
         <Cover cover={look.cover} shape="wide" className={screen.cover} />
         <article
@@ -73,11 +76,15 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
               </ImagePageContext>
             </NoteDrawingsContext>
           </TaskEditorContext>
-          <BlockHandle editor={editor} />
+          {canWrite && <BlockHandle editor={editor} />}
         </article>
       </div>
-      <SelectionMenu editor={editor} onLink={openLink} />
-      <SlashMenu editor={editor} store={slashMenu} />
+      {canWrite && (
+        <>
+          <SelectionMenu editor={editor} onLink={openLink} />
+          <SlashMenu editor={editor} store={slashMenu} />
+        </>
+      )}
       {linking && <LinkDialog editor={editor} onClose={() => setLinking(false)} />}
     </div>
   );

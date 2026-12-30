@@ -20,6 +20,7 @@ export function TaskView({ node, editor }: NodeViewProps) {
         <TaskCheckbox
           text={text}
           done={task.done}
+          isReadOnly={!editor.isEditable}
           onChange={(done) => tasks.setDone(editor, taskId, done)}
         />
       </div>
@@ -28,6 +29,7 @@ export function TaskView({ node, editor }: NodeViewProps) {
         <DueButton
           task={task}
           text={text}
+          isReadOnly={!editor.isEditable}
           onChange={(change) => tasks.setDue(editor, taskId, change)}
         />
       </div>

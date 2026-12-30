@@ -29,6 +29,20 @@
   color: var(--ink-soft);
 }
 
+.intro {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  font: 450 17px/26px var(--sans);
+  color: var(--ink-soft);
+}
+
+.form .intro h1 {
+  font: 640 34px/42px var(--serif);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 .message {
   margin-top: 20px;
   color: var(--red);

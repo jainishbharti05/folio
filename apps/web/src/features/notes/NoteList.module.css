@@ -25,6 +25,25 @@
   }
 }
 
+.filters {
+  display: flex;
+  gap: 6px;
+  padding: 0 20px 10px;
+}
+
+.filterName {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.none {
+  padding: 8px 20px;
+  color: var(--ink-soft);
+}
+
 .group {
   padding: 0 10px 12px;
 }

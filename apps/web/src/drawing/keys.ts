@@ -104,6 +104,7 @@ function pickTool(editor: DrawingEditor, key: string): boolean {
 }
 
 function pressEnter(editor: DrawingEditor): boolean {
+  if (editor.isReadOnly) return false;
   if (MAKES_SOMETHING.has(editor.getState().tool)) {
     editor.placeInMiddle();
     return true;
@@ -117,7 +118,7 @@ function pressEnter(editor: DrawingEditor): boolean {
 /** One step back at a time. False when there is nothing left to go back from. */
 function pressEscape(editor: DrawingEditor): boolean {
   if (editor.isBusy()) editor.cancel();
-  else if (editor.getState().tool !== 'select') editor.pickTool('select');
+  else if (editor.getState().tool !== 'select' && !editor.isReadOnly) editor.pickTool('select');
   else if (editor.getState().selection.size > 0) editor.select([]);
   else return false;
   return true;

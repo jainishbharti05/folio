@@ -2,7 +2,8 @@ import { buildTree, type PageNode } from '@folio/sync-client';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, PenLine, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { usePages } from '../../data/NotesProvider';
+import { useSharedPages } from '../../data/access';
+import { usePages, usePersonalWorkspace } from '../../data/NotesProvider';
 import { pageTitle } from '../../data/page-title';
 import { useCreateNote } from '../../data/useCreateNote';
 import { IconButton } from '../../design/Button';
@@ -11,11 +12,35 @@ import { NoteMenu } from './NoteMenu';
 import { UnsentMark } from '../../sync/UnsentMark';
 import styles from './NoteTree.module.css';
 
+/** The notes of each place they can be in. */
 export function NoteTree() {
-  const tree = buildTree(usePages());
+  return (
+    <div className={styles.sections}>
+      <MyNotes />
+      <SharedNotes />
+    </div>
+  );
+}
+
+function SharedNotes() {
+  const tree = buildTree(useSharedPages());
+  if (tree.length === 0) return null;
+  return (
+    <nav aria-labelledby="shared-notes">
+      <div className={styles.heading}>
+        <h2 id="shared-notes">Shared with me</h2>
+      </div>
+      <Branch nodes={tree} depth={0} />
+    </nav>
+  );
+}
+
+function MyNotes() {
+  const workspace = usePersonalWorkspace();
+  const tree = buildTree(usePages().filter(({ workspaceId }) => workspaceId === workspace.id));
   const createNote = useCreateNote();
   return (
-    <nav aria-labelledby="my-notes" className={styles.section}>
+    <nav aria-labelledby="my-notes">
       <div className={styles.heading}>
         <h2 id="my-notes">My notes</h2>
         <IconButton

@@ -59,7 +59,9 @@ sequenceDiagram
 
 **Pages that are not open.** Every page you can open, from your own notes, teams and shared notes, is stored on the device. On connect, on focus and every 60 s, the client asks for a list of head tags (snapshot generation, number of updates, highest id). It fetches pages whose tag changed with `OPEN(once)`. The server answers from Postgres without creating a room, so 500 stored pages do not mean 500 documents in server memory.
 
-**A page that is gone.** If a page on this device is no longer in the list, the client asks once more and then removes it. If it had unsent edits, they become a new note in My notes, and the app says so. Nobody has to notice in time to save them.
+**A page that is gone.** If a page on this device is no longer in the list, the client asks once more and then removes it. If it had unsent edits, the whole copy is put aside in the store `refused`, and the app asks what to do with it: save it as a note of one's own, or discard it. The question stays until it is answered, also after closing the app ([ADR 20](adr/0020-refused-edits-are-put-aside.md)).
+
+**A page that this person may only read now.** When the list says so and there are unsent edits, the client first sends them, because the server may have taken them already and only the answer was lost. What is refused is put aside in the same way. The page starts over without content, and the client fetches it again.
 
 ## Rooms
 

@@ -1,29 +1,71 @@
 import type { Page } from '@folio/sync-client';
-import { ArrowDown, ArrowUp, Ellipsis, FilePlus, FolderInput, PenLine, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Ellipsis,
+  FilePlus,
+  FolderInput,
+  LogOut,
+  PenLine,
+  Trash2,
+} from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { canEdit, useWorkspaceOf } from '../../data/access';
 import { pageTitle } from '../../data/page-title';
 import { useCreateNote } from '../../data/useCreateNote';
 import { IconButton } from '../../design/Button';
 import { Menu, MenuItem } from '../../design/Menu';
+import { LeaveDialog } from '../../sharing/LeaveDialog';
 import { MoveDialog } from './MoveDialog';
 import { useNoteActions } from './useNoteActions';
 
 /** Everything you can do to a note, in the sidebar and in the note's header. */
 export function NoteMenu({ page }: { page: Page }) {
+  const workspace = useWorkspaceOf(page);
+  if (!workspace) return <GuestMenu page={page} />;
+  // Where a note goes in its workspace is up to the people who can write there.
+  return canEdit(workspace) ? <MemberMenu page={page} /> : null;
+}
+
+/** For a note that is shared on its own. Its place belongs to the workspace it is from. */
+function GuestMenu({ page }: { page: Page }) {
+  const [leaving, setLeaving] = useState(false);
+  return (
+    <>
+      <ActionsMenu page={page}>
+        <MenuItem icon={<LogOut size={18} />} danger onAction={() => setLeaving(true)}>
+          Leave this note
+        </MenuItem>
+      </ActionsMenu>
+      {leaving && <LeaveDialog page={page} onClose={() => setLeaving(false)} />}
+    </>
+  );
+}
+
+function ActionsMenu({ page, children }: { page: Page; children: ReactNode }) {
+  const label = `Actions for ${pageTitle(page)}`;
+  return (
+    <Menu
+      label={label}
+      trigger={
+        <IconButton label={label}>
+          <Ellipsis size={18} aria-hidden />
+        </IconButton>
+      }
+    >
+      {children}
+    </Menu>
+  );
+}
+
+function MemberMenu({ page }: { page: Page }) {
   const createNote = useCreateNote();
   const { moveUp, moveDown, moveInto, remove } = useNoteActions(page);
   const [moving, setMoving] = useState(false);
 
   return (
     <>
-      <Menu
-        label={`Actions for ${pageTitle(page)}`}
-        trigger={
-          <IconButton label={`Actions for ${pageTitle(page)}`}>
-            <Ellipsis size={18} aria-hidden />
-          </IconButton>
-        }
-      >
+      <ActionsMenu page={page}>
         <MenuItem
           icon={<FilePlus size={18} />}
           onAction={() => void createNote({ parentId: page.id })}
@@ -56,7 +98,7 @@ export function NoteMenu({ page }: { page: Page }) {
         <MenuItem icon={<Trash2 size={18} />} danger onAction={() => void remove()}>
           Delete
         </MenuItem>
-      </Menu>
+      </ActionsMenu>
       <MoveDialog
         page={page}
         isOpen={moving}

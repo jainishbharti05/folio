@@ -7,6 +7,7 @@ import {
   noteText,
   openForSomeoneElse,
   openSecondBrowser,
+  sharedNotes,
   signIn,
   syncStatus,
   titleField,
@@ -146,6 +147,62 @@ test('someone else in the same note', async ({ page, browser }) => {
   await noteText(ben).getByText('Night train').dblclick();
   await expect(noteText(page).locator('.other-selection')).toBeVisible();
   await checkScreen(page, 'someone-else');
+});
+
+test('sharing a note', async ({ page, browser }) => {
+  test.slow();
+  await signIn(page);
+  await writeNote(
+    page,
+    'Website move',
+    'The old host stops at the end of January.\n[] Copy the patient forms across\n',
+  );
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('```bash dig example.com');
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+  const share = () => page.getByRole('button', { name: 'Share', exact: true }).click();
+  await share();
+  await expect(page.getByText('Only you can open this.')).toBeVisible();
+  await checkScreen(page, 'share-dialog-empty', true);
+  await page.keyboard.press('Escape');
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const ben = await openForSomeoneElse(browser, page, 'Ben Roy', 'viewer');
+  await expect(ben.getByText('View only')).toBeVisible();
+  await expect(noteText(ben)).toContainText('The old host');
+  await checkScreen(ben, 'view-only');
+  await share();
+  await page.getByRole('button', { name: 'Create link' }).click();
+  await expect(page.getByLabel('Address of the new link')).toBeVisible();
+  await checkScreen(page, 'share-dialog', true);
+  const address = await page.getByLabel('Address of the new link').inputValue();
+
+  await ben.goto(address);
+  await expect(ben.getByRole('button', { name: 'Accept' })).toBeVisible();
+  await checkScreen(ben, 'invite');
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(address);
+  await expect(visitor.getByText('Asha Rao invites you to a note')).toBeVisible();
+  await expect(visitor.getByRole('button', { name: 'Continue as Asha Rao' })).toBeVisible();
+  await checkScreen(visitor, 'invite-signed-out');
+
+  await page.getByRole('button', { name: /^Ben Roy: / }).click();
+  await page.getByRole('menuitem', { name: 'Can edit' }).click();
+  await expect(page.getByRole('button', { name: 'Ben Roy: Can edit' })).toBeEnabled();
+  await sharedNotes(ben).getByRole('link', { name: 'Website move' }).click();
+  await expect(ben.getByRole('button', { name: 'Accept' })).toBeHidden();
+  await expect(ben.getByText('View only')).toBeHidden();
+  await ben.context().setOffline(true);
+  await noteText(ben).getByText('The old host').click();
+  await ben.keyboard.press('End');
+  await ben.keyboard.type(' Ask Sunita.');
+  await expect(syncStatus(ben, 'Offline, saved on this device')).toBeVisible();
+  await page.getByRole('button', { name: /^Ben Roy: / }).click();
+  await page.getByRole('menuitem', { name: 'Can view' }).click();
+  await expect(page.getByRole('button', { name: 'Ben Roy: Can view' })).toBeEnabled();
+  await ben.context().setOffline(false);
+  await expect(ben.getByRole('dialog', { name: /weren't added/ })).toBeVisible();
+  await checkScreen(ben, 'refused-edits', true);
 });
 
 test('the sync states', async ({ page }) => {

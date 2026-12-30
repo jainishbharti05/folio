@@ -22,8 +22,9 @@ export class TableView implements NodeView {
     const table = document.createElement('table');
     table.append(this.contentDOM);
     scroll.append(table);
+    this.dom.append(scroll);
+    if (!editor.isEditable) return;
     this.dom.append(
-      scroll,
       createButton('Add a row', 'table-add-row', () => this.#addRow()),
       createButton('Add a column', 'table-add-column', () => this.#addColumn()),
     );

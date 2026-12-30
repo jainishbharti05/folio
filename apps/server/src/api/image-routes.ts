@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { UnreadableImage } from '../images/convert-image';
 import type { ObjectStore } from '../images/object-store';
 import { addImage, readImage, STORED_TYPE } from '../images/page-images';
-import { requireUser } from './access';
+import { requirePageRole, requireUser } from './access';
 
 interface ImageRoutesOptions {
   db: Database;
@@ -42,9 +42,7 @@ export function registerImageRoutes(
         return reply.code(400).send({ error: 'This is not an image.' });
       }
       const user = requireUser(request);
-      const role = await getEffectiveRole(db, key.data.pageId, user.id);
-      if (role === null) return reply.code(404).send({ error: 'There is no such note.' });
-      if (role === 'viewer') return reply.code(403).send({ error: 'You can only read this note.' });
+      if (!(await requirePageRole(db, request, reply, key.data.pageId, 'editor'))) return reply;
       if (!store) return reply.code(503).send({ error: 'There is no place to store images.' });
       try {
         const image = { ...key.data, uploadedBy: user.id, file: request.body };
