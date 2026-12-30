@@ -18,8 +18,10 @@ async function setRole(page: Page, name: string, role: string): Promise<void> {
 }
 
 test('a note is shared by a link, and the link can be revoked', async ({ page, browser }) => {
+  // Ben from the sign-in screen is the same person in every test, who may have notes from earlier runs.
+  const title = `Trip ${Date.now()}`;
   await signIn(page);
-  await writeNote(page, 'Trip to Hampi', 'Night train on the 16th');
+  await writeNote(page, title, 'Night train on the 16th');
   await expect(syncStatus(page, 'Synced')).toBeVisible();
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   await expect(page.getByText('Only you can open this.')).toBeVisible();
@@ -32,13 +34,13 @@ test('a note is shared by a link, and the link can be revoked', async ({ page, b
   await expect(async () => {
     await ben.goto(address);
     await expect(ben.getByText('Asha Rao invites you to a note')).toBeVisible();
-    await expect(ben.getByRole('heading', { name: 'Trip to Hampi' })).toBeVisible({ timeout: 500 });
+    await expect(ben.getByRole('heading', { name: title })).toBeVisible({ timeout: 500 });
   }).toPass();
   await ben.getByRole('button', { name: 'Continue as Ben Okafor' }).click();
   await ben.getByRole('button', { name: 'Accept' }).click();
   await expect(noteText(ben)).toContainText('Night train');
-  await expect(sharedNotes(ben).getByRole('link', { name: 'Trip to Hampi' })).toBeVisible();
-  await expect(tree(ben).getByRole('link', { name: 'Trip to Hampi' })).toBeHidden();
+  await expect(sharedNotes(ben).getByRole('link', { name: title })).toBeVisible();
+  await expect(tree(ben).getByRole('link', { name: title })).toBeHidden();
 
   await page.getByRole('button', { name: /^Revoke the link/ }).click();
   await expect(page.getByLabel('Links that work')).toBeHidden();
