@@ -6,6 +6,7 @@ import { useNotes, usePersonalWorkspace } from '../data/NotesProvider';
 import { useWorkspaces } from '../data/workspaces';
 import { Button } from '../design/Button';
 import { Dialog } from '../design/Dialog';
+import { TextArea } from '../design/TextArea';
 import { useOfferReach } from '../push/useOfferReach';
 import { suggestReminder } from './due-choice';
 import { DueForm } from './DueForm';
@@ -102,12 +103,12 @@ export function TaskDialog({ form, onClose }: TaskDialogProps) {
     >
       <form id={`${field}-form`} onSubmit={submit} className={styles.form}>
         <label htmlFor={field}>{words.field}</label>
-        <textarea
+        <TextArea
           id={field}
           autoFocus
           rows={2}
           autoComplete="off"
-          value={text}
+          start={text}
           onChange={(event) => setText(event.target.value.replaceAll(/\n+/g, ' '))}
           onKeyDown={submitOnEnter}
         />

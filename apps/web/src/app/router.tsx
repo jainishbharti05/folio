@@ -1,6 +1,8 @@
 import { createRootRoute, createRoute, createRouter, Navigate } from '@tanstack/react-router';
+import { PublishedPost } from '../blog/PublishedPost';
 import { useIsBlogPost } from '../data/access';
 import { usePages } from '../data/NotesProvider';
+import { useSyncStatus } from '../data/useSyncStatus';
 import { BlogScreen } from '../features/blog/BlogScreen';
 import { Home } from '../features/home/Home';
 import { InviteScreen } from '../features/invite/InviteScreen';
@@ -79,6 +81,19 @@ const post = createRoute({
   component: function OpenPost() {
     const { pageId } = post.useParams();
     const { task } = post.useSearch();
+    const isListed = usePages().some(({ id }) => id === pageId);
+    const { lastSyncedAt, connection } = useSyncStatus();
+    if (!isListed) {
+      // On a new device the list comes a moment later, and it may be their own post.
+      if (lastSyncedAt === null && connection !== 'offline') return null;
+      return (
+        <PublishedPost
+          key={pageId}
+          pageId={pageId}
+          otherwise={<NoteUnavailable reason="no-post" />}
+        />
+      );
+    }
     return <NoteScreen key={pageId} pageId={pageId} taskId={task} />;
   },
 });

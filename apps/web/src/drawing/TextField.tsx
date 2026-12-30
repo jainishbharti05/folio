@@ -1,5 +1,6 @@
 import { FONT_SIZES, LINE_HEIGHT, type DrawingElement } from '@folio/document';
 import { useLayoutEffect, useRef } from 'react';
+import { TextArea } from '../design/TextArea';
 import type { Camera } from './camera';
 import styles from './Canvas.module.css';
 import type { DrawingEditor } from './drawing-editor';
@@ -31,13 +32,13 @@ export function TextField({ editor, element, camera, onDone }: TextFieldProps) {
   }, []);
 
   return (
-    <textarea
+    <TextArea
       ref={field}
       className={styles.field}
       aria-label={isLabel ? 'Text in the rectangle' : 'Text in the drawing'}
       data-color={style.color}
       data-label={isLabel}
-      value={text}
+      start={text}
       wrap="off"
       rows={1}
       style={{

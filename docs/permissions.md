@@ -71,7 +71,7 @@ An owner types a name or an address, picks a person, picks **Can view** or **Can
 
 While you type, the server looks in two places:
 
-1. **Folio.** People in the teams you own, and guests of your notes. Only owners see addresses, so nobody else is suggested. A person who isn't suggested can still be added by typing the whole address.
+1. **Folio.** First people in the teams you own and guests of your notes. Then, from two letters on, everyone else with a verified address ([ADR 24](adr/0024-suggest-everyone-with-an-account.md)). The text can be in the name or in the address before the @.
 2. **Your Google contacts**, after you press **Connect Google contacts** and allow it. That covers saved contacts and people you only wrote emails to. Google has no way to search all Google accounts.
 
 Folio asks for read access to both lists, looks up what you type, and stores nothing of the answers. Better Auth keeps the token, encrypted, and it never reaches the browser. If Google doesn't answer within 4 seconds, the suggestions from Folio still appear.

@@ -1,4 +1,4 @@
-import { searchKnownPeople, type Database } from '@folio/db';
+import { searchPeople, type Database } from '@folio/db';
 import { peopleSearchSchema, type SuggestedPeople, type SuggestedPerson } from '@folio/protocol';
 import type { FastifyInstance } from 'fastify';
 import type { GoogleContacts } from '../contacts/google-contacts';
@@ -12,7 +12,7 @@ interface PeopleRoutesOptions {
 
 const MOST_SUGGESTIONS = 8;
 
-/** Who someone may want to share with: people they already share with, and their contacts. */
+/** Who someone may want to share with: people with an account, and their Google contacts. */
 export function registerPeopleRoutes(
   app: FastifyInstance,
   { db, contacts }: PeopleRoutesOptions,
@@ -25,13 +25,13 @@ export function registerPeopleRoutes(
       if (!body.success) return reply.code(400).send({ error: 'This text is too long.' });
       const { query } = body.data;
       const user = requireUser(request);
-      const [known, google] = await Promise.all([
-        searchKnownPeople(db, user.id, query, MOST_SUGGESTIONS),
+      const [inFolio, google] = await Promise.all([
+        searchPeople(db, user.id, query, MOST_SUGGESTIONS),
         contacts?.search(user.id, query) ?? { state: 'off' as const, people: [] },
       ]);
       // The first one with an address wins, so names from Folio come before those from Google.
       const byEmail = new Map<string, SuggestedPerson>();
-      for (const person of [...known, ...google.people]) {
+      for (const person of [...inFolio, ...google.people]) {
         if (person.email !== user.email.toLowerCase() && !byEmail.has(person.email)) {
           byEmail.set(person.email, person);
         }

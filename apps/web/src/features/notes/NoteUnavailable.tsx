@@ -7,6 +7,10 @@ const MESSAGES = {
     title: "This note isn't here",
     text: "It was deleted, or it isn't shared with you any more.",
   },
+  'no-post': {
+    title: "This post isn't here",
+    text: "It isn't published, or it was deleted.",
+  },
   'not-here': {
     title: "This note isn't on this device yet",
     text: 'It opens as soon as there is a connection.',

@@ -2,10 +2,12 @@ import { getTitle, updateText } from '@folio/document';
 import type { OpenDocument } from '@folio/sync-client';
 import { useLayoutEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { caretAfterChange } from './caret';
+import { readUndoKey, type History } from './history';
 import styles from './TitleField.module.css';
 
 interface TitleFieldProps {
   document: OpenDocument;
+  history: History;
   /** Puts the cursor here when the note opens. */
   isNew: boolean;
   /** Enter and the down arrow go on to what is below. */
@@ -13,7 +15,7 @@ interface TitleFieldProps {
   isSmall?: boolean;
 }
 
-export function TitleField({ document, isNew, onLeave, isSmall }: TitleFieldProps) {
+export function TitleField({ document, history, isNew, onLeave, isSmall }: TitleFieldProps) {
   const text = getTitle(document.doc);
   const field = useRef<HTMLTextAreaElement>(null);
   const focusOnOpen = useRef(isNew && !document.isReadOnly);
@@ -52,7 +54,14 @@ export function TitleField({ document, isNew, onLeave, isSmall }: TitleFieldProp
     };
   };
 
-  const leaveAtEnd = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  const press = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    // The browser's own undo would go one letter at a time, and forget all when others type here.
+    const direction = readUndoKey(event);
+    if (direction) {
+      event.preventDefault();
+      history[direction]();
+      return;
+    }
     const { selectionEnd, value: current } = event.currentTarget;
     const leaving =
       event.key === 'Enter' || (event.key === 'ArrowDown' && selectionEnd === current.length);
@@ -73,10 +82,13 @@ export function TitleField({ document, isNew, onLeave, isSmall }: TitleFieldProp
         aria-label="Title"
         onChange={(event) => {
           rememberCaret(event.currentTarget);
-          updateText(text, event.currentTarget.value.replace(/\s*\n\s*/g, ' '));
+          const next = event.currentTarget.value.replace(/\s*\n\s*/g, ' ');
+          history.write(() => updateText(text, next));
         }}
         onSelect={(event) => rememberCaret(event.currentTarget)}
-        onKeyDown={leaveAtEnd}
+        onKeyDown={press}
+        onFocus={history.endStep}
+        onBlur={history.endStep}
       />
     </h1>
   );

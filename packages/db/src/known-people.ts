@@ -6,11 +6,16 @@ export interface KnownPerson {
   email: string;
 }
 
+/** One letter would list a good part of everybody. */
+const FEWEST_LETTERS = 2;
+
 /**
- * People in the teams this person owns, and guests of the notes in their workspaces, whose name
- * or address has this text in it. Only owners see addresses, so nobody else is suggested.
+ * People with an account whose name or address has this text in it. First those this person shares
+ * with already: people in the teams they own, and guests of the notes in their workspaces. After
+ * them everyone else, once there are two letters. The part after the @ doesn't count for them,
+ * because "gmail" would find most people.
  */
-export async function searchKnownPeople(
+export async function searchPeople(
   db: Database,
   userId: string,
   query: string,
@@ -20,17 +25,25 @@ export async function searchKnownPeople(
     WITH mine AS (
       SELECT w.id FROM workspace_members m JOIN workspaces w ON w.id = m.workspace_id
       WHERE m.user_id = ${userId} AND m.role = 'owner' AND w.deleted_at IS NULL
+    ), known AS (
+      SELECT user_id FROM workspace_members WHERE workspace_id IN (SELECT id FROM mine)
+      UNION
+      SELECT g.user_id FROM page_members g JOIN pages p ON p.id = g.page_id
+      WHERE p.workspace_id IN (SELECT id FROM mine)
+    ), people AS (
+      SELECT name, lower(email) AS email, "emailVerified" AS verified,
+        id IN (SELECT user_id FROM known) AS is_known
+      FROM "user" WHERE id <> ${userId}
     )
-    SELECT u.name, lower(u.email) AS email FROM "user" u
-    WHERE u.id <> ${userId}
-      AND u.id IN (
-        SELECT user_id FROM workspace_members WHERE workspace_id IN (SELECT id FROM mine)
-        UNION
-        SELECT g.user_id FROM page_members g JOIN pages p ON p.id = g.page_id
-        WHERE p.workspace_id IN (SELECT id FROM mine)
+    SELECT name, email FROM people
+    WHERE CASE WHEN is_known
+      THEN position(lower(${query}) IN lower(name) || ' ' || email) > 0
+      ELSE verified AND length(${query}) >= ${FEWEST_LETTERS}::int AND (
+        position(lower(${query}) IN lower(name) || ' ' || split_part(email, '@', 1)) > 0
+        OR starts_with(email, lower(${query}))
       )
-      AND position(lower(${query}) IN lower(u.name || ' ' || u.email)) > 0
-    ORDER BY u.name, u.email
+    END
+    ORDER BY is_known DESC, name, email
     LIMIT ${limit}
   `.execute(db);
   return rows;

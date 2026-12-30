@@ -40,6 +40,7 @@ Files are never overwritten. A new version gets a new folder. Nothing in the sto
 - `publicId` is random and finds the post. The slug is only for people.
 - Changing the slug keeps old links working. They redirect to the new address. No table of old slugs is needed.
 - Two people can use the same slug.
+- The author writes a post at `/blog/<pageId>` in the app and may send that address by mistake. For everyone who can't edit it, also without an account, it leads on to the published page. `GET /api/posts/<pageId>` answers with the path, and with 404 for a draft, so the page id gives nothing else away.
 
 ## Republish and unpublish
 

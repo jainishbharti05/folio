@@ -20,9 +20,11 @@ import { moveCursorTo } from './move-cursor';
 import { goToTask } from './tasks';
 import { NoteDrawingsContext } from './DrawingView';
 import { TaskEditorContext, TaskPeopleContext } from './TaskView';
+import { useUndoKeys } from '../history';
 import { TitleField } from '../TitleField';
 import { Toolbar } from './Toolbar';
 import { useNoteEditor } from './useNoteEditor';
+import { useNoteHistory } from './useNoteHistory';
 
 interface NoteBodyProps {
   page: Page;
@@ -42,6 +44,9 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
     onLink: openLink,
     onToolbar: focusToolbar,
   });
+
+  const history = useNoteHistory(editor, document.doc);
+  useUndoKeys(history);
 
   const workspace = useWorkspaceOf(page);
   const people = useMemo(() => peopleWithAccess(page, workspace), [page, workspace]);
@@ -72,6 +77,7 @@ export default function NoteBody({ page, document, taskId }: NoteBodyProps) {
           {look.icon && <NoteIconBadge icon={look.icon} />}
           <TitleField
             document={document}
+            history={history}
             isNew={page.title === '' && page.preview === ''}
             onLeave={() => moveCursorTo(editor, 0)}
           />
