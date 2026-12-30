@@ -20,7 +20,7 @@ apps/
     src/api/           HTTP routes, one folder per subject
     src/sync/          sockets, rooms, message handling
     src/worker/        projections, compaction, reminders, cleanup
-    src/publishing/    post renderer
+    src/blog/          renders and publishes posts
     src/main.ts        starts the API and sync
     src/worker-main.ts starts the worker
 packages/

@@ -1,0 +1,216 @@
+/* The page of a published post. The content itself looks as it does in the app. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure,
+blockquote {
+  margin: 0;
+}
+
+/* An empty line, or an empty cell of a table, is as high as in the note. */
+p:empty::before {
+  content: '\200b';
+}
+
+body {
+  margin: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font: 420 16px/27px var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.post-cover svg {
+  display: block;
+  width: 100%;
+  height: 220px;
+}
+
+article {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 48px 96px;
+}
+
+[data-width='wide'] article {
+  max-width: 1100px;
+}
+
+.post-icon {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 68px;
+  height: 68px;
+  margin: -76px 0 22px;
+  background: var(--panel);
+  box-shadow: var(--edge);
+  border-radius: 14px;
+  color: var(--green);
+}
+
+.post-title {
+  margin: 0;
+  font: 620 50px/56px var(--serif);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.post-byline {
+  margin: 14px 0 0;
+  color: var(--ink-soft);
+  font: 450 15px/22px var(--sans);
+}
+
+/* Larger than in the app, because a post is for reading and not for writing. */
+.note-text {
+  min-height: 0;
+  margin-top: 36px;
+  font: 400 19px/33px var(--serif);
+}
+
+[data-font='mono'] .note-text {
+  font: 16px/28px var(--mono);
+}
+
+[data-text-size='small'] .note-text {
+  font-size: 17px;
+  line-height: 29px;
+}
+
+.note-text > * {
+  margin-bottom: 18px;
+}
+
+.note-text blockquote {
+  font: 400 20px/33px var(--serif);
+}
+
+.note-text :is(h1, h2, h3, summary, table, .callout-text) {
+  font-family: var(--sans);
+}
+
+.note-text :is(table, .callout-text) {
+  font-size: 16px;
+  line-height: 25px;
+}
+
+.note-text .code-block {
+  padding-top: 14px;
+}
+
+.note-text .post-task {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  margin: 0 0 6px;
+}
+
+.post-task > svg {
+  margin-top: 4px;
+  color: var(--control);
+}
+
+.post-task[data-done] > svg {
+  color: var(--green);
+}
+
+.post-task > div > * {
+  margin: 0 0 4px;
+}
+
+.post-task[data-done] > div > p:first-child {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+/* The app draws its own button. Here the browser's own arrow opens it, without a script. */
+.note-text [data-type='details'] {
+  display: block;
+}
+
+.note-text summary {
+  display: list-item;
+  cursor: pointer;
+}
+
+.note-text [data-type='detailsContent'] {
+  padding-left: 18px;
+}
+
+.note-text .post-drawing {
+  margin: 20px 0;
+}
+
+.post-drawing svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.post-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--hover);
+  border-radius: 12px;
+}
+
+.post-image figcaption {
+  padding-top: 8px;
+  color: var(--ink-soft);
+  font: var(--text-ui) var(--sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--here);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@media (max-width: 700px) {
+  .post-cover svg {
+    height: 132px;
+  }
+
+  article {
+    padding: 28px 20px 64px;
+  }
+
+  .post-icon {
+    width: 58px;
+    height: 58px;
+    margin: -58px 0 16px;
+  }
+
+  .post-title {
+    font-size: 36px;
+    line-height: 42px;
+  }
+
+  .note-text {
+    margin-top: 28px;
+    font-size: 18px;
+    line-height: 31px;
+  }
+}
+
+@media print {
+  .post-cover {
+    display: none;
+  }
+
+  .post-icon {
+    margin-top: 0;
+  }
+}

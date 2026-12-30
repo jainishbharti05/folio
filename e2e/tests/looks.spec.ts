@@ -42,7 +42,9 @@ async function checkScreen(page: Page, name: string, popup = false): Promise<voi
       ).toEqual([]);
 
       const folder = process.env['SCREENSHOTS'];
-      if (folder) await page.screenshot({ path: `${folder}/${name}-${colorScheme}-${width}.png` });
+      if (!folder) continue;
+      const path = `${folder}/${name}-${colorScheme}-${width}.png`;
+      await page.screenshot({ path, fullPage: true });
     }
   }
 }
@@ -405,9 +407,103 @@ test('images, on this device and still on their way', async ({ page, browser }) 
   await checkScreen(other, 'image-waiting');
 });
 
+test('the blog, from the first post to its public page', async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  await page.goto('/blog');
+  await expect(page.getByRole('button', { name: 'Choose a note' })).toBeVisible();
+  await checkScreen(page, 'blog-empty');
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const title of ['Reading list', 'Bicycle repair', 'Website move']) {
+    await writeNote(page, title, 'Not much here yet.');
+  }
+  await writeNote(page, 'Saturday market', 'What the stall looked like ');
+  await page.keyboard.press('ControlOrMeta+b');
+  await page.keyboard.type('at nine');
+  await page.keyboard.press('ControlOrMeta+b');
+  await page.keyboard.type(', before anyone came.\n');
+  const insert = async (query: string, text = '') => {
+    await page.keyboard.type(query);
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(text);
+  };
+  const choosing = page.waitForEvent('filechooser');
+  await insert('/image');
+  const file = { name: 'market.png', mimeType: 'image/png', buffer: await drawMarket() };
+  await (await choosing).setFiles(file);
+  await expect(page.locator('.image img')).toBeVisible();
+  await insert('## What sold\n/callout', 'Tomatoes were gone before ten.');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('[] Bring more crates');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await insert('/table', 'Fruit');
+  for (const text of ['Crates', 'Left over', 'Tomatoes', '12', 'none']) {
+    await page.keyboard.press('Tab');
+    await page.keyboard.type(text);
+  }
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.press('ArrowDown');
+  await insert('/toggle', 'Prices');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('60 rupees a kilo');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await insert('/drawing');
+  await drawPlan(page);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.keyboard.type('> Come early.\n\n```typescript ');
+  await page.keyboard.type('const crates: number = 12;');
+  await page.getByRole('button', { name: 'Look of this note' }).click();
+  await chooseLook(page, 'Camera');
+  await page.keyboard.press('Escape');
+  await expect(syncStatus(page, 'Synced')).toBeVisible();
+
+  const publish = async (title: string, button: string) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await chooseAction(page, title, 'Publish to blog');
+    await page.getByRole('dialog').getByRole('button', { name: button, exact: true }).click();
+  };
+  await publish('Reading list', 'Save as draft');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await publish('Bicycle repair', 'Publish');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await chooseAction(page, 'Saturday market', 'Publish to blog');
+  await expect(page.getByTitle('Preview of the post')).toBeVisible();
+  await checkScreen(page, 'publish', true);
+  await page.getByRole('dialog').getByRole('button', { name: 'Publish' }).click();
+  const address = page.getByRole('textbox', { name: 'Address of the post' });
+  await expect(address).toBeVisible();
+  await checkScreen(page, 'published', true);
+  const post = await address.inputValue();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await titleField(page).click();
+  await page.keyboard.type(', again');
+  await expect(page.getByRole('button', { name: 'Published, with newer changes' })).toBeVisible();
+  await checkScreen(page, 'note-published');
+  await page.goto('/blog');
+  await checkScreen(page, 'blog');
+  await page.getByRole('main').getByRole('button', { name: 'New post' }).click();
+  await checkScreen(page, 'new-post', true);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('button', { name: 'Unpublish "Bicycle repair"' }).click();
+  await checkScreen(page, 'unpublish', true);
+
+  await page.goto(post);
+  await checkScreen(page, 'post');
+  await page.goto('/p/nothing-0000000000');
+  await checkScreen(page, 'post-missing');
+});
+
 /** Two boxes, an arrow between them, and a loop around the second. */
 async function drawPlan(page: Page): Promise<void> {
   const canvas = page.getByRole('application', { name: 'Canvas' });
+  await canvas.scrollIntoViewIfNeeded();
   const box = await canvas.boundingBox();
   if (!box) throw new Error('There is no canvas.');
   const [left, top] = [box.x + 120, box.y + 70];

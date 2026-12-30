@@ -12,6 +12,7 @@ import { NoteUnavailable } from '../NoteUnavailable';
 import { BlockHandle } from './BlockHandle';
 import { ImagePageContext } from './ImageView';
 import { LinkDialog } from './LinkDialog';
+import '@folio/document/styles/content.css';
 import './note-text.css';
 import { SelectionMenu } from './SelectionMenu';
 import { SlashMenu } from './SlashMenu';

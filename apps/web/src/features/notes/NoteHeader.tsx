@@ -1,6 +1,7 @@
 import type { OpenDocument, Page, Workspace } from '@folio/sync-client';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
+import { PostBadge } from '../../blog/PostBadge';
 import { canEdit } from '../../data/access';
 import { useWorkspaceOf } from '../../data/workspaces';
 import { usePages } from '../../data/NotesProvider';
@@ -36,6 +37,7 @@ export function NoteHeader({ page, document }: NoteHeaderProps) {
         <strong>{pageTitle(page)}</strong>
       </div>
       {!canEdit(page) && <span className={styles.viewOnly}>View only</span>}
+      <PostBadge page={page} />
       <SyncStatus {...(document && { document })} />
       <People document={document} />
       <ShareButton page={page} />

@@ -1,5 +1,6 @@
 import { sql, type Transaction } from 'kysely';
 import type { Database } from './database';
+import { unpublishPages } from './posts';
 import type { AccessRole, PageKind, Schema } from './schema';
 
 export type PageChange =
@@ -120,9 +121,12 @@ async function move(
   return APPLIED;
 }
 
-/** Deletes the page and the pages inside it. Ones deleted earlier keep their own mark. */
+/**
+ * Deletes the page and the pages inside it, and unpublishes their posts. Ones deleted earlier keep
+ * their own mark.
+ */
 async function remove(trx: Trx, pageId: string): Promise<CommandResult> {
-  await sql`
+  const { rows } = await sql<{ id: string }>`
     WITH RECURSIVE inside AS (
       SELECT id FROM pages WHERE id = ${pageId} AND deleted_at IS NULL
       UNION
@@ -130,7 +134,12 @@ async function remove(trx: Trx, pageId: string): Promise<CommandResult> {
     )
     UPDATE pages SET deleted_at = now(), deleted_with = ${pageId}
     WHERE id IN (SELECT id FROM inside)
+    RETURNING id
   `.execute(trx);
+  await unpublishPages(
+    trx,
+    rows.map(({ id }) => id),
+  );
   return APPLIED;
 }
 

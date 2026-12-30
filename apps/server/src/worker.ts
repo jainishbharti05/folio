@@ -6,6 +6,7 @@ import { createPushSender } from './push/push-sender';
 import {
   compactPages,
   createPageProjection,
+  deleteExpiredPosts,
   deleteUnusedImages,
   sendReminders,
 } from './worker/index';
@@ -15,6 +16,7 @@ import { runRegularly } from './worker/run-regularly';
 const COMPACT_EVERY_MS = 10_000;
 const PROJECT_EVERY_MS = 1_000;
 const SEND_EVERY_MS = 5_000;
+const CLEAN_UP_POSTS_EVERY_MS = 30_000;
 const CLEAN_UP_EVERY_MS = 60 * 60_000;
 
 const config = loadConfig(process.env);
@@ -42,6 +44,7 @@ if (config.push) {
 if (config.objectStore) {
   const store = createS3Store(config.objectStore);
   jobs.push(start('images', () => deleteUnusedImages(db, store, log), CLEAN_UP_EVERY_MS));
+  jobs.push(start('posts', () => deleteExpiredPosts(db, store, log), CLEAN_UP_POSTS_EVERY_MS));
 }
 log.info('The worker is running');
 

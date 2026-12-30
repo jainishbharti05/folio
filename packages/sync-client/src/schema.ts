@@ -1,5 +1,5 @@
 import type { Cover, PageTask } from '@folio/document';
-import type { PageCommand, PersonWithRole, Role } from '@folio/protocol';
+import type { PageCommand, PersonWithRole, Post, Role } from '@folio/protocol';
 import type { DBSchema, IDBPDatabase, IDBPTransaction, StoreNames } from 'idb';
 
 /** `tasks` holds a workspace's tasks that are not in a note. It is not shown as a note. */
@@ -20,6 +20,8 @@ export interface Page {
   role: Role;
   /** Whom the server says it is shared with. Empty for a page that is only in its workspace. */
   people: PersonWithRole[];
+  /** What the server says about its post. Null for someone who isn't an owner. */
+  post: Post | null;
   /** This device's clock, for display. The server keeps its own times. */
   createdAt: number;
   updatedAt: number;
@@ -97,7 +99,7 @@ export interface LocalSchema extends DBSchema {
   workspaces: { key: string; value: Workspace };
 }
 
-export const LOCAL_SCHEMA_VERSION = 6;
+export const LOCAL_SCHEMA_VERSION = 7;
 
 type UpgradeTransaction = IDBPTransaction<LocalSchema, StoreNames<LocalSchema>[], 'versionchange'>;
 
@@ -137,4 +139,9 @@ export async function upgradeLocalSchema(
   }
   // They come with the next page list.
   if (oldVersion < 6) database.createObjectStore('workspaces', { keyPath: 'id' });
+  if (oldVersion < 7) {
+    for await (const row of transaction.objectStore('pages')) {
+      await row.update({ ...row.value, post: null });
+    }
+  }
 }

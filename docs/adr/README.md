@@ -23,3 +23,4 @@
 | 19 | [Images belong to a page](0019-images-belong-to-a-page.md) | New decision |
 | 20 | [Refused edits are put aside until the person decides](0020-refused-edits-are-put-aside.md) | New decision |
 | 21 | [Moving a note between workspaces needs an owner and a connection](0021-moving-a-note-between-workspaces.md) | New decision |
+| 22 | [Posts are rendered by a small function of our own](0022-own-post-renderer.md) | Changes the plan |

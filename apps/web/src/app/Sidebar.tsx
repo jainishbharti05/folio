@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Bell, House, ListTodo, NotebookText, Plus } from 'lucide-react';
+import { Bell, BookOpenText, House, ListTodo, NotebookText, Plus } from 'lucide-react';
 import { IconButton } from '../design/Button';
 import { NoteTree } from '../features/notes/NoteTree';
 import { DueCount } from '../tasks/DueCount';
@@ -35,6 +35,10 @@ export function Sidebar() {
         <Link to="/reminders">
           <Bell size={18} aria-hidden />
           Reminders
+        </Link>
+        <Link to="/blog">
+          <BookOpenText size={18} aria-hidden />
+          Blog
         </Link>
       </nav>
       <NoteTree />

@@ -23,6 +23,12 @@ export async function findImage(db: Database, pageId: string, id: string): Promi
   return row?.sha256 ?? null;
 }
 
+/** The ids of the images of a page that are uploaded. */
+export async function listStoredImages(db: Database, pageId: string): Promise<Set<string>> {
+  const rows = await db.selectFrom('images').select('id').where('page_id', '=', pageId).execute();
+  return new Set(rows.map(({ id }) => id));
+}
+
 /**
  * Call it once the files are stored. The row counts as unused until the worker finds the image
  * in the document. The page is queued for that, because its block may be older than the upload.

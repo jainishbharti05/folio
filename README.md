@@ -2,7 +2,7 @@
 
 A local-first workspace for notes, tasks and drawings. Edits save on your device first and sync when there is a connection.
 
-**Status:** phase 3 of 4. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. You can share a note by a link, for reading or for editing. A team has its own notes and tasks, which can be assigned to the people in it. The blog comes later in phase 4.
+**Status:** all four phases are built. It runs on your own computer, not online yet. You can write, format, nest, move and delete notes with or without a connection, and they sync between your devices. The app opens offline too, once it has been opened with a connection. Notes can hold images and drawings, and a drawing can be a page of its own. Tasks live inside notes, with due dates and reminders that reach your devices while the app is closed. You can share a note by a link, for reading or for editing. A team has its own notes and tasks, which can be assigned to the people in it. A note can be published to a blog as a page that anyone can read, and it stays the same until you republish.
 
 ## Run it
 
@@ -28,6 +28,16 @@ If you set up `.env` before images existed, copy the four `S3_` lines from `.env
 ### Work on a note as two people
 
 As Asha, open a note, press **Share** and create a link that says **Can edit**. Open the link in a second browser or a private window, continue as Ben and press **Accept**. Open the note in both windows, side by side, and each sees the other's cursor. The same works for a drawing: move a shape in one window and watch it move in the other.
+
+### Work as a team
+
+Press **New team** in the sidebar, invite Ben with a link, and write a note in the team. Type `[]` for a task and assign it to Ben. Remove Ben again, and the team's notes disappear from Ben's browser at once.
+
+### Publish a note
+
+Open the note's menu and choose **Publish to blog**. The dialog shows the address and a preview. Edit the note afterwards and reload the post: it hasn't changed. Open **Blog** and press **Republish**, and it has. The page works with JavaScript off.
+
+Publishing needs the object store, like images do.
 
 ### See the server refuse an edit
 
@@ -101,23 +111,38 @@ The tests use Postgres, Redis and the object store from Docker Compose (`docker 
 | ------------------------------------------------ | -------- | ------ |
 | Edits lost, of about 11,000                      | 0        | 0      |
 | All 50 devices and the database equal at the end | yes      | yes    |
-| Edit to every connected device, median           | 38 ms    |        |
-| Edit to every connected device, 95th percentile  | 153 ms   | 250 ms |
-| All equal after the last edit or reconnect       | 67 ms    | 2 s    |
-| Server CPU, share of one core                    | 24%      |        |
+| Edit to every connected device, median           | 24 ms    |        |
+| Edit to every connected device, 95th percentile  | 73 ms    | 250 ms |
+| All equal after the last edit or reconnect       | 323 ms   | 2 s    |
+| Server CPU, share of one core                    | 12%      |        |
 
-With two servers, the 95th percentile is 122 ms and nothing is lost either. With Redis gone for 15 seconds of the run, the slowest edit takes 9.5 seconds to reach everyone, and still none is lost.
+With two servers, the 95th percentile is 94 ms and nothing is lost either. With Redis gone for 15 seconds of the run, the slowest edit takes 9.4 seconds to reach everyone, and still none is lost.
 
 `pnpm sim --storage` types a 5,000-word page, one stored edit per keystroke, and compacts it.
 
-| One page of 5,000 words            | Before | After  |
-| ---------------------------------- | ------ | ------ |
-| Rows in Postgres                   | 33,028 | 1      |
-| Size of the edits                  | 679 KB | 66 KB  |
-| Loading the page from the database | 142 ms | 10 ms  |
-| Opening it on a new device         | 376 ms | 180 ms |
+| One page of 5,000 words            | Before | After |
+| ---------------------------------- | ------ | ----- |
+| Rows in Postgres                   | 32,994 | 1     |
+| Size of the edits                  | 679 KB | 65 KB |
+| Loading the page from the database | 81 ms  | 4 ms  |
+| Opening it on a new device         | 270 ms | 90 ms |
 
-Measured on 29 December 2026 on a cloud machine with 4 cores (Xeon, 2.1 GHz). The server, Postgres and all 50 devices share it, and there is no real network in between, so expect more delay over the internet. [How it is measured](docs/testing.md#the-50-client-script).
+A published post of 5,000 words is 68 KB, or 17 KB compressed. The server needs 11 ms to publish it and 2.5 ms to answer a reader.
+
+Measured on 30 December 2026 on a cloud machine with 4 cores (Xeon, 2.3 GHz). The server, Postgres and all 50 devices share it, and there is no real network in between, so expect more delay over the internet. [How it is measured](docs/testing.md#the-50-client-script).
+
+## What it gives up
+
+- **A server can't erase a device that stays offline.** Someone who is removed from a team loses its notes when their browser next connects. Until then, what they had is still on their disk, and they could have copied it anyway.
+- **Edits that were made offline can be refused.** If you lost the right to edit meanwhile, Folio offers your edits as a note of your own. It never mixes them in silently, and never drops them.
+- **Two people who change the same due date offline have to choose.** Text merges by itself. A date can't, so both are kept and shown.
+- **No version history.** Compaction merges old edits for good, which keeps a page 10 times smaller.
+- **A reminder can arrive twice.** If a worker stops between sending and noting it down, it is sent again. The other choice is one that never arrives. The browser shows a repeat in place of the first.
+- **Sharing, teams and publishing need a connection.** They decide who can see something, so the server answers first.
+- **A post doesn't follow its note.** That keeps drafts private, and you can forget to republish. The app shows which posts are behind.
+- **Notes are not encrypted end to end.** The server reads them for reminders, posts and lists.
+
+The [decision records](docs/adr/README.md) have the alternatives for each.
 
 ## Layout
 

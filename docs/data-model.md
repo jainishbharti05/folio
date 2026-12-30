@@ -15,6 +15,8 @@ The Postgres schema is in [schema.sql](schema.sql). The app says "note" and the 
 | `images`, `posts`, `post_revisions` | Metadata for files in the object store. An image is known by its page and its id. | Yes |
 
 - **`page_updates.id` is not a safe cursor.** Postgres hands out identity values before commit, so id 7 can become visible after id 8. No query may assume "everything up to id N". Compaction and the worker delete exactly the ids they read.
+- **A snapshot knows how many edits it was made of** (`merged_updates`). Together with the rows beside it, that is the number of edits a page ever had. A post remembers the number it was made from, so the app can tell that the page has changed since.
+- **`post_revisions.delete_after`** says until when the files of a version can be read. The row comes before the files and goes after them, so no file is left behind.
 - **`sort_key` uses `COLLATE "C"`** so Postgres and JavaScript sort keys the same way.
 - **Due dates come in two shapes.** `due_at` is an instant. `due_on` is a calendar day, because "Friday" stored as midnight UTC becomes Thursday in some zones. Both keep the zone they were chosen in.
 - **Schema version lives in `pages`, not inside the document.** An old offline client could overwrite a field inside the document, and the client must know the version before it opens the document ([ADR 7](adr/0007-schema-version-gate.md)).

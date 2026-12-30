@@ -20,9 +20,9 @@ declare const self: ServiceWorkerGlobalScope & {
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
-// Every address of the app is the same page. The API must always reach the server.
+// Every address of the app is the same page. The API and published posts come from the server.
 registerRoute(
-  new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/api\//] }),
+  new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/(api|p)\//] }),
 );
 
 // A first visit works offline right away, without a reload.

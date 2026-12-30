@@ -69,9 +69,12 @@ export async function compactPage(
     const stored = [...(snapshot ? [snapshot.state] : []), ...rows.map((row) => row.update)];
     const state = Buffer.from(merge(stored));
     await sql`
-      INSERT INTO page_snapshots (page_id, state, generation) VALUES (${pageId}, ${state}, 1)
+      INSERT INTO page_snapshots (page_id, state, generation, merged_updates)
+      VALUES (${pageId}, ${state}, 1, ${rows.length})
       ON CONFLICT (page_id) DO UPDATE
-      SET state = excluded.state, generation = page_snapshots.generation + 1, compacted_at = now()
+      SET state = excluded.state, generation = page_snapshots.generation + 1,
+        merged_updates = page_snapshots.merged_updates + excluded.merged_updates,
+        compacted_at = now()
     `.execute(trx);
     const ids = rows.map((row) => row.id);
     await sql`DELETE FROM page_updates WHERE id = ANY(${ids}::bigint[])`.execute(trx);

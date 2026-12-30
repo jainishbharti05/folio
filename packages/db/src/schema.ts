@@ -81,6 +81,7 @@ interface PageSnapshotsTable {
   page_id: string;
   state: Buffer;
   generation: ColumnType<string, number | string>;
+  merged_updates: ColumnType<string, number | string | undefined>;
   compacted_at: CreatedAt;
 }
 
@@ -178,6 +179,25 @@ interface PagePinsTable {
   page_id: string;
 }
 
+interface PostsTable {
+  id: Generated<string>;
+  page_id: string;
+  public_id: string;
+  slug: string;
+  current_revision_id: string | null;
+  first_published_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
+}
+
+interface PostRevisionsTable {
+  id: string;
+  post_id: string | null;
+  published_by: string | null;
+  edit_count: ColumnType<string, string, never>;
+  files: string[];
+  created_at: CreatedAt;
+  delete_after: Timestamp | null;
+}
+
 export interface Schema {
   user: UserTable;
   user_settings: UserSettingsTable;
@@ -193,6 +213,8 @@ export interface Schema {
   page_changes: PageChangesTable;
   tasks: TasksTable;
   images: ImagesTable;
+  posts: PostsTable;
+  post_revisions: PostRevisionsTable;
   reminders: RemindersTable;
   push_subscriptions: PushSubscriptionsTable;
   notification_deliveries: NotificationDeliveriesTable;

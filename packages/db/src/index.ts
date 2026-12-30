@@ -11,6 +11,7 @@ export {
 export {
   deleteUnusedImage,
   findImage,
+  listStoredImages,
   listUnusedImages,
   saveImage,
   type ImageKey,
@@ -79,3 +80,17 @@ export {
   type NewSubscription,
   type Subscription,
 } from './push-subscriptions';
+export {
+  addRevision,
+  canReadRevision,
+  deleteExpiredRevision,
+  findPost,
+  findPublicPost,
+  listExpiredRevisions,
+  publishRevision,
+  readPostSource,
+  startPost,
+  unpublishPage,
+  type PostRow,
+  type PostStatus,
+} from './posts';

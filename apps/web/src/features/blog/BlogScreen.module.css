@@ -1,0 +1,120 @@
+.screen {
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  padding: 40px max(36px, calc(50% - 400px)) 80px;
+}
+
+.screen h1 {
+  font: 600 34px/42px var(--serif);
+  letter-spacing: -0.015em;
+}
+
+.screen h2 {
+  margin: 30px 0 6px;
+  font: 650 16px/24px var(--sans);
+}
+
+/* The same corner as on every other screen. */
+.status {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+}
+
+.hint {
+  margin-top: 6px;
+  color: var(--ink-soft);
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-top: 10px;
+  font: var(--text-row) var(--sans);
+  color: var(--ink-soft);
+}
+
+.post {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 0;
+}
+
+.post + .post {
+  box-shadow: 0 -1px var(--hair);
+}
+
+.cover {
+  width: 56px;
+  height: 72px;
+  border-radius: var(--book-corners);
+  box-shadow: var(--edge);
+}
+
+.title {
+  display: block;
+  font: 620 19px/25px var(--serif);
+  overflow-wrap: anywhere;
+}
+
+.title:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.text p {
+  margin-top: 2px;
+  color: var(--ink-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* The buttons get a row of their own below the title. */
+@media (max-width: 1000px) {
+  .post {
+    align-items: start;
+  }
+
+  .post {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .cover {
+    grid-row: span 2;
+  }
+
+  .actions {
+    justify-content: flex-start;
+    margin-top: 4px;
+  }
+}
+
+@media (max-width: 700px) {
+  .screen {
+    padding: 28px 16px 40px;
+  }
+
+  .screen h1 {
+    font-size: 28px;
+  }
+
+  .header {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+  }
+
+  .status {
+    position: static;
+  }
+}

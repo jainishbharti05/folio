@@ -40,57 +40,8 @@
   height: 100%;
 }
 
-[data-color] {
-  --line: var(--ink);
-}
-
-[data-color='red'] {
-  --line: var(--text-red);
-}
-
-[data-color='orange'] {
-  --line: var(--text-orange);
-}
-
-[data-color='gold'] {
-  --line: var(--text-gold);
-}
-
-[data-color='green'] {
-  --line: var(--text-green);
-}
-
-[data-color='pink'] {
-  --line: var(--text-pink);
-}
-
-[data-color='violet'] {
-  --line: var(--text-violet);
-}
-
 .element[data-leaving='true'] {
   opacity: 0.25;
-}
-
-.line,
-.filled {
-  fill: none;
-  stroke: var(--line);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* The panel's own colour underneath, so what is behind a rectangle doesn't run through its text. */
-.filled {
-  fill: color-mix(in srgb, var(--line) 7%, var(--panel));
-}
-
-/* measure-text.ts uses the same font. */
-.text {
-  fill: var(--line);
-  font-family: var(--sans);
-  font-weight: 500;
-  white-space: pre;
 }
 
 .field {

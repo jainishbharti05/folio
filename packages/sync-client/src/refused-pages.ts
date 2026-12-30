@@ -145,6 +145,7 @@ export class RefusedPages {
       cover,
       role: 'owner',
       people: [],
+      post: null,
       createdAt: now,
       updatedAt: now,
       deletedWith: null,

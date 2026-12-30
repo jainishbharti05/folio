@@ -1,0 +1,340 @@
+/* How the content of a note looks, in the editor and in a published post. */
+.note-text {
+  min-height: 40vh;
+  margin-top: 18px;
+  font: 420 16px/27px var(--sans);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.note-text > * {
+  margin: 0 0 12px;
+}
+
+.note-text h1,
+.note-text h2,
+.note-text h3 {
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.note-text h1 {
+  margin-top: 36px;
+  font: 640 28px/36px var(--sans);
+}
+
+.note-text h2 {
+  margin-top: 30px;
+  font: 640 23px/30px var(--sans);
+}
+
+.note-text h3 {
+  margin-top: 24px;
+  font: 640 18px/26px var(--sans);
+}
+
+.note-text > :first-child {
+  margin-top: 0;
+}
+
+.note-text ul,
+.note-text ol {
+  padding-left: 26px;
+}
+
+.note-text ul {
+  list-style: disc;
+}
+
+.note-text li > * {
+  margin: 0 0 4px;
+}
+
+.note-text li::marker {
+  color: var(--ink-soft);
+}
+
+.note-text [data-type='taskList'],
+.note-text [data-type='taskList'] ul[data-type='taskList'] {
+  padding-left: 0;
+  list-style: none;
+}
+
+.note-text a {
+  color: var(--green);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.note-text blockquote {
+  margin: 16px 0;
+  padding-left: 18px;
+  box-shadow: inset 3px 0 var(--green);
+  font: 440 18px/29px var(--serif);
+}
+
+.note-text blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.note-text code {
+  padding: 2px 5px;
+  background: var(--list);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  border-radius: 5px;
+  font: 14px/20px var(--mono);
+}
+
+.note-text .code-block {
+  margin: 16px 0;
+  background: var(--list);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  border-radius: 12px;
+}
+
+.note-text pre {
+  margin: 0;
+  padding: 4px 16px 14px;
+  overflow: auto;
+}
+
+.note-text pre code {
+  display: block;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font: 14px/23px var(--mono);
+  tab-size: 2;
+}
+
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: var(--ink-soft);
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-type {
+  color: var(--text-violet);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition {
+  color: var(--text-green);
+}
+
+.hljs-number,
+.hljs-symbol,
+.hljs-variable,
+.hljs-template-variable {
+  color: var(--text-orange);
+}
+
+.hljs-title,
+.hljs-name,
+.hljs-section,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: var(--text-pink);
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-built_in {
+  color: var(--text-gold);
+}
+
+.hljs-deletion {
+  color: var(--text-red);
+}
+
+.note-text .table {
+  margin: 16px 0 34px;
+}
+
+/* Wide tables scroll by themselves. The note never does. */
+.table-scroll {
+  overflow-x: auto;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.note-text table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.note-text :is(td, th) {
+  position: relative;
+  min-width: 110px;
+  padding: 7px 12px;
+  border: 1px solid var(--hair);
+  text-align: left;
+  vertical-align: top;
+}
+
+.note-text th {
+  background: var(--list);
+  font-weight: 620;
+}
+
+.note-text hr {
+  margin: 28px 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+}
+
+.note-text mark {
+  margin: 0 -1px;
+  padding: 1px;
+  border-radius: 3px;
+  color: inherit;
+}
+
+.note-text [data-highlight='yellow'] {
+  background: var(--highlight-yellow);
+}
+
+.note-text [data-highlight='green'] {
+  background: var(--highlight-green);
+}
+
+.note-text [data-highlight='pink'] {
+  background: var(--highlight-pink);
+}
+
+.note-text [data-highlight='orange'] {
+  background: var(--highlight-orange);
+}
+
+.note-text [data-highlight='violet'] {
+  background: var(--highlight-violet);
+}
+
+.note-text [data-text-color='red'] {
+  color: var(--text-red);
+}
+
+.note-text [data-text-color='orange'] {
+  color: var(--text-orange);
+}
+
+.note-text [data-text-color='gold'] {
+  color: var(--text-gold);
+}
+
+.note-text [data-text-color='green'] {
+  color: var(--text-green);
+}
+
+.note-text [data-text-color='pink'] {
+  color: var(--text-pink);
+}
+
+.note-text [data-text-color='violet'] {
+  color: var(--text-violet);
+}
+
+.note-text [data-callout] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  margin: 16px 0;
+  padding: 14px 18px 14px 12px;
+  border-radius: 12px;
+}
+
+.note-text [data-callout],
+.callout-swatch {
+  background: var(--list);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+[data-tone='green'] {
+  --tone: color-mix(in srgb, var(--highlight-green) 70%, var(--panel));
+  --tone-ink: var(--text-green);
+}
+
+[data-tone='yellow'] {
+  --tone: color-mix(in srgb, var(--highlight-yellow) 70%, var(--panel));
+  --tone-ink: var(--text-gold);
+}
+
+[data-tone='pink'] {
+  --tone: color-mix(in srgb, var(--highlight-pink) 70%, var(--panel));
+  --tone-ink: var(--text-pink);
+}
+
+[data-tone='violet'] {
+  --tone: color-mix(in srgb, var(--highlight-violet) 70%, var(--panel));
+  --tone-ink: var(--text-violet);
+}
+
+.note-text [data-tone]:not([data-tone='plain']),
+.callout-swatch:not([data-tone='plain']) {
+  background: var(--tone);
+  box-shadow: none;
+}
+
+.callout-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+}
+
+.callout-icon {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+  color: var(--tone-ink, var(--ink-soft));
+}
+
+.callout-text > div > *,
+.note-text [data-type='detailsContent'] > * {
+  margin: 0 0 8px;
+}
+
+.callout-text > div > :last-child,
+.note-text [data-type='detailsContent'] > :last-child {
+  margin-bottom: 0;
+}
+
+.note-text [data-type='details'] {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 4px;
+}
+
+.note-text summary {
+  display: block;
+  font-weight: 560;
+}
+
+.note-text [data-type='detailsContent'] {
+  padding-top: 6px;
+}
+
+[data-font='serif'] .note-text {
+  font: 420 17px/29px var(--serif);
+}
+
+[data-font='mono'] .note-text {
+  font: 15px/26px var(--mono);
+}
+
+[data-text-size='small'] .note-text {
+  font-size: 14px;
+  line-height: 23px;
+}
+
+/* The place has the right shape before the file is here, so the text never jumps. */
+.note-text .image {
+  margin: 16px 0;
+}

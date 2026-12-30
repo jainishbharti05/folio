@@ -1,5 +1,6 @@
 import { useLocation } from '@tanstack/react-router';
 import { useEffect } from 'react';
+import { useBlogDialogs } from '../blog/BlogDialogs';
 import { canEdit } from '../data/access';
 import { useCreateNote } from '../data/useCreateNote';
 import { useTeams } from '../data/workspaces';
@@ -17,12 +18,15 @@ export function useNewItem(): NewItem {
   const team = useTeams().find((candidate) => candidate.id === id);
   const createNote = useCreateNote();
   const openTaskDialog = useTaskDialog();
+  const { startPost } = useBlogDialogs();
   const newNote = { label: 'New note', create: () => void createNote() };
   switch (section) {
     case 'tasks':
       return { label: 'New task', create: () => openTaskDialog({ type: 'task' }) };
     case 'reminders':
       return { label: 'New reminder', create: () => openTaskDialog({ type: 'reminder' }) };
+    case 'blog':
+      return { label: 'New post', create: startPost };
     case 'teams':
       if (!team || !canEdit(team)) return newNote;
       return {

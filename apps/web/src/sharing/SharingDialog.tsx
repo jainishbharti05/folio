@@ -16,11 +16,20 @@ interface SharingDialogProps {
   known: readonly ListedPerson[];
   /** Above the people. It gets the newest list. */
   describe: (people: readonly ListedPerson[]) => ReactNode;
+  /** Below the links. */
+  children?: ReactNode;
   onClose: () => void;
 }
 
 /** For owners: who can open something, what they may do, and links that let more people in. */
-export function SharingDialog({ title, place, known, describe, onClose }: SharingDialogProps) {
+export function SharingDialog({
+  title,
+  place,
+  known,
+  describe,
+  children,
+  onClose,
+}: SharingDialogProps) {
   const { account } = useNotes();
   const { sharing, newLink, hasFailed, isBusy, setRole, createLink, revokeLink } =
     useSharing(place);
@@ -54,6 +63,7 @@ export function SharingDialog({ title, place, known, describe, onClose }: Sharin
         onCreate={createLink}
         onRevoke={revokeLink}
       />
+      {children}
     </Dialog>
   );
 }

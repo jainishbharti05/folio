@@ -42,6 +42,14 @@ Playwright's offline switch and a server stop, because they fail differently.
 - Removed from a team during a session: all its notes close, except those shared with you directly.
 - The last owner cannot leave, even when two owners leave at the same moment.
 
+## Posts
+
+- Published, the note edited, the post read again: the same bytes. Republished: the new text. In a browser, the reader has JavaScript off.
+- Scripts, event handlers, unsafe addresses and unknown blocks in a document: none reaches the page.
+- A file is missing halfway through publishing: readers keep the old version.
+- The note is deleted while it is being published: the post stays unpublished.
+- Unpublished: the page answers 410, its images 404, and the files are gone from the store.
+
 ## Reminders
 
 Tests choose due dates around the present moment, so they do not wait, and "now" is always the clock of the database.
@@ -65,8 +73,8 @@ Tests choose due dates around the present moment, so they do not wait, and "now"
 
 | Measure | Target | Measured |
 | --- | --- | --- |
-| Edit to every connected client, p95 | under 250 ms | 153 ms |
-| All equal after the last edit or reconnect | under 2 s | 67 ms |
+| Edit to every connected client, p95 | under 250 ms | 73 ms |
+| All equal after the last edit or reconnect | under 2 s | 323 ms |
 | Edits lost | 0 | 0 |
 
 ### With two servers
@@ -75,15 +83,15 @@ Tests choose due dates around the present moment, so they do not wait, and "now"
 
 The clients take turns, so 25 are on each server. The servers reach Redis through a small relay inside the script. For 15 s in the middle of the run the relay breaks the connections and refuses new ones, which looks to the servers like Redis stopping.
 
-| Measure | Redis there | Redis gone for 15 of 40 s |
+| Measure | Redis there | Redis gone for 15 of 60 s |
 | --- | --- | --- |
-| Edit to every connected client, median | 36 ms | 54 ms |
-| Same, p95 | 122 ms | 7.2 s |
-| Slowest | 314 ms | 9.5 s |
-| All equal after the last edit or reconnect | 82 ms | 75 ms |
-| Edits lost | 0 of 11,011 | 0 of 7,426 |
+| Edit to every connected client, median | 27 ms | 29 ms |
+| Same, p95 | 94 ms | 6.0 s |
+| Slowest | 237 ms | 9.4 s |
+| All equal after the last edit or reconnect | 27 ms | 7 ms |
+| Edits lost | 0 of 11,138 | 0 of 11,095 |
 
-The run was repeated with Redis itself stopped for 8 s and started again: 0 of 5,661 edits lost, slowest 9.2 s, all equal.
+An earlier run was repeated with Redis itself stopped for 8 s and started again: 0 of 5,661 edits lost, slowest 9.2 s, all equal.
 
 The [README](../README.md#does-it-hold-up) has all numbers and names the machine. "Connected" leaves out edits whose author or reader was offline in between, because then the wait is intended. Those edits still count as lost if they never arrive.
 

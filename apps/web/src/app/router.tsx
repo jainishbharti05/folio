@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
+import { BlogScreen } from '../features/blog/BlogScreen';
 import { Home } from '../features/home/Home';
 import { InviteScreen } from '../features/invite/InviteScreen';
 import { NoteScreen } from '../features/notes/NoteScreen';
@@ -59,6 +60,8 @@ const reminders = createRoute({
   component: RemindersScreen,
 });
 
+const blog = createRoute({ getParentRoute: () => root, path: '/blog', component: BlogScreen });
+
 const team = createRoute({
   getParentRoute: () => root,
   path: '/teams/$teamId',
@@ -78,7 +81,15 @@ const invite = createRoute({
 });
 
 export const router = createRouter({
-  routeTree: root.addChildren([home, notes.addChildren([note]), tasks, reminders, team, invite]),
+  routeTree: root.addChildren([
+    home,
+    notes.addChildren([note]),
+    tasks,
+    reminders,
+    blog,
+    team,
+    invite,
+  ]),
 });
 
 declare module '@tanstack/react-router' {

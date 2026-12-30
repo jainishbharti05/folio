@@ -1,5 +1,6 @@
 import { Outlet } from '@tanstack/react-router';
 import { useEffect } from 'react';
+import { BlogDialogsProvider } from '../blog/BlogDialogs';
 import { preloadEditor } from '../features/notes/load-editor';
 import { PhoneTabs } from './PhoneTabs';
 import { Sidebar } from './Sidebar';
@@ -12,7 +13,9 @@ import { useOpenFromNotification } from './useOpenFromNotification';
 export function Shell() {
   return (
     <TaskDialogProvider>
-      <Screens />
+      <BlogDialogsProvider>
+        <Screens />
+      </BlogDialogsProvider>
     </TaskDialogProvider>
   );
 }

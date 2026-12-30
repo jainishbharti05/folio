@@ -88,6 +88,7 @@ export class PageList {
         cover,
         role,
         people: [],
+        post: null,
         createdAt: now,
         updatedAt: now,
         deletedWith: null,
